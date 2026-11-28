@@ -384,7 +384,7 @@
       rms += val * val;
     }
     rms = Math.sqrt(rms / SIZE);
-    if (rms < 0.008) return { freq: -1, rms: rms };
+    if (rms < 0.0035) return { freq: -1, rms: rms };
 
     var r1 = 0, r2 = SIZE - 1, thres = 0.2;
     for (var j = 0; j < SIZE / 2; j++) {
@@ -481,31 +481,71 @@
     rafId = requestAnimationFrame(tickTuner);
   }
 
+  var __startingTuner = false;
+
+  function ensureAudioContextUnlocked() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return Promise.resolve(null);
+    if (!audioCtx || audioCtx.state === "closed") {
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+      return audioCtx.resume().then(function () { return audioCtx; }).catch(function () { return audioCtx; });
+    }
+    return Promise.resolve(audioCtx);
+  }
+
   function startTuner() {
-    if (isRunning) return;
+    if (isRunning || __startingTuner) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       statusTxt.textContent = L("Micròfon no disponible en aquest navegador", "Micrófono no disponible en este navegador");
       return;
     }
-    navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-    }).then(function (stream) {
-      micStream = stream;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 4096;
-      timeBuf = new Float32Array(analyser.fftSize);
-      micSource = audioCtx.createMediaStreamSource(stream);
-      micSource.connect(analyser);
+    __startingTuner = true;
+    statusTxt.textContent = L("Iniciant micròfon...", "Iniciando micrófono...");
 
-      isRunning = true;
-      smoothFreq = 0;
-      smoothCents = 0;
-      micHintBox.textContent = "🎙 " + L("Micròfon actiu · Toca aquí per rearmar", "Micrófono activo · Pulsa aquí para rearmar");
-      statusTxt.textContent = L("Escoltant... toca una nota", "Escuchando... toca una nota");
-      tickTuner();
+    ensureAudioContextUnlocked().then(function () {
+      var audioConstraints = {
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: true
+        }
+      };
+      return navigator.mediaDevices.getUserMedia(audioConstraints).catch(function () {
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      });
+    }).then(function (stream) {
+      __startingTuner = false;
+      if (!tModal.classList.contains("on")) {
+        stream.getTracks().forEach(function (tr) { tr.stop(); });
+        return;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach(function (tr) { tr.stop(); });
+      }
+      micStream = stream;
+
+      return ensureAudioContextUnlocked().then(function (ctx) {
+        if (!ctx) return;
+        if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 4096;
+        analyser.smoothingTimeConstant = 0.25;
+        timeBuf = new Float32Array(analyser.fftSize);
+        micSource = ctx.createMediaStreamSource(stream);
+        micSource.connect(analyser);
+
+        isRunning = true;
+        smoothFreq = 0;
+        smoothCents = 0;
+        micHintBox.textContent = "🎙 " + L("Micròfon actiu · Toca aquí per rearmar", "Micrófono activo · Pulsa aquí para rearmar");
+        statusTxt.textContent = L("Escoltant... toca una nota", "Escuchando... toca una nota");
+        if (rafId) cancelAnimationFrame(rafId);
+        tickTuner();
+      });
     }).catch(function () {
+      __startingTuner = false;
       micHintBox.textContent = "🎙 " + L("Clica aquí per activar el micròfon", "Pulsa aquí para activar el micrófono");
       statusTxt.textContent = L("Permís de micròfon pendent o denegat", "Permiso de micrófono pendiente o denegado");
     });
@@ -513,6 +553,7 @@
 
   function stopTuner() {
     isRunning = false;
+    __startingTuner = false;
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
     if (micStream) {
