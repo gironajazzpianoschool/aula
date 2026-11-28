@@ -10229,7 +10229,10 @@ var css=""
 +"@media (max-width:760px){.vr.gj-gift{grid-column:1/-1;}}"
 +"@media (max-width:520px){.vr.gj-gift .gj-gift-lock .gg-ico{font-size:34px;}.vr.gj-gift .gj-gift-lock .gg-tx{font-size:11px;}}"
 +"#gjNewsBtn{position:relative;width:var(--hbtn,42px);height:var(--hbtn,42px);flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--card,#161616);border:1px solid var(--hair-2,rgba(255,255,255,.16));border-radius:var(--r-sm,10px);color:var(--mut,#9aa0ab);cursor:pointer;transition:transform .15s cubic-bezier(.22,.61,.36,1),border-color .24s,color .24s,box-shadow .24s,background .24s;}"
-+"#gjStreakBadge{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;margin-left:6px;border-radius:7px;background:rgba(232,176,75,.12);border:1px solid rgba(232,176,75,.45);color:var(--gold,#e8b04b);font-size:11.5px;font-weight:700;white-space:nowrap;user-select:none;cursor:pointer;vertical-align:middle;}"
++"#gjStreakBadge{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px;margin-left:8px;border-radius:999px;background:rgba(232,176,75,.10);border:1px solid rgba(232,176,75,.38);color:var(--gold,#e8b04b);font-size:10.5px;font-weight:700;line-height:1;white-space:nowrap;user-select:none;cursor:pointer;vertical-align:middle;position:relative;z-index:2;flex:0 0 auto;pointer-events:auto;touch-action:manipulation;}"
++"#gjStreakBadge:active{transform:scale(.96);background:rgba(232,176,75,.22);}"
++"@media (max-width:767px){#gjStreakBadge{order:0 !important;flex:0 0 auto !important;width:auto !important;height:21px !important;padding:0 7px !important;margin-left:6px !important;margin-bottom:0 !important;font-size:10px !important;}}"
++"#gjStreakPopup{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;width:min(90vw,380px);background:#17181c;color:#f3f4f6;border:1px solid rgba(232,176,75,.6);border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.5;box-shadow:0 16px 40px rgba(0,0,0,.72);}"
 +"#gjStreakToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;max-width:min(92vw,460px);background:#181a20;color:#f3f4f6;border:1px solid rgba(232,176,75,.55);border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.45;box-shadow:0 12px 32px rgba(0,0,0,.6);pointer-events:none;}"
 +"@media (max-width:767px){#mTrack{order:1 !important;flex:1 1 calc(50% - 2px) !important;width:calc(50% - 2px) !important;}#mFree{order:2 !important;flex:1 1 calc(50% - 2px) !important;width:calc(50% - 2px) !important;}#mApps{display:inline-flex !important;order:3 !important;flex:1.25 1 0 !important;min-width:0 !important;height:36px !important;font-size:11px !important;padding:0 4px !important;}#mApps svg{display:none !important;}#mInfo{order:4 !important;flex:1 1 0 !important;}#mHelp{order:5 !important;flex:1 1 0 !important;}#mSearch{order:6 !important;flex:1 1 0 !important;}#gjNewsBtn{order:7 !important;flex:1 1 0 !important;width:auto !important;height:36px !important;min-width:0 !important;}#langToggle{order:8 !important;flex:0 0 calc(22% - 3px) !important;}#gjStreakBadge{order:0 !important;flex:1 0 100% !important;width:100% !important;justify-content:center !important;height:28px !important;padding:0 12px !important;font-size:11.5px !important;margin-bottom:4px !important;box-sizing:border-box !important;}}"
 
@@ -10553,24 +10556,28 @@ window.addEventListener("load",paintDot);
 
   function showStreakBriefInfo(text) {
     if (!text) return;
-    if (typeof window.showToast === 'function') {
-      try {
-        window.showToast(text);
-        return;
-      } catch (_) {}
+    var popup = document.getElementById('gjStreakPopup');
+    if (!popup) {
+      popup = document.createElement('div');
+      popup.id = 'gjStreakPopup';
+      popup.setAttribute('role', 'status');
+      popup.setAttribute('aria-live', 'polite');
+      popup.addEventListener('click', function () {
+        popup.style.display = 'none';
+      });
+      document.body.appendChild(popup);
     }
-    var toast = document.getElementById('gjStreakToast');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'gjStreakToast';
-      document.body.appendChild(toast);
-    }
-    toast.textContent = text;
-    toast.style.display = 'block';
+    var parts = String(text).split(' • ');
+    popup.innerHTML = parts.map(function (line, idx) {
+      return idx === 0
+        ? '<div style="font-weight:700;color:#e8b04b;margin-bottom:4px;">' + line + '</div>'
+        : '<div style="color:#d8dce3;">' + line + '</div>';
+    }).join('');
+    popup.style.display = 'block';
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
-      toast.style.display = 'none';
-    }, 3600);
+      popup.style.display = 'none';
+    }, 4500);
   }
 
   function findMobileHeaderRowAnchor() {
@@ -10589,10 +10596,17 @@ window.addEventListener("load",paintDot);
       el.id = 'gjStreakBadge';
       el.setAttribute('role', 'button');
       el.setAttribute('tabindex', '0');
-      el.addEventListener('click', function (e) {
+      var lastTap = 0;
+      var onActivateBadge = function (e) {
+        var now = Date.now();
+        if (now - lastTap < 250) return;
+        lastTap = now;
+        e.preventDefault();
         e.stopPropagation();
         showStreakBriefInfo(el.getAttribute('data-streak-info') || el.title || '');
-      });
+      };
+      el.addEventListener('click', onActivateBadge, true);
+      el.addEventListener('touchend', onActivateBadge, { passive: false, capture: true });
       el.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
