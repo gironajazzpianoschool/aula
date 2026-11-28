@@ -27,6 +27,7 @@
   var micStream = null;
   var micSource = null;
   var micGain = null;
+  var rafId = null;
   var isRunning = false;
 
   var a4Ref = 440;
@@ -493,9 +494,9 @@
     __startingTuner = true;
     statusTxt.textContent = L("Demanant accés al micròfon...", "Solicitando acceso al micrófono...");
 
-    var Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx && (!audioCtx || audioCtx.state === "closed")) {
-      try { audioCtx = new Ctx(); } catch (e) {}
+    var AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtxClass && (!audioCtx || audioCtx.state === "closed")) {
+      try { audioCtx = new AudioCtxClass(); } catch (e) {}
     }
     if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
       try { audioCtx.resume().catch(function () {}); } catch (e) {}
@@ -512,8 +513,8 @@
       }
       micStream = stream;
 
-      if (!audioCtx || audioCtx.state === "closed") {
-        audioCtx = new Ctx();
+      if (AudioCtxClass && (!audioCtx || audioCtx.state === "closed")) {
+        audioCtx = new AudioCtxClass();
       }
       var resumeP = (audioCtx.state === "suspended" || audioCtx.state === "interrupted")
         ? audioCtx.resume().catch(function () {})
