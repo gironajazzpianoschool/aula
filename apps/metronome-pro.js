@@ -1,0 +1,1031 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   GJPS · METRÒNOM PRO (apps/metronome-pro.js)
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+  if (window.__gjMetroProLoaded) return;
+  window.__gjMetroProLoaded = true;
+
+  var mk = window.mk || function (tag, cls, text, parent) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== null && text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  };
+  var L = window.L || function (ca, es) {
+    return (document.documentElement.lang === "es" || (window.LS && window.LS.lang === "es")) ? es : ca;
+  };
+  var pad2 = window.pad2 || function (n) { return (n < 10 ? "0" : "") + n; };
+  var t = window.t || function () { return { appsOpen: "Obre" }; };
+
+  /* ── 5. METRÒNOM PRO CONSOLA 3D (PULSACIÓ + COMPOSTOS + AMALGAMA PROG) ─── */
+  var audioCtx = null, isPlaying = false, bpm = 100, beats = 4, denom = 4, beatUnit = "q", subdiv = 1, soundKit = "beep";
+  var accents = [1, 1, 1, 1];
+  var currentStep = 0, nextNoteTime = 0, lookaheadTimer = null;
+  var tapTimes = [], trainerOn = false, trainerStep = 2, trainerBars = 4, introBarsOn = true, introStepsLeft = 0, barCounter = 0, roundCounter = 1, swingMode = false;
+  var polyOn = false, polyA = 3, polyB = 2, polyTimers = [];
+  var amalgOn = false, amalgCount = 3, amalgIdx = 0;
+  var amalgBars = [
+    { n: 4, d: 4, u: "q" },
+    { n: 9, d: 8, u: "dq" },
+    { n: 7, d: 8, u: "e" },
+    { n: 3, d: 4, u: "q" }
+  ];
+
+  var trTimer = null, trSec = 0;
+  var swTimer = null, swSec = 0, swOn = false;
+
+  var stBar = mk("style", null, [
+    "#gjMetroModal{display:none;position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:14px;}",
+    "#gjMetroModal.on{display:flex !important;}",
+    ".gjm-console{width:min(1040px,96vw);max-height:94dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--hair-2);border-radius:20px;box-shadow:0 28px 80px rgba(0,0,0,.75);padding:18px 22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;}",
+    ".gjm-top{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--hair-2);}",
+    ".gjm-brand{flex:1 1 auto;min-width:0;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}",
+    ".gjm-close{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:15px;display:grid;place-items:center;cursor:pointer;flex:0 0 34px;transition:border-color .15s,color .15s;}",
+    ".gjm-desk{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:start;}",
+    ".gjm-col{display:flex;flex-direction:column;gap:12px;min-width:0;}",
+    ".gjm-beats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;align-items:center;min-height:62px;}",
+    ".gjm-beats.amalg-rows{max-width:340px;margin:0 auto;}",
+    ".gjm-pad{width:56px;height:56px;border-radius:16px;border:2px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform .07s,background .07s,border-color .12s,box-shadow .12s;user-select:none;}",
+    ".gjm-pad small{font-size:8.5px;letter-spacing:.08em;opacity:.7;font-weight:800;}",
+    ".gjm-pad[data-acc='2']{border-color:var(--gold);color:var(--gold);}",
+    ".gjm-pad[data-acc='0']{opacity:.38;border-style:dashed;}",
+    ".gjm-pad.active{transform:scale(1.1);background:var(--gold);color:#111;border-color:var(--gold);opacity:1 !important;box-shadow:0 0 22px rgba(232,176,75,.65);}",
+    ".gjm-pad.active small{color:#111;opacity:1;}",
+    ".gjm-pad.intro-beat.active{background:#4cc9f0;border-color:#4cc9f0;color:#062029;box-shadow:0 0 20px rgba(76,201,240,.75);}",
+    ".gjm-bpm-box{background:var(--bg);border:1px solid var(--hair-2);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;}",
+    ".gjm-bpm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:center;}",
+    ".gjm-step{width:42px;height:42px;border-radius:12px;border:1px solid var(--hair-2);background:var(--card);color:var(--ink);font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;flex:0 0 42px;}",
+    ".gjm-step:hover{border-color:var(--gold);color:var(--gold);}",
+    ".gjm-big{font-size:clamp(44px,6vw,62px);font-weight:900;line-height:1;letter-spacing:-.03em;color:var(--gold);font-variant-numeric:tabular-nums;}",
+    ".gjm-tempo-lbl{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-top:4px;}",
+    ".gjm-slider{width:100%;accent-color:var(--gold);cursor:pointer;height:6px;}",
+    ".gjm-actions{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;}",
+    ".gjm-play{padding:14px 16px;border-radius:13px;border:none;background:var(--gold);color:#111;font-size:14px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}",
+    ".gjm-play.running{background:var(--danger,#e5484d);color:#fff !important;}",
+    ".gjm-tap{padding:14px 12px;border-radius:13px;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;}",
+    ".gjm-tap:hover{border-color:var(--gold);color:var(--gold);}",
+    ".gjm-card{background:var(--bg);border:1px solid var(--hair-2);border-radius:14px;padding:11px 13px;display:flex;flex-direction:column;gap:8px;}",
+    ".gjm-clbl{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);}",
+    ".gjm-pills{display:flex;flex-wrap:wrap;gap:6px;}",
+    ".gjm-pill{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .12s;}",
+    ".gjm-pill:hover{border-color:var(--gold);}",
+    ".gjm-pill.on{background:var(--gold);border-color:transparent;color:#111;font-weight:800;}",
+    ".gjm-tr-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}",
+    ".gjm-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;}",
+    ".gjm-foot{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:8px 12px;}",
+"#gjMetroModal{display:none;position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:14px;}",
+    "#gjMetroModal.on{display:flex !important;}",
+    ".gjm-bar-badge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:rgba(232,176,75,.14);border:1px solid var(--gold);color:var(--gold);display:none;font-variant-numeric:tabular-nums;}",
+    ".gjm-bar-badge.on{display:inline-flex;align-items:center;gap:5px;}",
+    ".gjm-bar-badge.intro{background:rgba(76,201,240,.16);border-color:#4cc9f0;color:#4cc9f0;}",
+    ".gjm-bar-badge.amalg{background:rgba(140,82,255,.18);border-color:#8c52ff;color:#c9b3ff;}",
+    ".gjm-bar-badge.warn{background:rgba(255,152,0,.22);border-color:#ff9800;color:#ffb74d;animation:gjmBlink .45s ease-in-out infinite alternate;}",
+    "@keyframes gjmBlink{from{opacity:1;}to{opacity:.45;}}",
+    ".gjm-bpm-box.bump{border-color:var(--ok) !important;box-shadow:0 0 24px rgba(57,217,138,.45) !important;transition:box-shadow .15s,border-color .15s;}",
+    ".gjm-poly-beats{display:none;justify-content:center;gap:8px;flex-wrap:wrap;align-items:center;margin-top:-2px;}",
+    ".gjm-poly-beats.on{display:flex;}",
+    ".gjm-ppad{width:34px;height:34px;border-radius:10px;border:1.5px solid rgba(76,201,240,.45);background:var(--bg);color:#4cc9f0;font-size:12px;font-weight:800;display:grid;place-items:center;transition:transform .07s,background .07s;}",
+    ".gjm-ppad.active{transform:scale(1.18);background:#4cc9f0;color:#062029 !important;box-shadow:0 0 16px rgba(76,201,240,.7);}",
+    ".gjm-amalg-box{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:50;background:var(--card);border:1.5px solid #8c52ff;border-radius:14px;padding:12px;box-shadow:0 18px 44px rgba(0,0,0,.78);flex-direction:column;gap:8px;}",
+    ".gjm-amalg-box.on{display:flex;}",
+    ".gjm-amalg-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}",
+    "@media (max-width:540px){.gjm-amalg-slots{grid-template-columns:repeat(2,1fr);}}",
+    ".gjm-slot{background:var(--card);border:1px solid var(--hair-2);border-radius:9px;padding:5px 6px;display:flex;flex-direction:column;gap:4px;align-items:center;}",
+    ".gjm-slot.active-bar{border-color:#8c52ff;box-shadow:0 0 12px rgba(140,82,255,.35);}",
+    ".gjm-slot-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);}",
+    ".gjm-slot-sel{display:flex;align-items:center;gap:2px;}",
+    ".gjm-close:hover{border-color:var(--gold);color:var(--gold);}",
+    "#gjMetroModal .gjm-top .gjm-brand{flex:1 1 auto;min-width:0;}",
+    "#gjMetroModal .gjm-theme-btn{position:static !important;width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important;padding:0 !important;border-radius:50% !important;flex:0 0 34px !important;font-size:15px !important;line-height:1 !important;margin-left:auto;margin-right:8px;}",
+    "html[data-theme='sepia'] .gjm-pill.on,html[data-theme='blue'] .gjm-pill.on{background:var(--gold);border-color:transparent;color:#fff !important;}",
+    "html[data-theme='sepia'] .gjm-play:not(.running),html[data-theme='blue'] .gjm-play:not(.running){color:#fff !important;}",
+    "html[data-theme='sepia'] .gjm-pad.active,html[data-theme='blue'] .gjm-pad.active{background:var(--gold);color:#fff !important;opacity:1 !important;}",
+    "html[data-theme='sepia'] .gjm-pad.active small,html[data-theme='blue'] .gjm-pad.active small{color:#fff !important;}",
+    ".gjm-help-backdrop{display:none;position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;}",
+    ".gjm-help-backdrop.on{display:flex !important;}",
+    ".gjm-help-box{width:min(560px,100%);max-height:86dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:16px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:12px;}",
+    ".gjm-help-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}",
+    ".gjm-help-title{font-size:15px;font-weight:800;letter-spacing:.02em;}",
+    ".gjm-help-sec{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.48;}",
+    ".gjm-help-sec strong{color:var(--gold);font-size:13px;}",
+    "@media (min-width:641px) and (max-width:1180px){#gjMetroModal{padding:10px 2vw;}#gjMetroModal .gjm-console{width:97vw;max-width:none;max-height:96vh;padding:18px 20px;gap:12px;}#gjMetroModal .gjm-desk{grid-template-columns:1.05fr 1.15fr;gap:14px;}#gjMetroModal .gjm-pad{width:54px;height:54px;border-radius:15px;font-size:18px;}#gjMetroModal .gjm-bpm-box{padding:16px 18px;}#gjMetroModal .gjm-big{font-size:clamp(46px,6vw,60px);}#gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:14px;font-size:14px;}#gjMetroModal .gjm-pill{padding:7px 6px;font-size:12px;}#gjMetroModal .gjm-pills .gjm-pill[style*='flex:1.8']{font-size:10.5px !important;padding:6px 8px !important;white-space:nowrap !important;min-width:96px !important;}}",
+    "@media (max-width:640px){",
+    "  #gjMetroModal{padding:0 !important;align-items:stretch !important;justify-content:stretch !important;background:var(--card) !important;overscroll-behavior:none;overflow-x:hidden !important;touch-action:pan-y;width:100vw !important;max-width:100vw !important;left:0 !important;right:0 !important;}",
+    "  #gjMetroModal .gjm-console{width:100% !important;max-width:100% !important;height:100dvh !important;max-height:100dvh !important;border-radius:0 !important;border:none !important;box-shadow:none !important;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px)) !important;overflow-y:auto;overflow-x:hidden !important;touch-action:pan-y;-webkit-overflow-scrolling:touch;box-sizing:border-box;gap:8px;}",
+    "  #gjMetroModal .gjm-desk{display:flex;flex-direction:column;gap:8px;}",
+    "  #gjMetroModal .gjm-theme-btn{width:30px !important;height:30px !important;min-width:30px !important;min-height:30px !important;flex:0 0 30px !important;font-size:13px !important;margin-right:4px;}",
+    "  #gjMetroModal .gjm-pill{white-space:nowrap;font-size:10px;padding:6px 7px;min-width:0;}",
+    "  .gjm-poly-sw-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;align-items:stretch;}",
+    "  .gjm-sw-mini{display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden;max-width:100%;}",
+    "  .gjm-sw-mini-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;width:100%;flex-wrap:wrap;}",
+    "  .gjm-sw-mini-btns{display:flex;gap:6px;width:100%;}",
+    "  .gjm-sw-mini-btns .gjm-pill{flex:1 1 0;text-align:center;}",
+    "}",
+    "@media (max-width:860px){.gjm-desk{grid-template-columns:1fr;}.gjm-console{padding:14px;}.gjm-pad{width:42px;height:42px;font-size:14px;}}",
+    "@media (min-width:641px){",
+    "  .gjm-poly-sw-row{display:flex;flex-direction:column;gap:8px;}",
+    "  .gjm-sw-mini{display:flex;align-items:center;justify-content:space-between;gap:8px;}",
+    "  .gjm-sw-mini-btns{display:flex;gap:8px;}",
+    "}"
+  ].join(" "), document.head);
+
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function triggerPolyTone(time, isFirst) {
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(isFirst ? 1320 : 1046, time);
+    osc.frequency.exponentialRampToValueAtTime(isFirst ? 880 : 720, time + 0.055);
+    gain.gain.setValueAtTime(isFirst ? 0.38 : 0.26, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(time); osc.stop(time + 0.065);
+  }
+
+  function triggerSound(time, level, isSub) {
+    if (!audioCtx || level === 0) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    var bf = (level === 2) ? 1150 : (isSub ? 580 : 780);
+    var bv = (level === 2) ? 0.38 : (isSub ? 0.14 : 0.24);
+    osc.frequency.setValueAtTime(bf, time);
+    gain.gain.setValueAtTime(bv, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(time); osc.stop(time + 0.055);
+  }
+
+  function tempoName(b) {
+    if (b < 60) return "Largo";
+    if (b < 76) return "Adagio";
+    if (b < 108) return "Andante / Medium";
+    if (b < 132) return "Moderato / Swing";
+    if (b < 168) return "Allegro";
+    return "Presto / Up-Tempo";
+  }
+
+  var oldMM = document.getElementById("gjMetroModal");
+  if (oldMM) oldMM.remove();
+
+  var mModal = mk("div", null, null, document.body);
+  mModal.id = "gjMetroModal";
+
+  var consoleBox = mk("div", "gjm-console", null, mModal);
+
+  var mTop = mk("div", "gjm-top", null, consoleBox);
+  var brandBox = mk("span", "gjm-brand", "⏱ GJPS · STUDIO METRONOME PRO", mTop);
+  var amalgBadge = mk("span", "gjm-bar-badge amalg", "", brandBox);
+  var barBadge = mk("span", "gjm-bar-badge", "", brandBox);
+  barBadge.style.cssText = "width:164px;justify-content:center;box-sizing:border-box;white-space:nowrap;";
+  var roundBadge = mk("span", "gjm-bar-badge", "", brandBox);
+  roundBadge.style.cssText = "width:104px;justify-content:center;box-sizing:border-box;white-space:nowrap;";
+  var trTimeBadge = mk("span", "gjm-bar-badge", "", brandBox);
+  var __gjSavedTheme = null;
+
+  var __gjThemes = [
+    { val: "dark",  icon: "🌙", ca: "Fosc",     es: "Oscuro" },
+    { val: "blue",  icon: "💧", ca: "Blau nit", es: "Azul noche" },
+    { val: "sepia", icon: "☀️", ca: "Beix",     es: "Beige" }
+  ];
+
+  function currentThemeVal() {
+    if (window.GJPSTheme && typeof window.GJPSTheme.get === "function") {
+      return window.GJPSTheme.get() || "dark";
+    }
+    return document.documentElement.getAttribute("data-theme") || "dark";
+  }
+
+  function applyMetroTheme(val) {
+    if (window.GJPSTheme && typeof window.GJPSTheme.set === "function") {
+      window.GJPSTheme.set(val);
+    } else {
+      document.documentElement.setAttribute("data-theme", val);
+    }
+    if (window.GJPSTheme && typeof window.GJPSTheme.refresh === "function") {
+      try { window.GJPSTheme.refresh(); } catch (e) {}
+    }
+    updateThemeBtnLabel();
+  }
+
+  function snapshotPageTheme() { __gjSavedTheme = currentThemeVal(); }
+  function restorePageTheme() {
+    if (__gjSavedTheme) {
+      applyMetroTheme(__gjSavedTheme);
+      __gjSavedTheme = null;
+    }
+  }
+
+  var helpBackdrop = mk("div", "gjm-help-backdrop", null, document.body);
+  var helpBox = mk("div", "gjm-help-box", null, helpBackdrop);
+  var helpTop = mk("div", "gjm-help-top", null, helpBox);
+  var helpTitle = mk("span", "gjm-help-title", "ℹ " + L("Instruccions · Metrònom Pro", "Instrucciones · Metrónomo Pro"), helpTop);
+  var btnHelpClose = mk("button", "gjm-close", "✕", helpTop);
+  btnHelpClose.type = "button";
+
+  var secBasic = mk("div", "gjm-help-sec", null, helpBox);
+  mk("strong", null, "1. " + L("Ús bàsic (dia a dia)", "Uso básico (día a día)"), secBasic);
+  mk("span", null, L(
+    "Tria el BPM (o fes servir Tap Tempo), el compàs i la figura de pulsació, i clica els cercles per alternar entre normal (ON), accentuat (ACC) o silenciat (MUT). També pots activar el Mode estudi per apujar el BPM progressivament cada X compassos (amb +2 compassos d'entrada opcional).",
+    "Elige el BPM (o usa Tap Tempo), el compás y la figura de pulso, y pulsa los círculos para alternar entre normal (ON), acentuado (ACC) o silenciado (MUT). También puedes activar el Modo estudio para subir el BPM progresivamente cada X compases (con +2 compases de entrada opcional)."
+  ), secBasic);
+
+  var secPro = mk("div", "gjm-help-sec", null, helpBox);
+  mk("strong", null, "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas"), secPro);
+  mk("span", null, L(
+    "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
+    "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
+  ), secPro);
+
+  function closeHelpModal() {
+    helpBackdrop.classList.remove("on");
+    helpBackdrop.style.display = "none";
+  }
+  btnHelpClose.onclick = function (e) { if (e) e.stopPropagation(); closeHelpModal(); };
+  helpBackdrop.onclick = function (e) { if (e.target === helpBackdrop) closeHelpModal(); };
+
+  var btnHelp = mk("button", "gjm-close gjm-theme-btn", "i", mTop);
+  btnHelp.type = "button";
+  btnHelp.style.fontStyle = "italic";
+  btnHelp.style.fontWeight = "800";
+  btnHelp.title = L("Instruccions", "Instrucciones");
+  btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
+  btnHelp.onclick = function (e) {
+    if (e) e.stopPropagation();
+    helpTitle.textContent = "ℹ " + L("Instruccions · Metrònom Pro", "Instrucciones · Metrónomo Pro");
+    helpBackdrop.style.display = "flex";
+    helpBackdrop.classList.add("on");
+  };
+
+  var btnTheme = mk("button", "gjm-close gjm-theme-btn", "", mTop);
+  btnTheme.type = "button";
+
+  var btnClose = mk("button", "gjm-close", "✕", mTop);
+  btnClose.type = "button";
+
+  function updateThemeBtnLabel() {
+    var cur = currentThemeVal();
+    var idx = 0;
+    for (var i = 0; i < __gjThemes.length; i++) {
+      if (__gjThemes[i].val === cur) { idx = i; break; }
+    }
+    var item = __gjThemes[idx];
+    btnTheme.textContent = item.icon;
+    btnTheme.title = L(item.ca, item.es);
+    btnTheme.setAttribute("aria-label", L(item.ca, item.es));
+  }
+  updateThemeBtnLabel();
+
+  btnTheme.onclick = function () {
+    var cur = currentThemeVal();
+    var idx = 0;
+    for (var i = 0; i < __gjThemes.length; i++) {
+      if (__gjThemes[i].val === cur) { idx = i; break; }
+    }
+    var next = __gjThemes[(idx + 1) % __gjThemes.length];
+    applyMetroTheme(next.val);
+  };
+
+  var desk = mk("div", "gjm-desk", null, consoleBox);
+
+  /* ── COLUMNA ESQUERRA ── */
+  var colLeft = mk("div", "gjm-col", null, desk);
+  var meterBar = mk("div", null, null, colLeft);
+  meterBar.style.cssText = "display:flex;align-items:center;justify-content:center;min-height:20px;";
+  var meterReadout = mk("span", null, "", meterBar);
+  meterReadout.style.cssText = "font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;border:1px solid var(--hair-2);background:var(--card);color:var(--gold);font-variant-numeric:tabular-nums;";
+
+  function formatRealMeter() {
+    if (amalgOn && amalgBars[amalgIdx]) {
+      var curB = amalgBars[amalgIdx];
+      return curB.n + "/" + curB.d;
+    }
+    var mult = beatUnit === "dq" ? 3 : (beatUnit === "e" ? 1 : (beatUnit === "s" ? 0.5 : (beatUnit === "h" ? 4 : 2)));
+    var totalEighths = beats * mult;
+    if (Math.abs(totalEighths - Math.round(totalEighths)) < 0.001) {
+      var n8 = Math.round(totalEighths);
+      if (n8 % 2 === 0) return (n8 / 2) + "/4";
+      return n8 + "/8";
+    }
+    var n16 = Math.round(totalEighths * 2);
+    return n16 + "/16";
+  }
+
+  function updateMeterBadge() {
+    if (!meterReadout) return;
+    meterReadout.textContent = L("Mètrica: ", "Métrica: ") + formatRealMeter();
+  }
+
+  var padsHost = mk("div", "gjm-beats", null, colLeft);
+  var polyPadsHost = mk("div", "gjm-poly-beats", null, colLeft);
+
+  var bpmBox = mk("div", "gjm-bpm-box", null, colLeft);
+  var bpmRow = mk("div", "gjm-bpm-row", null, bpmBox);
+  var btnMinus = mk("button", "gjm-step", "−", bpmRow); btnMinus.type = "button";
+  var bpmMid = mk("div", null, null, bpmRow);
+  var bigBpm = mk("div", "gjm-big", "100", bpmMid);
+  var tempoLbl = mk("div", "gjm-tempo-lbl", "Andante / Medium", bpmMid);
+  var btnPlus = mk("button", "gjm-step", "+", bpmRow); btnPlus.type = "button";
+
+  var slider = mk("input", "gjm-slider", null, bpmBox);
+  slider.type = "range"; slider.min = "35"; slider.max = "240"; slider.value = "100";
+
+  var actRow = mk("div", "gjm-actions", null, colLeft);
+  var btnPlay = mk("button", "gjm-play", "▶ " + L("Inicia", "Iniciar"), actRow); btnPlay.type = "button";
+  var btnTap = mk("button", "gjm-tap", "👆 Tap Tempo", actRow); btnTap.type = "button";
+
+  /* ── COLUMNA DRETA ── */
+  var colRight = mk("div", "gjm-col", null, desk);
+
+  /* Card 1: Compassos simples, compostos i Amalgama / Ritmes progressius */
+  var c1 = mk("div", "gjm-card", null, colRight);
+  c1.style.position = "relative";
+  var isNarrowTitle = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+  mk(
+    "span",
+    "gjm-clbl",
+    isNarrowTitle
+      ? L("Compàs i pulsació", "Compás y pulsación")
+      : L("Compàs i pulsació (clica els cercles per accentuar)", "Compás y pulsación (pulsa los círculos para acentuar)"),
+    c1
+  );
+  var metersRow = mk("div", "gjm-pills", null, c1);
+
+  var simpleUnit = "q";
+  [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13].forEach(function (num) {
+    var pb = mk("button", "gjm-pill" + (num === 4 ? " on" : ""), String(num), metersRow);
+    pb.type = "button";
+    pb.style.cssText = "min-width:26px;padding:5px 4px;font-size:11px;";
+    pb.onclick = function () {
+      if (amalgOn) {
+        amalgOn = false;
+        padsHost.classList.remove("amalg-rows");
+        btnAmalg.classList.remove("on");
+        amalgBox.classList.remove("on");
+        amalgBadge.classList.remove("on");
+      }
+      beats = num; beatUnit = simpleUnit;
+      if (beatUnit === "dq") denom = 8;
+      else if (beatUnit === "e") denom = 8;
+      else if (beatUnit === "s") denom = 16;
+      else if (beatUnit === "h") denom = 2;
+      else denom = 4;
+      resetAccentsFor(beats);
+      metersRow.querySelectorAll(".gjm-pill[data-num]").forEach(function (x) { x.classList.toggle("on", x === pb); });
+      paintPads();
+      updateMeterBadge();
+    };
+    pb.setAttribute("data-num", String(num));
+  });
+
+  var unitRow = mk("div", "gjm-tr-row", null, c1);
+  unitRow.style.marginTop = "6px";
+  mk("span", null, L("Figura de pulsació:", "Figura de pulsación:"), unitRow).style.cssText = "font-size:10px;color:var(--mut);font-weight:700;";
+  var isNarrowUnit = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+  [
+    { u: "q", t: "♩ " + L("Negra", "Negra") },
+    { u: "e", t: isNarrowUnit ? "♪ " + L("Corx.", "Corch.") : "♪ " + L("Corxera", "Corchea") },
+    { u: "s", t: isNarrowUnit ? "♬ " + L("Semi.", "Semi.") : "♬ " + L("Semicorxera", "Semicorchea") }
+  ].forEach(function (uf) {
+    var ub = mk("button", "gjm-pill" + (uf.u === "q" ? " on" : ""), uf.t, unitRow);
+    ub.type = "button";
+    ub.style.cssText = "flex:1 1 auto;padding:4px 7px;font-size:10.5px;white-space:nowrap;";
+    ub.onclick = function () {
+      simpleUnit = uf.u;
+      if (!amalgOn) {
+        beatUnit = simpleUnit;
+        if (beatUnit === "dq") denom = 8;
+        else if (beatUnit === "e") denom = 8;
+        else if (beatUnit === "s") denom = 16;
+        else if (beatUnit === "h") denom = 2;
+        else denom = 4;
+      }
+      unitRow.querySelectorAll(".gjm-pill").forEach(function (x) { x.classList.toggle("on", x === ub); });
+      updateMeterBadge();
+    };
+  });
+
+  var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama", metersRow);
+  btnAmalg.type = "button";
+  btnAmalg.style.cssText = "flex:1.8;min-width:86px;font-size:11px;";
+
+  var amalgBox = mk("div", "gjm-amalg-box", null, c1);
+  var amalgTop = mk("div", "gjm-tr-row", null, amalgBox);
+  mk("span", null, "🔀 " + L("Mètrica additiva · Música progressiva:", "Métrica aditiva · Música progresiva:"), amalgTop).style.cssText = "font-size:10.5px;color:#c9b3ff;font-weight:800;";
+  var selAmalgLen = mk("select", "gjm-sel", null, amalgTop);
+  [2, 3, 4].forEach(function (cnt) {
+    var o = mk("option", null, cnt + " " + L("compassos", "compases"), selAmalgLen);
+    o.value = String(cnt);
+    if (cnt === 3) o.selected = true;
+  });
+  var amalgSlotsRow = mk("div", "gjm-amalg-slots", null, amalgBox);
+  var slotEls = [];
+
+  function calcBarBeats(item) {
+    var totalEighths = item.n * (8 / item.d);
+    if (item.u === "h") return Math.max(1, Math.round(totalEighths / 4));
+    if (item.u === "dq") return Math.max(1, Math.round(totalEighths / 3));
+    if (item.u === "e") return Math.max(1, Math.round(totalEighths));
+    return Math.max(1, Math.round(totalEighths / 2));
+  }
+
+  function defaultAmalgAccents(nBeats) {
+    var arr = [];
+    for (var k = 0; k < nBeats; k++) arr.push(k === 0 ? 2 : 1);
+    return arr;
+  }
+
+  function ensureAmalgBarAccents(item, nBeats) {
+    if (!item) return defaultAmalgAccents(nBeats);
+    if (!Array.isArray(item.accents) || item.accents.length !== nBeats) {
+      item.accents = defaultAmalgAccents(nBeats);
+    }
+    return item.accents.slice();
+  }
+
+  function applyAmalgBar(idx) {
+    var item = amalgBars[idx] || { n: 4, d: 4, u: "q" };
+    if (!amalgBars[idx]) amalgBars[idx] = item;
+    if (amalgOn) padsHost.classList.add("amalg-rows");
+    beats = calcBarBeats(item);
+    denom = item.d;
+    beatUnit = item.u || "q";
+    accents = ensureAmalgBarAccents(item, beats);
+    paintPads();
+    slotEls.forEach(function (el, k) { el.classList.toggle("active-bar", k === idx); });
+    if (amalgOn) {
+      var uTxt = item.u === "dq" ? "♩." : (item.u === "e" ? "♪" : (item.u === "h" ? "𝅗𝅥" : "♩"));
+      amalgBadge.classList.add("on");
+      amalgBadge.textContent = "🔀 " + (idx + 1) + "/" + amalgCount + " · " + item.n + "/" + item.d + " (" + uTxt + ")";
+    }
+    updateMeterBadge();
+  }
+
+  function paintAmalgSlots() {
+    amalgSlotsRow.innerHTML = "";
+    slotEls = [];
+    for (var s = 0; s < amalgCount; s++) {
+      (function (idx) {
+        var box = mk("div", "gjm-slot", null, amalgSlotsRow);
+        mk("span", "gjm-slot-lbl", L("Compàs ", "Compás ") + (idx + 1), box);
+        var row = mk("div", "gjm-slot-sel", null, box);
+
+        var selN = mk("select", "gjm-sel", null, row);
+        selN.style.padding = "3px 4px";
+        for (var n = 1; n <= 16; n++) {
+          var on = mk("option", null, String(n), selN);
+          on.value = String(n);
+          if (n === amalgBars[idx].n) on.selected = true;
+        }
+        selN.onchange = function () {
+          amalgBars[idx].n = parseInt(this.value, 10) || 4;
+          if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
+        };
+
+        mk("span", null, "/", row).style.cssText = "font-weight:800;color:var(--mut);font-size:12px;";
+
+        var selD = mk("select", "gjm-sel", null, row);
+        selD.style.padding = "3px 4px";
+        [2, 4, 8, 16].forEach(function (d) {
+          var od = mk("option", null, String(d), selD);
+          od.value = String(d);
+          if (d === amalgBars[idx].d) od.selected = true;
+        });
+        selD.onchange = function () {
+          amalgBars[idx].d = parseInt(this.value, 10) || 4;
+          if (amalgBars[idx].d === 8 && (amalgBars[idx].n % 3 === 0)) amalgBars[idx].u = "dq";
+          else if (amalgBars[idx].d === 8) amalgBars[idx].u = "e";
+          else if (amalgBars[idx].d === 2) amalgBars[idx].u = "h";
+          else amalgBars[idx].u = "q";
+          paintAmalgSlots();
+          if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
+        };
+
+        var rowPulse = mk("div", null, null, box);
+        rowPulse.style.cssText = "display:flex;align-items:center;gap:4px;margin-top:2px;";
+        mk("span", null, L("Pols:", "Pulso:"), rowPulse).style.cssText = "font-size:9px;color:var(--mut);font-weight:700;";
+        var selU = mk("select", "gjm-sel", null, rowPulse);
+        selU.style.cssText = "padding:2px 4px;font-size:11px;";
+        [
+          { u: "q",  t: "♩" },
+          { u: "dq", t: "♩." },
+          { u: "e",  t: "♪" },
+          { u: "h",  t: "𝅗𝅥" }
+        ].forEach(function (pu) {
+          var ou = mk("option", null, pu.t, selU);
+          ou.value = pu.u;
+          if (pu.u === (amalgBars[idx].u || "q")) ou.selected = true;
+        });
+        selU.onchange = function () {
+          amalgBars[idx].u = this.value;
+          amalgBars[idx].accents = null;
+          if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
+        };
+
+        var nBarBeats = calcBarBeats(amalgBars[idx]);
+        var barAccs = ensureAmalgBarAccents(amalgBars[idx], nBarBeats);
+        var btnAcc1 = mk("button", "gjm-pill" + (barAccs[0] === 2 ? " on" : ""), "1r ACC", box);
+        btnAcc1.type = "button";
+        btnAcc1.style.cssText = "padding:2px 6px;font-size:9px;margin-top:2px;";
+        btnAcc1.title = L("Accentua o treu l'accent del 1r temps d'aquest compàs", "Acentúa o quita el acento del 1er tiempo de este compás");
+        btnAcc1.onclick = function () {
+          var bCount = calcBarBeats(amalgBars[idx]);
+          var curAccs = ensureAmalgBarAccents(amalgBars[idx], bCount);
+          curAccs[0] = (curAccs[0] === 2) ? 1 : 2;
+          amalgBars[idx].accents = curAccs;
+          btnAcc1.classList.toggle("on", curAccs[0] === 2);
+          if (amalgOn && amalgIdx === idx) {
+            accents = curAccs.slice();
+            paintPads();
+          }
+        };
+
+        slotEls.push(box);
+      })(s);
+    }
+  }
+  paintAmalgSlots();
+
+  var btnAmalgDone = mk("button", "gjm-pill on", "✔ " + L("Fet", "Listo"), amalgTop);
+  btnAmalgDone.type = "button";
+  btnAmalgDone.style.cssText = "margin-left:auto;flex:0 0 auto;padding:4px 10px;font-size:11px;";
+  btnAmalgDone.onclick = function () { amalgBox.classList.remove("on"); };
+
+  var btnAmalgOff = mk("button", "gjm-pill", "✕", amalgTop);
+  btnAmalgOff.type = "button";
+  btnAmalgOff.style.cssText = "flex:0 0 auto;padding:4px 8px;font-size:11px;color:var(--danger);";
+  btnAmalgOff.title = L("Desactiva l'amalgama", "Desactiva la amalgama");
+  btnAmalgOff.onclick = function () {
+    amalgOn = false;
+    padsHost.classList.remove("amalg-rows");
+    btnAmalg.classList.remove("on");
+    amalgBox.classList.remove("on");
+    amalgBadge.classList.remove("on");
+    beats = 4; denom = 4; beatUnit = "q";
+    resetAccentsFor(4);
+    metersRow.querySelectorAll(".gjm-pill").forEach(function (x) { x.classList.toggle("on", x.textContent === "4"); });
+    paintPads();
+    updateMeterBadge();
+  };
+
+  selAmalgLen.onchange = function () {
+    amalgCount = parseInt(this.value, 10) || 3;
+    amalgIdx = 0;
+    paintAmalgSlots();
+    if (amalgOn) applyAmalgBar(0);
+  };
+
+  btnAmalg.onclick = function () {
+    if (amalgOn) {
+      amalgBox.classList.toggle("on");
+      return;
+    }
+    amalgOn = true;
+    amalgIdx = 0;
+    padsHost.classList.add("amalg-rows");
+    btnAmalg.classList.add("on");
+    amalgBox.classList.add("on");
+    metersRow.querySelectorAll(".gjm-pill").forEach(function (x) { if (x !== btnAmalg) x.classList.remove("on"); });
+    applyAmalgBar(0);
+  };
+
+  var polyAndSwRow = mk("div", "gjm-poly-sw-row", null, colRight);
+
+  var cPoly = mk("div", "gjm-card", null, polyAndSwRow);
+  cPoly.style.minWidth = "0";
+  mk("span", "gjm-clbl", L("Polirítmia (creuada)", "Polirritmia (cruzada)"), cPoly);
+  var polyRow = mk("div", "gjm-tr-row", null, cPoly);
+  polyRow.style.flexWrap = "wrap";
+  var btnPoly = mk("button", "gjm-pill", "🔀 OFF", polyRow);
+  btnPoly.type = "button"; btnPoly.style.cssText = "flex:0 0 auto;padding:6px 9px;font-size:11px;";
+  btnPoly.onclick = function () {
+    polyOn = !polyOn;
+    btnPoly.classList.toggle("on", polyOn);
+    btnPoly.textContent = polyOn ? "🔀 ON" : "🔀 OFF";
+    polyPadsHost.classList.toggle("on", polyOn);
+    paintPolyPads();
+  };
+  var selPolyA = mk("select", "gjm-sel", null, polyRow);
+  [2, 3, 4, 5, 6, 7, 8, 9].forEach(function (n) {
+    var opt = mk("option", null, String(n), selPolyA);
+    opt.value = String(n);
+    if (n === 3) opt.selected = true;
+  });
+  selPolyA.onchange = function () { polyA = parseInt(this.value, 10) || 3; paintPolyPads(); };
+  mk("span", null, ":", polyRow).style.cssText = "font-size:12px;color:var(--mut);font-weight:800;";
+  var selPolyB = mk("select", "gjm-sel", null, polyRow);
+  [2, 3, 4, 5, 6, 7, 8].forEach(function (n) {
+    var opt = mk("option", null, String(n), selPolyB);
+    opt.value = String(n);
+    if (n === 2) opt.selected = true;
+  });
+  selPolyB.onchange = function () { polyB = parseInt(this.value, 10) || 2; };
+
+  var foot = mk("div", "gjm-foot gjm-sw-mini", null, polyAndSwRow);
+  foot.style.cssText = "min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;";
+  var swLeft = mk("div", "gjm-sw-mini-top", null, foot);
+  var swTitle = mk("span", null, L("Cronòmetre", "Cronómetro"), swLeft);
+  swTitle.style.cssText = "font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);min-width:0;";
+  var swVal = mk("span", null, "00:00", swLeft);
+  swVal.style.cssText = "font-family:monospace;font-size:14px;font-weight:800;color:var(--ok);white-space:nowrap;flex-shrink:0;";
+  var swBtns = mk("div", "gjm-sw-mini-btns", null, foot);
+  var btnSwStart = mk("button", "gjm-pill", "▶", swBtns); btnSwStart.type = "button"; btnSwStart.style.padding = "6px 10px";
+  var btnSwReset = mk("button", "gjm-pill", "↺", swBtns); btnSwReset.type = "button"; btnSwReset.style.padding = "6px 10px";
+
+  var c3 = mk("div", "gjm-card", null, colRight);
+  mk("span", "gjm-clbl", L("Subdivisió", "Subdivisión"), c3);
+  var subsRow = mk("div", "gjm-pills", null, c3);
+  var subList = [
+    { s: 1, sw: false, t: "♩" },
+    { s: 2, sw: false, t: "♫" },
+    { s: 2, sw: true,  t: "Swing" },
+    { s: 3, sw: false, t: "3" },
+    { s: 4, sw: false, t: "♬" },
+    { s: 5, sw: false, t: "5" },
+    { s: 6, sw: false, t: "6" },
+    { s: 7, sw: false, t: "7" }
+  ];
+  subList.forEach(function (item, idx) {
+    var sb = mk("button", "gjm-pill" + (idx === 0 ? " on" : ""), item.t, subsRow);
+    sb.type = "button";
+    sb.style.cssText = item.sw ? "font-size:10.5px;flex:1.7;min-width:48px;padding:7px 6px;" : "font-size:12px;min-width:26px;padding:7px 4px;";
+    sb.onclick = function () {
+      subdiv = item.s; swingMode = item.sw;
+      subsRow.querySelectorAll(".gjm-pill").forEach(function (x) { x.classList.toggle("on", x === sb); });
+    };
+  });
+
+  var c4 = mk("div", "gjm-card", null, colRight);
+  mk("span", "gjm-clbl", L("Mode estudi (acceleració progressiva)", "Modo estudio (aceleración progresiva)"), c4);
+  var trRow = mk("div", "gjm-tr-row", null, c4);
+  var btnTrainer = mk("button", "gjm-pill", "🚀 OFF", trRow);
+  btnTrainer.type = "button"; btnTrainer.style.flex = "0 0 auto"; btnTrainer.style.padding = "6px 10px";
+  btnTrainer.onclick = function () {
+    trainerOn = !trainerOn; barCounter = 0; roundCounter = 1;
+    btnTrainer.classList.toggle("on", trainerOn);
+    btnTrainer.textContent = trainerOn ? "🚀 ON" : "🚀 OFF";
+    if (!trainerOn) {
+      stopTrainerClock();
+      barBadge.classList.remove("on", "intro", "warn");
+      roundBadge.classList.remove("on");
+      trTimeBadge.classList.remove("on");
+    } else if (isPlaying) {
+      startTrainerClock();
+      updateBarBadge(false, 1, 1);
+    }
+  };
+  var selStep = mk("select", "gjm-sel", null, trRow);
+  [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20].forEach(function (n) {
+    var opt = mk("option", null, "+" + n + " BPM", selStep);
+    opt.value = String(n);
+    if (n === 2) opt.selected = true;
+  });
+  selStep.onchange = function () { trainerStep = parseInt(this.value, 10) || 2; };
+  mk("span", null, L("cada", "cada"), trRow).style.cssText = "font-size:11px;color:var(--mut);font-weight:700;";
+  var selBars = mk("select", "gjm-sel", null, trRow);
+  for (var bNum = 1; bNum <= 32; bNum++) {
+    var optB = mk("option", null, bNum + " " + (bNum === 1 ? L("compàs", "compás") : L("compassos", "compases")), selBars);
+    optB.value = String(bNum);
+    if (bNum === 4) optB.selected = true;
+  }
+  selBars.onchange = function () { trainerBars = parseInt(this.value, 10) || 4; barCounter = 0; };
+  var isNarrowIntro = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+  var btnIntro = mk("button", "gjm-pill on", isNarrowIntro ? "⏳ +2" : "⏳ +2 comp. inici", trRow);
+  btnIntro.type = "button"; btnIntro.style.fontSize = "11px"; btnIntro.style.padding = "6px 9px";
+  btnIntro.title = L("Fa sonar 2 compassos d'entrada (-2, -1) només en iniciar", "Hace sonar 2 compases de entrada (-2, -1) solo al iniciar");
+  btnIntro.onclick = function () {
+    introBarsOn = !introBarsOn;
+    btnIntro.classList.toggle("on", introBarsOn);
+  };
+
+  function resetAccentsFor(n) {
+    accents = [];
+    for (var k = 0; k < n; k++) accents.push(1);
+  }
+  function fmtSw(s) { return pad2(Math.floor(s / 60)) + ":" + pad2(s % 60); }
+  function startTrainerClock() {
+    stopTrainerClock();
+    trSec = 0;
+    trTimeBadge.classList.add("on");
+    trTimeBadge.textContent = "⏱ 00:00";
+    trTimer = setInterval(function () {
+      if (!isPlaying || !trainerOn) return;
+      trSec++;
+      trTimeBadge.textContent = "⏱ " + fmtSw(trSec);
+    }, 1000);
+  }
+  function stopTrainerClock() {
+    clearInterval(trTimer); trTimer = null; trSec = 0;
+    trTimeBadge.classList.remove("on");
+  }
+  function paintPads() {
+    padsHost.innerHTML = "";
+    for (var i = 0; i < beats; i++) {
+      (function (idx) {
+        var acc = accents[idx] !== undefined ? accents[idx] : 1;
+        var lbl = acc === 2 ? "ACC" : (acc === 1 ? "ON" : "MUT");
+        var pad = mk("button", "gjm-pad", String(idx + 1), padsHost);
+        pad.type = "button";
+        pad.setAttribute("data-acc", String(acc));
+        mk("small", null, lbl, pad);
+        pad.onclick = function () {
+          accents[idx] = (accents[idx] + 2) % 3;
+          if (amalgOn && amalgBars[amalgIdx]) {
+            amalgBars[amalgIdx].accents = accents.slice();
+            paintAmalgSlots();
+          }
+          paintPads();
+        };
+      })(i);
+    }
+  }
+  function paintPolyPads() {
+    polyPadsHost.innerHTML = "";
+    if (!polyOn) return;
+    for (var i = 0; i < polyA; i++) {
+      mk("div", "gjm-ppad", String(i + 1), polyPadsHost);
+    }
+  }
+  function setBpm(val, flash) {
+    bpm = Math.max(35, Math.min(240, val));
+    bigBpm.textContent = String(bpm);
+    slider.value = String(bpm);
+    tempoLbl.textContent = tempoName(bpm);
+    if (flash) {
+      bpmBox.classList.add("bump");
+      setTimeout(function () { bpmBox.classList.remove("bump"); }, 350);
+    }
+  }
+  function updateBarBadge(inIntro, valNum, rNum) {
+    if (!trainerOn || !isPlaying) {
+      barBadge.classList.remove("on", "intro", "warn");
+      roundBadge.classList.remove("on");
+      return;
+    }
+    barBadge.classList.add("on");
+    roundBadge.classList.add("on");
+    if (inIntro) {
+      barBadge.classList.add("intro");
+      barBadge.classList.remove("warn");
+      barBadge.textContent = "ENTRADA: " + valNum;
+      roundBadge.textContent = "🔄 " + L("Roda ", "Ronda ") + "0";
+    } else {
+      barBadge.classList.remove("intro");
+      var isLastBar = (valNum === trainerBars);
+      barBadge.classList.toggle("warn", isLastBar);
+      barBadge.textContent = (isLastBar ? "⚡ " : "") + L("Compàs ", "Compás ") + valNum + " / " + trainerBars;
+      roundBadge.textContent = "🔄 " + L("Roda ", "Ronda ") + rNum;
+    }
+  }
+  paintPads();
+  updateMeterBadge();
+
+  function schedulePolyCycle(startTime, cycleDur) {
+    if (!polyOn || !audioCtx) return;
+    for (var p = 0; p < polyA; p++) {
+      var tNote = startTime + (p * cycleDur / polyA);
+      triggerPolyTone(tNote, p === 0);
+      (function (pIdx, tExec) {
+        var delayMs = Math.max(0, (tExec - audioCtx.currentTime) * 1000);
+        var tm = setTimeout(function () {
+          if (!isPlaying || !polyOn) return;
+          var ppads = polyPadsHost.querySelectorAll(".gjm-ppad");
+          ppads.forEach(function (el, k) { el.classList.toggle("active", k === pIdx); });
+        }, delayMs);
+        polyTimers.push(tm);
+      })(p, tNote);
+    }
+  }
+  function scheduler() {
+    while (nextNoteTime < audioCtx.currentTime + 0.4) {
+      var totalSteps = beats * subdiv;
+      var beatIdx = Math.floor(currentStep / subdiv);
+      var isSub = (currentStep % subdiv) !== 0;
+      var accLevel = accents[beatIdx] !== undefined ? accents[beatIdx] : 1;
+      var inIntro = introStepsLeft > 0;
+      var introBarNum = inIntro ? -Math.ceil(introStepsLeft / totalSteps) : 0;
+      var studyBarNum = barCounter + 1;
+      var curRound = roundCounter;
+      var secPerQuarter = 60.0 / bpm;
+      var unitMult = beatUnit === "dq" ? 1.5 : (beatUnit === "e" ? 0.5 : (beatUnit === "s" ? 0.25 : (beatUnit === "h" ? 2.0 : 1.0)));
+      var secPerBeat = secPerQuarter * unitMult;
+      if (currentStep === 0 && !inIntro && polyOn) {
+        schedulePolyCycle(nextNoteTime, secPerBeat * polyB);
+      }
+      if (!isSub) {
+        var hitTime = nextNoteTime;
+        var visOffsetSec = -0.2;
+        var targetAudioTime = hitTime + visOffsetSec;
+        triggerSound(hitTime, accLevel, false);
+
+        (function (bIdx, isIntroBeat, iNum, sNum, rNum, tTarget) {
+          function tickVis() {
+            if (!isPlaying || !audioCtx) return;
+            if (audioCtx.currentTime >= tTarget) {
+              updateBarBadge(isIntroBeat, isIntroBeat ? iNum : sNum, rNum);
+              var pads = padsHost.querySelectorAll(".gjm-pad");
+              pads.forEach(function (p, i) {
+                p.classList.toggle("intro-beat", isIntroBeat);
+                p.classList.toggle("active", i === bIdx);
+              });
+              return;
+            }
+            requestAnimationFrame(tickVis);
+          }
+          requestAnimationFrame(tickVis);
+        })(beatIdx, inIntro, introBarNum, studyBarNum, curRound, targetAudioTime);
+      } else if (accLevel > 0) {
+        triggerSound(nextNoteTime, 1, true);
+      }
+      var stepDur = secPerBeat / subdiv;
+      if (subdiv === 2 && swingMode) {
+        stepDur = !isSub ? (secPerBeat * 0.66) : (secPerBeat * 0.34);
+      }
+      nextNoteTime += stepDur;
+      if (inIntro) {
+        introStepsLeft--;
+        currentStep = (currentStep + 1) % totalSteps;
+      } else {
+        currentStep++;
+        if (currentStep >= totalSteps) {
+          currentStep = 0;
+          if (amalgOn) {
+            amalgIdx = (amalgIdx + 1) % amalgCount;
+            var nextBarDef = amalgBars[amalgIdx];
+            beats = calcBarBeats(nextBarDef);
+            denom = nextBarDef.d;
+            beatUnit = nextBarDef.u || "q";
+            accents = ensureAmalgBarAccents(nextBarDef, beats);
+            var delayAmalg = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+            (function (idxToPaint) {
+              setTimeout(function () {
+                if (!isPlaying) return;
+                if (amalgOn) applyAmalgBar(idxToPaint);
+                else updateMeterBadge();
+              }, delayAmalg);
+            })(amalgIdx);
+          } else {
+            setTimeout(function () { if (isPlaying && !amalgOn) updateMeterBadge(); }, Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000));
+          }
+          if (trainerOn) {
+            barCounter++;
+            if (barCounter >= trainerBars) {
+              barCounter = 0;
+              roundCounter++;
+              var nextBpm = Math.min(240, bpm + trainerStep);
+              var delayBpm = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+              setTimeout(function () { if (isPlaying) setBpm(nextBpm, true); }, delayBpm);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  var __gjWakeLock = null;
+  function requestScreenWakeLock() {
+    try {
+      if ("wakeLock" in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+        if (__gjWakeLock) return;
+        navigator.wakeLock.request("screen").then(function (lock) {
+          __gjWakeLock = lock;
+          if (lock && typeof lock.addEventListener === "function") {
+            lock.addEventListener("release", function () { __gjWakeLock = null; });
+          }
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function releaseScreenWakeLock() {
+    try {
+      if (__gjWakeLock && typeof __gjWakeLock.release === "function") {
+        __gjWakeLock.release().catch(function () {});
+      }
+    } catch (e) {}
+    __gjWakeLock = null;
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && isPlaying) requestScreenWakeLock();
+  });
+
+  function startMetroPro() {
+    initAudio();
+    requestScreenWakeLock();
+    isPlaying = true; currentStep = 0; barCounter = 0; roundCounter = 1;
+    if (amalgOn) { amalgIdx = 0; applyAmalgBar(0); }
+    introStepsLeft = (trainerOn && introBarsOn) ? (2 * beats * subdiv) : 0;
+    if (trainerOn) startTrainerClock();
+    nextNoteTime = audioCtx.currentTime + 0.04;
+    lookaheadTimer = setInterval(scheduler, 15);
+    btnPlay.classList.add("running"); btnPlay.textContent = "⏹ " + L("Atura", "Parar");
+  }
+  function stopMetroPro() {
+    isPlaying = false;
+    releaseScreenWakeLock(); introStepsLeft = 0;
+    clearInterval(lookaheadTimer); lookaheadTimer = null;
+    polyTimers.forEach(function (tm) { clearTimeout(tm); });
+    polyTimers = [];
+    stopTrainerClock();
+    barBadge.classList.remove("on", "intro", "warn");
+    roundBadge.classList.remove("on");
+    padsHost.querySelectorAll(".gjm-pad").forEach(function (p) { p.classList.remove("active", "intro-beat"); });
+    polyPadsHost.querySelectorAll(".gjm-ppad").forEach(function (p) { p.classList.remove("active"); });
+    btnPlay.classList.remove("running"); btnPlay.textContent = "▶ " + L("Inicia", "Iniciar");
+  }
+  function closeMetroPro() {
+    closeHelpModal();
+    stopMetroPro();
+    restorePageTheme();
+    if (document.fullscreenElement === mModal && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+    mModal.classList.remove("on");
+  }
+  btnClose.onclick = closeMetroPro;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (helpBackdrop.classList.contains("on")) closeHelpModal();
+      else if (mModal.classList.contains("on")) closeMetroPro();
+    }
+  });
+  btnMinus.onclick = function () { setBpm(bpm - 1, false); };
+  btnPlus.onclick = function () { setBpm(bpm + 1, false); };
+  slider.oninput = function () { setBpm(parseInt(this.value, 10), false); };
+  btnPlay.onclick = function () { if (isPlaying) stopMetroPro(); else startMetroPro(); };
+  btnTap.onclick = function () {
+    var now = Date.now();
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2200) tapTimes = [];
+    tapTimes.push(now);
+    if (tapTimes.length > 5) tapTimes.shift();
+    if (tapTimes.length >= 2) {
+      var sum = 0;
+      for (var i = 1; i < tapTimes.length; i++) sum += (tapTimes[i] - tapTimes[i - 1]);
+      setBpm(Math.round(60000 / (sum / (tapTimes.length - 1))), false);
+    }
+  };
+  btnSwStart.onclick = function () {
+    if (swOn) { swOn = false; clearInterval(swTimer); btnSwStart.textContent = "▶"; }
+    else {
+      swOn = true; btnSwStart.textContent = "⏸";
+      swTimer = setInterval(function () { swSec++; swVal.textContent = fmtSw(swSec); }, 1000);
+    }
+  };
+  btnSwReset.onclick = function () {
+    swOn = false; clearInterval(swTimer); swSec = 0;
+    btnSwStart.textContent = "▶"; swVal.textContent = "00:00";
+  };
+
+  /* ── REGISTRE NATIU DINS D'APPS ─────────────────────────────────────────── */
+  if (Array.isArray(window.APPS) && !window.APPS.some(function (x) { return x.kind === "metro"; })) {
+    window.APPS.push({
+      e: "logo",
+      kind: "metro",
+      n: { ca: "METRÒNOM PRO I CRONÒMETRE", es: "METRÓNOMO PRO Y CRONÓMETRO" },
+      d: {
+        ca: "Consola d'estudi fàcil per al dia a dia i molt potent per a ritme avançat (polirítmies, acceleració progressiva i amalgames).",
+        es: "Consola de estudio fácil para el día a día y muy potente para ritmo avanzado (polirritmias, aceleración progresiva y amalgamas)."
+      }
+    });
+  }
+
+  if (typeof window.renderApps === "function") {
+    var _origRenderApps = window.renderApps;
+    window.renderApps = function () {
+      _origRenderApps.apply(this, arguments);
+      var gridApps = document.querySelector("#appsView .appgrid");
+      if (!gridApps) return;
+      gridApps.querySelectorAll(".appcard[data-appkey]").forEach(function (c) {
+        var key = c.dataset.appkey;
+        var o = (window.OV && window.OV.am && window.OV.am[key]) || {};
+        var idx = parseInt(key, 10);
+        var base = (!isNaN(idx) && window.APPS[idx]) ? window.APPS[idx] : {};
+        var kind = o.kind || base.kind || "app";
+        var btn = c.querySelector(".appgo");
+        if (!btn) return;
+        if (kind === "metro") {
+btn.disabled = false;
+btn.style.opacity = "1";
+btn.textContent = t().appsOpen;
+btn.onclick = function (e) {
+  if (e) e.preventDefault();
+  snapshotPageTheme();
+  updateThemeBtnLabel();
+  mModal.scrollLeft = 0;
+  consoleBox.scrollLeft = 0;
+  mModal.classList.add("on");
+};
+}
+      });
+    };
+  }
+
+  try { if (typeof window.render === "function") window.render(); } catch (e) {}
+})();
