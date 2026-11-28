@@ -10744,10 +10744,16 @@ window.addEventListener("load",paintDot);
       if ((txt.indexOf('Ratxa actual:') === 0 || txt.indexOf('Racha actual:') === 0) && txt.indexOf('Total de') !== -1) {
         node.style.setProperty('display', 'none', 'important');
       }
-      if (node.tagName === 'BUTTON' || node.tagName === 'SPAN' || node.tagName === 'DIV') {
-        var cls = String(node.className || '');
-        if ((cls.indexOf('streak') !== -1 || cls.indexOf('ratxa') !== -1) && node.id !== 'gjStreakBadge' && node.id !== 'gjStreakPopup') {
+      if (node.tagName === 'BUTTON' || node.tagName === 'SPAN' || node.tagName === 'DIV' || node.tagName === 'A') {
+        var cls = String(node.className || '').toLowerCase();
+        var idStr = String(node.id || '').toLowerCase();
+        var isOwn = (node.id === 'gjStreakBadge' || node.id === 'gjStreakPopup');
+        var looksLikeStreak = (cls.indexOf('streak') !== -1 || cls.indexOf('ratxa') !== -1 || idStr.indexOf('streak') !== -1 || idStr.indexOf('ratxa') !== -1);
+        var looksLikeLargeOldBadge = !isOwn && (node.offsetHeight >= 34 || node.offsetWidth >= 90) &&
+          (/^\s*🔥?\s*\d+\s*(dies|días|dia|día)\s*$/i.test(txt));
+        if (!isOwn && (looksLikeStreak || looksLikeLargeOldBadge)) {
           node.style.setProperty('display', 'none', 'important');
+          node.style.setProperty('visibility', 'hidden', 'important');
         }
       }
       if (node.id === 'gjStreakBadge' && node.hasAttribute('title')) {
@@ -10803,10 +10809,11 @@ window.addEventListener("load",paintDot);
     }
   }
 
-  ['touchmove', 'scroll'].forEach(function (evName) {
+  ['touchstart', 'touchmove', 'scroll'].forEach(function (evName) {
     document.addEventListener(evName, function () {
       purgeDuplicateStreakTips();
       syncStreakVisibilityWithModals();
+      paintStreakBadge();
     }, { passive: true });
   });
 
@@ -10815,9 +10822,9 @@ window.addEventListener("load",paintDot);
       purgeDuplicateStreakTips();
       syncStreakVisibilityWithModals();
     });
-    __streakDupObs.observe(document.body || document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    __streakDupObs.observe(document.body || document.documentElement, { childList: true, subtree: true });
   }
-  setInterval(syncStreakVisibilityWithModals, 300);
+  setInterval(syncStreakVisibilityWithModals, 1000);
 
   window.gjStreakAPI = {
     getDays: function () { return readStreakStore().days; },
