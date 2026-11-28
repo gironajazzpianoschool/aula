@@ -145,9 +145,12 @@
     ".gjt-help-sec{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.48;}",
     ".gjt-help-sec strong{color:var(--gold);font-size:13px;}",
 
-    "@media (max-width:640px){",
+"@media (max-width:640px){",
     "  #gjTunerModal{padding:0 !important;}",
     "  .gjt-console{width:100vw !important;max-width:100vw !important;height:100dvh !important;max-height:100dvh !important;border-radius:0 !important;border:none !important;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px)) !important;}",
+    "  .gjt-top{flex-wrap:nowrap !important;gap:5px !important;}",
+    "  .gjt-brand{flex:1 1 auto !important;min-width:0 !important;flex-wrap:nowrap !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;font-size:10px !important;letter-spacing:.04em !important;}",
+    "  .gjt-round-btn{width:30px !important;height:30px !important;min-width:30px !important;min-height:30px !important;flex:0 0 30px !important;font-size:13px !important;}",
     "  .gjt-stage{grid-template-columns:54px minmax(0,1fr) 60px;padding:10px 8px;}",
     "}"
   ].join(" "), document.head);
