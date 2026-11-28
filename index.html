@@ -10459,9 +10459,15 @@ window.addEventListener("load",paintDot);
   var toastTimer = null;
   var __lastStreakTap = 0;
 
-  /* Només en pantalla de mòbil (<= 767px) es fa servir el popup tàctil; a tablet i PC va el tooltip */
-  function isPhoneTouchView() {
+  /* Posició fixa de mòbil només en <= 767px */
+  function isMobileLayout() {
     return window.innerWidth <= 767;
+  }
+
+  /* Popup tàctil en mòbil i tablet tàctil; a PC sense pantalla tàctil va el tooltip natiu */
+  function isTouchPopupDevice() {
+    var hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    return isMobileLayout() || hasTouch;
   }
 
   function ensureStreakStyle() {
@@ -10471,8 +10477,8 @@ window.addEventListener("load",paintDot);
       st.id = 'gjStreakUnifiedStyle';
       document.head.appendChild(st);
     }
-    var isPhone = isPhoneTouchView();
-    var cursorCss = isPhone ? 'pointer' : 'default';
+    var isTouch = isTouchPopupDevice();
+    var cursorCss = isTouch ? 'pointer' : 'default';
 
     st.textContent =
       '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:' + cursorCss + ' !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
@@ -10583,7 +10589,7 @@ window.addEventListener("load",paintDot);
   }
 
   function showStreakBriefInfo(text) {
-    if (!text || !isPhoneTouchView()) return;
+    if (!text || !isTouchPopupDevice()) return;
     var popup = document.getElementById('gjStreakPopup');
     if (!popup) {
       popup = document.createElement('div');
@@ -10610,7 +10616,7 @@ window.addEventListener("load",paintDot);
   }
 
   function triggerStreakInfo() {
-    if (!isPhoneTouchView()) return;
+    if (!isTouchPopupDevice()) return;
     var days = readStreakStore().days;
     var streak = computeStreak(days);
     var isEs = (window.LS && window.LS.lang === 'es') || localStorage.getItem('gjps_lang') === 'es';
@@ -10619,7 +10625,7 @@ window.addEventListener("load",paintDot);
 
   function syncBadgeSemantics(el) {
     if (!el) return;
-    if (isPhoneTouchView()) {
+    if (isTouchPopupDevice()) {
       el.setAttribute('role', 'button');
       el.setAttribute('tabindex', '0');
     } else {
@@ -10631,13 +10637,13 @@ window.addEventListener("load",paintDot);
   function ensureBadgeEl() {
     ensureStreakStyle();
     var el = document.getElementById('gjStreakBadge');
-    var isMobile = isPhoneTouchView();
+    var isMobile = isMobileLayout();
 
     if (!el) {
       el = document.createElement('span');
       el.id = 'gjStreakBadge';
       el.addEventListener('keydown', function (e) {
-        if (!isPhoneTouchView()) return;
+        if (!isTouchPopupDevice()) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           triggerStreakInfo();
@@ -10647,11 +10653,12 @@ window.addEventListener("load",paintDot);
 
     syncBadgeSemantics(el);
 
-    if (!isMobile) {
+    if (!isTouchPopupDevice()) {
       hideStreakPopup();
-      if (el.parentNode === document.body) {
-        el.remove();
-      }
+    }
+
+    if (!isMobile && el.parentNode === document.body) {
+      el.remove();
     }
 
     if (isMobile) {
@@ -10693,12 +10700,16 @@ window.addEventListener("load",paintDot);
     var unit = streak === 1 ? (isEs ? 'día' : 'dia') : (isEs ? 'días' : 'dies');
     var info = buildStreakTitle(days, streak, isEs);
     el.textContent = '🔥 ' + streak + ' ' + unit;
-    el.title = info;
+    if (isTouchPopupDevice()) {
+      el.removeAttribute('title');
+    } else {
+      el.title = info;
+    }
     el.setAttribute('data-streak-info', info);
   }
 
   function handleStreakBadgeTap(e) {
-    if (!isPhoneTouchView()) return;
+    if (!isTouchPopupDevice()) return;
     var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
     if (!target) return;
     var now = Date.now();
@@ -10709,24 +10720,6 @@ window.addEventListener("load",paintDot);
 
   document.addEventListener('click', handleStreakBadgeTap, true);
   document.addEventListener('touchend', handleStreakBadgeTap, { passive: true, capture: true });
-
-  /* Evita el flaix del botó gran durant el pull-to-refresh en smartphone */
-  document.addEventListener('touchstart', function (e) {
-    if (!isPhoneTouchView()) return;
-    if (window.scrollY <= 0) {
-      var b = document.getElementById('gjStreakBadge');
-      if (b) b.style.setProperty('opacity', '0', 'important');
-    }
-  }, { passive: true });
-
-  document.addEventListener('touchend', function () {
-    if (!isPhoneTouchView()) return;
-    setTimeout(function () {
-      var b = document.getElementById('gjStreakBadge');
-      if (b) b.style.removeProperty('opacity');
-      paintStreakBadge();
-    }, 120);
-  }, { passive: true });
 
   window.gjStreakAPI = {
     getDays: function () { return readStreakStore().days; },
