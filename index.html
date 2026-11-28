@@ -10750,7 +10750,7 @@ window.addEventListener("load",paintDot);
         var idStr = String(node.id || '').toLowerCase();
         var isOwn = (node.id === 'gjStreakBadge' || node.id === 'gjStreakPopup');
         var looksLikeStreak = (cls.indexOf('streak') !== -1 || cls.indexOf('ratxa') !== -1 || idStr.indexOf('streak') !== -1 || idStr.indexOf('ratxa') !== -1);
-        var looksLikeLargeOldBadge = !isOwn && (node.offsetHeight >= 34 || node.offsetWidth >= 90) &&
+        var looksLikeLargeOldBadge = !isOwn &&
           (/^\s*🔥?\s*\d+\s*(dies|días|dia|día)\s*$/i.test(txt));
         if (!isOwn && (looksLikeStreak || looksLikeLargeOldBadge)) {
           node.style.setProperty('display', 'none', 'important');
