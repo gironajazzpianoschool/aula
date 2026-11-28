@@ -10459,6 +10459,11 @@ window.addEventListener("load",paintDot);
   var toastTimer = null;
   var __lastStreakTap = 0;
 
+  function isTouchOnlyDevice() {
+    return window.innerWidth <= 767 ||
+      (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches && window.innerWidth < 900);
+  }
+
   function ensureStreakStyle() {
     var st = document.getElementById('gjStreakUnifiedStyle');
     if (!st) {
@@ -10469,8 +10474,8 @@ window.addEventListener("load",paintDot);
     st.textContent =
       '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:pointer !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
       '#gjStreakBadge:active{transform:scale(.95) !important;background:rgba(232,176,75,.24) !important;}' +
-      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:44px !important;right:54px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 80px) !important;min-width:0 !important;height:24px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:#161616 !important;color:#e8b04b !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.45) !important;z-index:2147483640 !important;transform:none !important;}}' +
-      '#gjStreakPopup{position:fixed !important;left:50% !important;bottom:22px !important;top:auto !important;right:auto !important;transform:translateX(-50%) !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:#17181c !important;color:#f3f4f6 !important;border:1px solid rgba(232,176,75,.65) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 16px 40px rgba(0,0,0,.75) !important;pointer-events:auto !important;box-sizing:border-box !important;}';
+      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:40px !important;right:54px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 80px) !important;min-width:0 !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:#161616 !important;color:#e8b04b !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.45) !important;z-index:2147483640 !important;transform:none !important;}}' +
+      '#gjStreakPopup{position:fixed !important;left:50% !important;top:76px !important;bottom:auto !important;right:auto !important;transform:translateX(-50%) !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:#17181c !important;color:#f3f4f6 !important;border:1px solid rgba(232,176,75,.7) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 16px 40px rgba(0,0,0,.78) !important;pointer-events:auto !important;box-sizing:border-box !important;}';
   }
 
   function dateToISO(d) {
@@ -10563,41 +10568,46 @@ window.addEventListener("load",paintDot);
       : 'Total de dies estudiats: ' + total + (lastDay ? ' (últim: ' + lastDay + ').' : '.');
 
     var todayLine = hasToday
-      ? (isEs ? 'Hoy ya has registrado actividad de estudio.' : 'Avui ja has registrat activitat d’estudi.')
-      : (isEs ? 'Hoy aún no has registrado actividad (se suma al guardar progreso de estudio).' : 'Avui encara no has registrat activitat (se suma en desar progrés d’estudi).');
+      ? (isEs ? 'Hoy ya has sumado actividad marcando vídeos como hechos.' : 'Avui ja has sumat activitat marcant vídeos com a fets.')
+      : (isEs ? 'Hoy aún no has sumado actividad (se suma al marcar vídeos como hechos).' : 'Avui encara no has sumat activitat (se suma en marcar vídeos com a fets).');
 
     return [curLine, totLine, todayLine].join(' • ');
   }
 
+  function hideStreakPopup() {
+    var popup = document.getElementById('gjStreakPopup');
+    if (popup) popup.style.setProperty('display', 'none', 'important');
+  }
+
   function showStreakBriefInfo(text) {
-    if (!text) return;
+    if (!text || !isTouchOnlyDevice()) return;
     var popup = document.getElementById('gjStreakPopup');
     if (!popup) {
       popup = document.createElement('div');
       popup.id = 'gjStreakPopup';
       popup.setAttribute('role', 'status');
       popup.setAttribute('aria-live', 'polite');
-      popup.addEventListener('click', function () {
-        popup.style.setProperty('display', 'none', 'important');
-      });
+      popup.addEventListener('click', hideStreakPopup);
       document.body.appendChild(popup);
     }
     var parts = String(text).split(' • ');
-    popup.innerHTML = parts.map(function (line, idx) {
-      return idx === 0
-        ? '<div style="font-weight:700;color:#e8b04b;margin-bottom:4px;">' + line + '</div>'
-        : '<div style="color:#d8dce3;">' + line + '</div>';
-    }).join('');
+    popup.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+        '<div style="font-weight:700;color:#e8b04b;">' + (parts[0] || '') + '</div>' +
+        '<span style="font-size:10px;opacity:.7;">✕</span>' +
+      '</div>' +
+      parts.slice(1).map(function (line) {
+        return '<div style="color:#d8dce3;">' + line + '</div>';
+      }).join('');
     popup.style.setProperty('display', 'block', 'important');
     popup.style.setProperty('opacity', '1', 'important');
     popup.style.setProperty('visibility', 'visible', 'important');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      popup.style.setProperty('display', 'none', 'important');
-    }, 4500);
+    toastTimer = setTimeout(hideStreakPopup, 4200);
   }
 
   function triggerStreakInfo() {
+    if (!isTouchOnlyDevice()) return;
     var days = readStreakStore().days;
     var streak = computeStreak(days);
     var isEs = (window.LS && window.LS.lang === 'es') || localStorage.getItem('gjps_lang') === 'es';
@@ -10620,6 +10630,10 @@ window.addEventListener("load",paintDot);
           triggerStreakInfo();
         }
       });
+    }
+
+    if (!isTouchOnlyDevice()) {
+      hideStreakPopup();
     }
 
     if (isMobile) {
@@ -10666,6 +10680,7 @@ window.addEventListener("load",paintDot);
   }
 
   function handleStreakBadgeTap(e) {
+    if (!isTouchOnlyDevice()) return;
     var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
     if (!target) return;
     var now = Date.now();
