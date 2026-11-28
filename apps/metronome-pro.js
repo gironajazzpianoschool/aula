@@ -134,8 +134,12 @@
   ].join(" "), document.head);
 
   function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx && Ctx) audioCtx = new Ctx();
+    if (audioCtx && audioCtx.state !== "running" && typeof audioCtx.resume === "function") {
+      try { return audioCtx.resume(); } catch (e) {}
+    }
+    return Promise.resolve();
   }
 
   function triggerPolyTone(time, isFirst) {
@@ -807,6 +811,10 @@
     }
   }
   function scheduler() {
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+      try { audioCtx.resume().catch(function () {}); } catch (e) {}
+    }
     while (nextNoteTime < audioCtx.currentTime + 0.4) {
       var totalSteps = beats * subdiv;
       var beatIdx = Math.floor(currentStep / subdiv);
@@ -919,15 +927,25 @@
   });
 
   function startMetroPro() {
-    initAudio();
+    var p = initAudio();
     requestScreenWakeLock();
     isPlaying = true; currentStep = 0; barCounter = 0; roundCounter = 1;
     if (amalgOn) { amalgIdx = 0; applyAmalgBar(0); }
     introStepsLeft = (trainerOn && introBarsOn) ? (2 * beats * subdiv) : 0;
     if (trainerOn) startTrainerClock();
-    nextNoteTime = audioCtx.currentTime + 0.04;
-    lookaheadTimer = setInterval(scheduler, 15);
     btnPlay.classList.add("running"); btnPlay.textContent = "⏹ " + L("Atura", "Parar");
+    function beginLoop() {
+      if (!isPlaying || !audioCtx) return;
+      nextNoteTime = audioCtx.currentTime + 0.05;
+      if (lookaheadTimer) clearInterval(lookaheadTimer);
+      lookaheadTimer = setInterval(scheduler, 15);
+      scheduler();
+    }
+    if (p && typeof p.then === "function") {
+      p.then(beginLoop, beginLoop);
+    } else {
+      beginLoop();
+    }
   }
   function stopMetroPro() {
     isPlaying = false;
