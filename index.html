@@ -10746,15 +10746,18 @@ window.addEventListener("load",paintDot);
         node.style.setProperty('display', 'none', 'important');
       }
       if (node.tagName === 'BUTTON' || node.tagName === 'SPAN' || node.tagName === 'DIV' || node.tagName === 'A') {
+        var isInsideOwnBadge = !!(node.closest && node.closest('#gjStreakBadge'));
+        var isOwn = (node.id === 'gjStreakBadge' || node.id === 'gjStreakPopup' || isInsideOwnBadge);
         var cls = String(node.className || '').toLowerCase();
         var idStr = String(node.id || '').toLowerCase();
-        var isOwn = (node.id === 'gjStreakBadge' || node.id === 'gjStreakPopup');
+        var cleanTxt = txt.replace(/\s+/g, ' ');
         var looksLikeStreak = (cls.indexOf('streak') !== -1 || cls.indexOf('ratxa') !== -1 || idStr.indexOf('streak') !== -1 || idStr.indexOf('ratxa') !== -1);
-        var looksLikeLargeOldBadge = !isOwn &&
-          (/^\s*🔥?\s*\d+\s*(dies|días|dia|día)\s*$/i.test(txt));
-        if (!isOwn && (looksLikeStreak || looksLikeLargeOldBadge)) {
+        var looksLikeFlameStreak = (cleanTxt.indexOf('🔥') !== -1 && /\b\d+\s*(dies|días|dia|día)\b/i.test(cleanTxt) && cleanTxt.length <= 40);
+        if (!isOwn && (looksLikeStreak || looksLikeFlameStreak)) {
           node.style.setProperty('display', 'none', 'important');
           node.style.setProperty('visibility', 'hidden', 'important');
+          node.style.setProperty('opacity', '0', 'important');
+          node.style.setProperty('pointer-events', 'none', 'important');
         }
       }
       if (node.id === 'gjStreakBadge' && node.hasAttribute('title')) {
