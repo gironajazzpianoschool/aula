@@ -384,7 +384,7 @@
       rms += val * val;
     }
     rms = Math.sqrt(rms / SIZE);
-    if (rms < 0.0008) return { freq: -1, rms: rms };
+    if (rms < 0.0015) return { freq: -1, rms: rms };
 
     var r1 = 0, r2 = SIZE - 1, thres = 0.2;
     for (var j = 0; j < SIZE / 2; j++) {
@@ -505,14 +505,9 @@
     statusTxt.textContent = L("Iniciant micròfon...", "Iniciando micrófono...");
 
     ensureAudioContextUnlocked().then(function () {
-      var audioConstraints = {
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: true
-        }
-      };
-      return navigator.mediaDevices.getUserMedia(audioConstraints).catch(function () {
+      return navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      }).catch(function () {
         return navigator.mediaDevices.getUserMedia({ audio: true });
       });
     }).then(function (stream) {
@@ -537,7 +532,7 @@
         micSource = ctx.createMediaStreamSource(stream);
         micGain = ctx.createGain ? ctx.createGain() : null;
         if (micGain) {
-          micGain.gain.value = 4.0;
+          micGain.gain.value = 3.0;
           micSource.connect(micGain);
           micGain.connect(analyser);
         } else {
