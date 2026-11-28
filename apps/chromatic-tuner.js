@@ -37,6 +37,8 @@
   var smoothCents = 0;
   var smoothFreq = 0;
   var lastDetectedMidi = 69; // A4 per defecte
+  var candidateMidi = null;
+  var candidateCount = 0;
   var dbFloor = 0;
 
   var __gjSavedTheme = null;
@@ -383,7 +385,7 @@
       rms += val * val;
     }
     rms = Math.sqrt(rms / SIZE);
-    if (rms < 0.0045) return { freq: -1, rms: rms };
+    if (rms < 0.009) return { freq: -1, rms: rms };
 
     var r1 = 0, r2 = SIZE - 1, thres = 0.2;
     for (var j = 0; j < SIZE / 2; j++) {
@@ -437,14 +439,29 @@
     dbFill.style.height = Math.min(100, (dbFloor / 15) * 100).toFixed(1) + "%";
 
     if (!isFrozen && res.freq > 0) {
-      smoothFreq = smoothFreq ? (smoothFreq * 0.65 + res.freq * 0.35) : res.freq;
+      smoothFreq = smoothFreq ? (smoothFreq * 0.78 + res.freq * 0.22) : res.freq;
       var exactMidi = 69 + 12 * (Math.log(smoothFreq / a4Ref) / Math.LN2);
-      var targetMidi = (!autoMode && lockedNoteMidi !== null) ? lockedNoteMidi : Math.round(exactMidi);
+      var rawMidi = Math.round(exactMidi);
+
+      var targetMidi = lastDetectedMidi;
+      if (!autoMode && lockedNoteMidi !== null) {
+        targetMidi = lockedNoteMidi;
+      } else {
+        if (rawMidi === candidateMidi) {
+          candidateCount++;
+        } else {
+          candidateMidi = rawMidi;
+          candidateCount = 1;
+        }
+        if (candidateCount >= 4 || rawMidi === lastDetectedMidi) {
+          targetMidi = rawMidi;
+        }
+      }
       lastDetectedMidi = targetMidi;
 
       var cents = (exactMidi - targetMidi) * 100;
       cents = Math.max(-50, Math.min(50, cents));
-      smoothCents = smoothCents * 0.68 + cents * 0.32;
+      smoothCents = smoothCents * 0.78 + cents * 0.22;
 
       var noteName = NOTES[((targetMidi % 12) + 12) % 12];
       var oct = Math.floor(targetMidi / 12) - 1;
@@ -563,6 +580,8 @@
   function stopTuner() {
     isRunning = false;
     __startingTuner = false;
+    candidateMidi = null;
+    candidateCount = 0;
     try { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } } catch (e) {}
     try { if (micSource) { micSource.disconnect(); } } catch (e) {}
     micSource = null;
@@ -619,8 +638,12 @@
   function openTunerModal() {
     snapshotPageTheme();
     updateThemeBtnLabel();
+    candidateMidi = null;
+    candidateCount = 0;
+    smoothFreq = 0;
+    smoothCents = 0;
     if (tModal) {
-      tModal.style.display = "";
+      tModal.style.removeProperty("display");
       tModal.classList.add("on");
     }
     requestTunerWakeLock();
@@ -656,6 +679,13 @@
     }
     closeTunerModal();
   }, true);
+  btnClose.addEventListener("touchend", function (e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    closeTunerModal();
+  }, { passive: false, capture: true });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (helpBackdrop.classList.contains("on")) closeHelp();
