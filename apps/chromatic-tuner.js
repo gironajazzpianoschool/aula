@@ -385,7 +385,7 @@
       rms += val * val;
     }
     rms = Math.sqrt(rms / SIZE);
-    if (rms < 0.0015) return { freq: -1, rms: rms };
+    if (rms < 0.0025) return { freq: -1, rms: rms };
 
     var r1 = 0, r2 = SIZE - 1, thres = 0.2;
     for (var j = 0; j < SIZE / 2; j++) {
@@ -533,7 +533,7 @@
         micSource = audioCtx.createMediaStreamSource(stream);
         micGain = audioCtx.createGain ? audioCtx.createGain() : null;
         if (micGain) {
-          micGain.gain.value = 3.2;
+          micGain.gain.value = 1.5;
           micSource.connect(micGain);
           micGain.connect(analyser);
         } else {
