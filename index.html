@@ -10459,9 +10459,10 @@ window.addEventListener("load",paintDot);
   var toastTimer = null;
   var __lastStreakTap = 0;
 
-  /* Només en pantalla de telèfon (< 768px) fem servir el popup tàctil; a tablet i PC va només el tooltip */
+  /* Popup tàctil en mòbil i tablet tàctil; en PC d'escriptori va només el tooltip al passar el cursor */
   function isPhoneTouchView() {
-    return window.innerWidth <= 767;
+    var hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    return window.innerWidth <= 767 || (hasTouch && window.innerWidth <= 1024);
   }
 
   function ensureStreakStyle() {
@@ -10605,7 +10606,7 @@ window.addEventListener("load",paintDot);
     popup.style.setProperty('opacity', '1', 'important');
     popup.style.setProperty('visibility', 'visible', 'important');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideStreakPopup, 4200);
+    toastTimer = setTimeout(hideStreakPopup, 7500);
   }
 
   function triggerStreakInfo() {
