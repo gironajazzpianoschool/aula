@@ -10860,11 +10860,19 @@ window.addEventListener("load",paintDot);
     paintStreakBadge();
   }
 
-  paintStreakBadge();
-  window.addEventListener('load', refreshBadge);
-  window.addEventListener('resize', refreshBadge);
+ function fullStreakSync() {
+    purgeDuplicateStreakTips();
+    syncStreakVisibilityWithModals();
+    paintStreakBadge();
+  }
+
+  fullStreakSync();
+  document.addEventListener('DOMContentLoaded', fullStreakSync);
+  window.addEventListener('load', fullStreakSync);
+  window.addEventListener('pageshow', fullStreakSync);
+  window.addEventListener('resize', fullStreakSync);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) refreshBadge();
+    if (!document.hidden) fullStreakSync();
   });
 })();
 </script>
