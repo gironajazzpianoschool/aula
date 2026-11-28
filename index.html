@@ -10481,7 +10481,7 @@ window.addEventListener("load",paintDot);
 
     st.textContent =
       '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:' + cursorCss + ' !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
-      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:14px !important;right:56px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 110px) !important;min-width:0 !important;height:24px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;}}' +
+      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:40px !important;right:14px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 32px) !important;min-width:0 !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;}}' +
       '#gjStreakPopup{position:fixed !important;left:16px !important;top:68px !important;bottom:auto !important;right:auto !important;transform:translateX(-50%) !important;transition:none !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;}' +
       '[class*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[class*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup){display:none !important;visibility:hidden !important;pointer-events:none !important;opacity:0 !important;}' +
       'body:has(#gjTunerModal.on) #gjStreakBadge,body:has(#gjTunerModal.on) #gjStreakPopup,body:has([id*="metronome" i]) #gjStreakBadge,body:has([class*="metronome" i]) #gjStreakBadge,body:has(.modal.open) #gjStreakBadge,body:has(.modal.on) #gjStreakBadge,body:has(.modal.show) #gjStreakBadge,body:has(#modalBackdrop.on) #gjStreakBadge,body:has(#modalBackdrop.open) #gjStreakBadge{display:none !important;visibility:hidden !important;pointer-events:none !important;}';
@@ -10747,6 +10747,7 @@ window.addEventListener("load",paintDot);
       }
       if (node.tagName === 'BUTTON' || node.tagName === 'SPAN' || node.tagName === 'DIV' || node.tagName === 'A') {
         var isInsideOwnBadge = !!(node.closest && node.closest('#gjStreakBadge'));
+        var isInsideMainActions = !!(node.closest && (node.closest('main') || node.closest('#homeView') || node.closest('.home')));
         var isOwn = (node.id === 'gjStreakBadge' || node.id === 'gjStreakPopup' || isInsideOwnBadge);
         var cls = String(node.className || '').toLowerCase();
         var idStr = String(node.id || '').toLowerCase();
@@ -10758,6 +10759,9 @@ window.addEventListener("load",paintDot);
           node.style.setProperty('opacity', '0', 'important');
           node.style.setProperty('visibility', 'hidden', 'important');
           node.style.setProperty('pointer-events', 'none', 'important');
+          if (!isInsideMainActions) {
+            node.style.setProperty('display', 'none', 'important');
+          }
         }
       }
       if (node.id === 'gjStreakBadge' && node.hasAttribute('title')) {
