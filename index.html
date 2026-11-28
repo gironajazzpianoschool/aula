@@ -10459,11 +10459,9 @@ window.addEventListener("load",paintDot);
   var toastTimer = null;
   var __lastStreakTap = 0;
 
-  /* Popup tàctil en mòbil i dispositius tàctils; en PC d'escriptori va només el tooltip al passar el cursor */
+  /* Només en pantalla de mòbil (<= 767px) es fa servir el popup tàctil; a tablet i PC va el tooltip */
   function isPhoneTouchView() {
-    var hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    var isSmallScreen = window.innerWidth <= 767;
-    return isSmallScreen || hasTouch;
+    return window.innerWidth <= 767;
   }
 
   function ensureStreakStyle() {
@@ -10651,6 +10649,9 @@ window.addEventListener("load",paintDot);
 
     if (!isMobile) {
       hideStreakPopup();
+      if (el.parentNode === document.body) {
+        el.remove();
+      }
     }
 
     if (isMobile) {
@@ -10701,9 +10702,8 @@ window.addEventListener("load",paintDot);
     var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
     if (!target) return;
     var now = Date.now();
-    if (now - __lastStreakTap < 300) return;
+    if (now - __lastStreakTap < 500) return;
     __lastStreakTap = now;
-    e.stopPropagation();
     triggerStreakInfo();
   }
 
