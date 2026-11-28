@@ -329,7 +329,7 @@
     sEl.style.left = lb.pct + "%";
   });
 
-  /* Barra inferior: Botó circular AUTO/MANUAL | Micròfon | Cadenat */
+  /* Barra inferior: Botó circular AUTO/MANUAL | Estat del micròfon | Cadenat */
   var botBar = mk("div", "gjt-bottom", null, consoleBox);
   var btnAuto = mk("button", "gjt-auto-badge", "", botBar);
   btnAuto.type = "button";
@@ -353,8 +353,12 @@
     updateAutoBtn();
   };
 
-  var btnMic = mk("button", "gjt-mic-btn", "🎙 " + L("Activa micròfon", "Activar micrófono"), botBar);
-  btnMic.type = "button";
+  var micHintBox = mk("div", null, null, botBar);
+  micHintBox.style.cssText = "flex:1 1 auto;background:var(--bg);border:1px solid var(--hair-2);border-radius:13px;padding:11px 14px;font-size:12px;font-weight:800;color:var(--mut);text-align:center;cursor:pointer;user-select:none;";
+  micHintBox.textContent = "🎙 " + L("Micròfon actiu en obrir l'app", "Micrófono activo al abrir la app");
+  micHintBox.onclick = function () {
+    if (!isRunning) startTuner();
+  };
 
   var btnLock = mk("button", "gjt-lock-btn", "🔓", botBar);
   btnLock.type = "button";
@@ -365,7 +369,7 @@
     btnLock.textContent = isFrozen ? "🔒" : "🔓";
     statusTxt.textContent = isFrozen
       ? L("Lectura bloquejada", "Lectura bloqueada")
-      : (isRunning ? L("Escoltant...", "Escuchando...") : L("Prem el micròfon per començar", "Pulsa el micrófono para empezar"));
+      : (isRunning ? L("Escoltant...", "Escuchando...") : L("Iniciant micròfon...", "Iniciando micrófono..."));
   };
 
   /* ── DETECCIÓ DE PITCH (AUTOCORRELACIÓ AMB INTERPOLACIÓ PARABÒLICA) ───────── */
@@ -495,12 +499,12 @@
       isRunning = true;
       smoothFreq = 0;
       smoothCents = 0;
-      btnMic.classList.add("running");
-      btnMic.textContent = "⏹ " + L("Atura micròfon", "Parar micrófono");
+      micHintBox.textContent = "🎙 " + L("Micròfon actiu · Toca aquí per rearmar", "Micrófono activo · Pulsa aquí para rearmar");
       statusTxt.textContent = L("Escoltant... toca una nota", "Escuchando... toca una nota");
       tickTuner();
     }).catch(function () {
-      statusTxt.textContent = L("Permís de micròfon denegat", "Permiso de micrófono denegado");
+      micHintBox.textContent = "🎙 " + L("Clica aquí per activar el micròfon", "Pulsa aquí para activar el micrófono");
+      statusTxt.textContent = L("Permís de micròfon pendent o denegat", "Permiso de micrófono pendiente o denegado");
     });
   }
 
@@ -513,19 +517,54 @@
       micStream = null;
     }
     dbFill.style.height = "0%";
-    btnMic.classList.remove("running");
-    btnMic.textContent = "🎙 " + L("Activa micròfon", "Activar micrófono");
-    statusTxt.textContent = L("Prem el micròfon per començar", "Pulsa el micrófono para empezar");
+    micHintBox.textContent = "🎙 " + L("Micròfon aturat · Clica per activar", "Micrófono detenido · Pulsa para activar");
+    statusTxt.textContent = L("Micròfon aturat", "Micrófono detenido");
   }
 
-  btnMic.onclick = function () {
-    if (isRunning) stopTuner();
-    else startTuner();
-  };
+  var __gjTunerWakeLock = null;
+  function requestTunerWakeLock() {
+    try {
+      if ("wakeLock" in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+        if (__gjTunerWakeLock) return;
+        navigator.wakeLock.request("screen").then(function (lock) {
+          __gjTunerWakeLock = lock;
+          if (lock && typeof lock.addEventListener === "function") {
+            lock.addEventListener("release", function () { __gjTunerWakeLock = null; });
+          }
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function releaseTunerWakeLock() {
+    try {
+      if (__gjTunerWakeLock && typeof __gjTunerWakeLock.release === "function") {
+        __gjTunerWakeLock.release().catch(function () {});
+      }
+    } catch (e) {}
+    __gjTunerWakeLock = null;
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!tModal.classList.contains("on")) return;
+    if (document.visibilityState === "visible") {
+      requestTunerWakeLock();
+      if (!isRunning) startTuner();
+    } else {
+      releaseTunerWakeLock();
+    }
+  });
+
+  function openTunerModal() {
+    snapshotPageTheme();
+    updateThemeBtnLabel();
+    tModal.classList.add("on");
+    requestTunerWakeLock();
+    startTuner();
+  }
 
   function closeTunerModal() {
     closeHelp();
     stopTuner();
+    releaseTunerWakeLock();
     restorePageTheme();
     tModal.classList.remove("on");
   }
@@ -569,10 +608,9 @@
           btn.disabled = false;
           btn.style.opacity = "1";
           btn.textContent = t().appsOpen;
-          btn.onclick = function () {
-            snapshotPageTheme();
-            updateThemeBtnLabel();
-            tModal.classList.add("on");
+          btn.onclick = function (e) {
+            if (e) e.preventDefault();
+            openTunerModal();
           };
         }
       });
