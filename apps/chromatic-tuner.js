@@ -482,35 +482,26 @@
   }
 
   var __startingTuner = false;
-
-  function ensureAudioContextUnlocked() {
-    var Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return Promise.resolve(null);
-    if (!audioCtx || audioCtx.state === "closed") {
-      audioCtx = new Ctx();
-    }
-    if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
-      return audioCtx.resume().then(function () { return audioCtx; }).catch(function () { return audioCtx; });
-    }
-    return Promise.resolve(audioCtx);
-  }
+  var silentGain = null;
 
   function startTuner() {
     if (isRunning || __startingTuner) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      statusTxt.textContent = L("Micròfon no disponible en aquest navegador", "Micrófono no disponible en este navegador");
+      statusTxt.textContent = L("Micròfon no disponible (cal HTTPS)", "Micrófono no disponible (requiere HTTPS)");
       return;
     }
     __startingTuner = true;
-    statusTxt.textContent = L("Iniciant micròfon...", "Iniciando micrófono...");
+    statusTxt.textContent = L("Demanant accés al micròfon...", "Solicitando acceso al micrófono...");
 
-    ensureAudioContextUnlocked().then(function () {
-      return navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      }).catch(function () {
-        return navigator.mediaDevices.getUserMedia({ audio: true });
-      });
-    }).then(function (stream) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx && (!audioCtx || audioCtx.state === "closed")) {
+      try { audioCtx = new Ctx(); } catch (e) {}
+    }
+    if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
+      try { audioCtx.resume().catch(function () {}); } catch (e) {}
+    }
+
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       __startingTuner = false;
       if (!tModal.classList.contains("on")) {
         stream.getTracks().forEach(function (tr) { tr.stop(); });
@@ -521,22 +512,39 @@
       }
       micStream = stream;
 
-      return ensureAudioContextUnlocked().then(function (ctx) {
-        if (!ctx) return;
+      if (!audioCtx || audioCtx.state === "closed") {
+        audioCtx = new Ctx();
+      }
+      var resumeP = (audioCtx.state === "suspended" || audioCtx.state === "interrupted")
+        ? audioCtx.resume().catch(function () {})
+        : Promise.resolve();
+
+      return resumeP.then(function () {
         if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
         if (micGain) { try { micGain.disconnect(); } catch (e) {} micGain = null; }
-        analyser = ctx.createAnalyser();
+        if (silentGain) { try { silentGain.disconnect(); } catch (e) {} silentGain = null; }
+
+        analyser = audioCtx.createAnalyser();
         analyser.fftSize = 4096;
         analyser.smoothingTimeConstant = 0.25;
         timeBuf = new Float32Array(analyser.fftSize);
-        micSource = ctx.createMediaStreamSource(stream);
-        micGain = ctx.createGain ? ctx.createGain() : null;
+
+        micSource = audioCtx.createMediaStreamSource(stream);
+        micGain = audioCtx.createGain ? audioCtx.createGain() : null;
         if (micGain) {
-          micGain.gain.value = 3.0;
+          micGain.gain.value = 3.2;
           micSource.connect(micGain);
           micGain.connect(analyser);
         } else {
           micSource.connect(analyser);
+        }
+
+        /* Imprescindible a iPadOS/Safari perquè el gràfic d'àudio processi el micròfon */
+        if (audioCtx.createGain && audioCtx.destination) {
+          silentGain = audioCtx.createGain();
+          silentGain.gain.value = 0;
+          analyser.connect(silentGain);
+          silentGain.connect(audioCtx.destination);
         }
 
         isRunning = true;
@@ -547,10 +555,11 @@
         if (rafId) cancelAnimationFrame(rafId);
         tickTuner();
       });
-    }).catch(function () {
+    }).catch(function (err) {
       __startingTuner = false;
+      var code = (err && err.name) ? " (" + err.name + ")" : "";
       micHintBox.textContent = "🎙 " + L("Clica aquí per activar el micròfon", "Pulsa aquí para activar el micrófono");
-      statusTxt.textContent = L("Permís de micròfon pendent o denegat", "Permiso de micrófono pendiente o denegado");
+      statusTxt.textContent = L("Permís de micròfon denegat o bloquejat", "Permiso de micrófono denegado o bloqueado") + code;
     });
   }
 
@@ -562,6 +571,8 @@
     micSource = null;
     try { if (micGain) { micGain.disconnect(); } } catch (e) {}
     micGain = null;
+    try { if (silentGain) { silentGain.disconnect(); } } catch (e) {}
+    silentGain = null;
     try {
       if (micStream && typeof micStream.getTracks === "function") {
         micStream.getTracks().forEach(function (tr) {
