@@ -10629,7 +10629,7 @@ window.addEventListener("load",paintDot);
     popup.style.setProperty('visibility', 'visible', 'important');
 
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideStreakPopup, 3500);
+    toastTimer = setTimeout(hideStreakPopup, 6500);
   }
 
   function triggerStreakInfo() {
@@ -10761,12 +10761,50 @@ window.addEventListener("load",paintDot);
     }, true);
   });
 
+  function syncStreakVisibilityWithModals() {
+    var badge = document.getElementById('gjStreakBadge');
+    var popup = document.getElementById('gjStreakPopup');
+    var tunerOpen = !!(document.getElementById('gjTunerModal') && document.getElementById('gjTunerModal').classList.contains('on'));
+
+    var modalHidden = tunerOpen;
+    if (!modalHidden) {
+      var all = document.querySelectorAll('body > div, body > section, body > aside');
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        if (!el || el.id === 'gjStreakBadge' || el.id === 'gjStreakPopup') continue;
+        var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+        if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') === 0) continue;
+        var pos = cs.position;
+        var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+        var isFullModal = (pos === 'fixed' || pos === 'absolute') && r && r.width >= window.innerWidth * 0.75 && r.height >= window.innerHeight * 0.5;
+        var txt = (el.textContent || '');
+        if (isFullModal && (txt.indexOf('METRONOME') !== -1 || txt.indexOf('METRÒNOM') !== -1 || txt.indexOf('BPM') !== -1 || txt.indexOf('TUNER') !== -1 || txt.indexOf('AFINADOR') !== -1)) {
+          modalHidden = true;
+          break;
+        }
+      }
+    }
+
+    if (badge) {
+      if (modalHidden) {
+        badge.style.setProperty('display', 'none', 'important');
+      } else {
+        badge.style.removeProperty('display');
+      }
+    }
+    if (popup && modalHidden) {
+      hideStreakPopup();
+    }
+  }
+
   if (typeof MutationObserver === 'function') {
     var __streakDupObs = new MutationObserver(function () {
       purgeDuplicateStreakTips();
+      syncStreakVisibilityWithModals();
     });
-    __streakDupObs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+    __streakDupObs.observe(document.body || document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   }
+  setInterval(syncStreakVisibilityWithModals, 300);
 
   window.gjStreakAPI = {
     getDays: function () { return readStreakStore().days; },
