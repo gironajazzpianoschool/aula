@@ -10459,9 +10459,9 @@ window.addEventListener("load",paintDot);
   var toastTimer = null;
   var __lastStreakTap = 0;
 
-  function isDesktopHoverOnly() {
-    return window.innerWidth >= 1024 &&
-      !(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+  /* Només en pantalla de telèfon (< 768px) fem servir el popup tàctil; a tablet i PC va només el tooltip */
+  function isPhoneTouchView() {
+    return window.innerWidth <= 767;
   }
 
   function ensureStreakStyle() {
@@ -10471,17 +10471,13 @@ window.addEventListener("load",paintDot);
       st.id = 'gjStreakUnifiedStyle';
       document.head.appendChild(st);
     }
-    var isDesktop = isDesktopHoverOnly();
-    var cursorCss = isDesktop ? 'default' : 'pointer';
-    var activeCss = isDesktop
-      ? '#gjStreakBadge{cursor:default !important;}'
-      : '#gjStreakBadge:active{transform:scale(.95) !important;background:rgba(232,176,75,.24) !important;}';
+    var isPhone = isPhoneTouchView();
+    var cursorCss = isPhone ? 'pointer' : 'default';
 
     st.textContent =
       '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:' + cursorCss + ' !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
-      activeCss +
-      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:40px !important;right:54px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 80px) !important;min-width:0 !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:#161616 !important;color:#e8b04b !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.45) !important;z-index:2147483640 !important;transform:none !important;}}' +
-      '#gjStreakPopup{position:fixed !important;left:50% !important;top:76px !important;bottom:auto !important;right:auto !important;transform:translateX(-50%) !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:#17181c !important;color:#f3f4f6 !important;border:1px solid rgba(232,176,75,.7) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 16px 40px rgba(0,0,0,.78) !important;pointer-events:auto !important;box-sizing:border-box !important;}';
+      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:40px !important;right:54px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 80px) !important;min-width:0 !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;}}' +
+      '#gjStreakPopup{position:fixed !important;left:50% !important;top:76px !important;bottom:auto !important;right:auto !important;transform:translateX(-50%) !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;}';
   }
 
   function dateToISO(d) {
@@ -10586,7 +10582,7 @@ window.addEventListener("load",paintDot);
   }
 
   function showStreakBriefInfo(text) {
-    if (!text || isDesktopHoverOnly()) return;
+    if (!text || !isPhoneTouchView()) return;
     var popup = document.getElementById('gjStreakPopup');
     if (!popup) {
       popup = document.createElement('div');
@@ -10599,11 +10595,11 @@ window.addEventListener("load",paintDot);
     var parts = String(text).split(' • ');
     popup.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-        '<div style="font-weight:700;color:#e8b04b;">' + (parts[0] || '') + '</div>' +
+        '<div style="font-weight:700;color:var(--gold,#e8b04b);">' + (parts[0] || '') + '</div>' +
         '<span style="font-size:10px;opacity:.7;">✕</span>' +
       '</div>' +
       parts.slice(1).map(function (line) {
-        return '<div style="color:#d8dce3;">' + line + '</div>';
+        return '<div style="color:var(--ink,#d8dce3);opacity:.92;">' + line + '</div>';
       }).join('');
     popup.style.setProperty('display', 'block', 'important');
     popup.style.setProperty('opacity', '1', 'important');
@@ -10613,7 +10609,7 @@ window.addEventListener("load",paintDot);
   }
 
   function triggerStreakInfo() {
-    if (isDesktopHoverOnly()) return;
+    if (!isPhoneTouchView()) return;
     var days = readStreakStore().days;
     var streak = computeStreak(days);
     var isEs = (window.LS && window.LS.lang === 'es') || localStorage.getItem('gjps_lang') === 'es';
@@ -10622,25 +10618,25 @@ window.addEventListener("load",paintDot);
 
   function syncBadgeSemantics(el) {
     if (!el) return;
-    if (isDesktopHoverOnly()) {
-      el.removeAttribute('role');
-      el.removeAttribute('tabindex');
-    } else {
+    if (isPhoneTouchView()) {
       el.setAttribute('role', 'button');
       el.setAttribute('tabindex', '0');
+    } else {
+      el.removeAttribute('role');
+      el.removeAttribute('tabindex');
     }
   }
 
   function ensureBadgeEl() {
     ensureStreakStyle();
     var el = document.getElementById('gjStreakBadge');
-    var isMobile = window.innerWidth <= 767;
+    var isMobile = isPhoneTouchView();
 
     if (!el) {
       el = document.createElement('span');
       el.id = 'gjStreakBadge';
       el.addEventListener('keydown', function (e) {
-        if (isDesktopHoverOnly()) return;
+        if (!isPhoneTouchView()) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           triggerStreakInfo();
@@ -10650,7 +10646,7 @@ window.addEventListener("load",paintDot);
 
     syncBadgeSemantics(el);
 
-    if (isDesktopHoverOnly()) {
+    if (!isMobile) {
       hideStreakPopup();
     }
 
@@ -10698,7 +10694,7 @@ window.addEventListener("load",paintDot);
   }
 
   function handleStreakBadgeTap(e) {
-    if (isDesktopHoverOnly()) return;
+    if (!isPhoneTouchView()) return;
     var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
     if (!target) return;
     var now = Date.now();
@@ -10710,6 +10706,24 @@ window.addEventListener("load",paintDot);
 
   document.addEventListener('click', handleStreakBadgeTap, true);
   document.addEventListener('touchend', handleStreakBadgeTap, { passive: true, capture: true });
+
+  /* Evita el flaix del botó gran durant el pull-to-refresh en smartphone */
+  document.addEventListener('touchstart', function (e) {
+    if (!isPhoneTouchView()) return;
+    if (window.scrollY <= 0) {
+      var b = document.getElementById('gjStreakBadge');
+      if (b) b.style.setProperty('opacity', '0', 'important');
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', function () {
+    if (!isPhoneTouchView()) return;
+    setTimeout(function () {
+      var b = document.getElementById('gjStreakBadge');
+      if (b) b.style.removeProperty('opacity');
+      paintStreakBadge();
+    }, 120);
+  }, { passive: true });
 
   window.gjStreakAPI = {
     getDays: function () { return readStreakStore().days; },
@@ -10751,7 +10765,8 @@ window.addEventListener("load",paintDot);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) refreshBadge();
   });
-})();</script>
+})();
+</script>
 <script>
 /* ═══ GJPS · ADJUNTS v12 · NOMÉS selecció explícita, mai herència ═══ */
 (function () {
@@ -11130,4 +11145,6 @@ window.addEventListener("load",paintDot);
   repaintCardDescsFromOV();
 })();
 </script>
+<script src="apps/metronome-pro.js"></script>
+<script src="apps/chromatic-tuner.js"></script>
 </body></html>
