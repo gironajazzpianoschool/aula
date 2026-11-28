@@ -357,10 +357,8 @@
     updateAutoBtn();
   };
 
-  var micHintBox = mk("div", null, null, botBar);
-  micHintBox.style.cssText = "flex:1 1 auto;background:var(--bg);border:1px solid var(--hair-2);border-radius:13px;padding:11px 14px;font-size:12px;font-weight:800;color:var(--mut);text-align:center;cursor:pointer;user-select:none;";
-  micHintBox.textContent = "🎙 " + L("Micròfon actiu en obrir l'app", "Micrófono activo al abrir la app");
-  micHintBox.onclick = function () {
+  statusTxt.style.cursor = "pointer";
+  statusTxt.onclick = function () {
     if (!isRunning) startTuner();
   };
 
@@ -551,7 +549,6 @@
         isRunning = true;
         smoothFreq = 0;
         smoothCents = 0;
-        micHintBox.textContent = "🎙 " + L("Micròfon actiu · Toca aquí per rearmar", "Micrófono activo · Pulsa aquí para rearmar");
         statusTxt.textContent = L("Escoltant... toca una nota", "Escuchando... toca una nota");
         if (rafId) cancelAnimationFrame(rafId);
         tickTuner();
@@ -559,7 +556,6 @@
     }).catch(function (err) {
       __startingTuner = false;
       var code = (err && err.name) ? " (" + err.name + ")" : "";
-      micHintBox.textContent = "🎙 " + L("Clica aquí per activar el micròfon", "Pulsa aquí para activar el micrófono");
       statusTxt.textContent = L("Permís de micròfon denegat o bloquejat", "Permiso de micrófono denegado o bloqueado") + code;
     });
   }
@@ -583,9 +579,6 @@
     } catch (e) {}
     micStream = null;
     try { if (dbFill && dbFill.style) dbFill.style.height = "0%"; } catch (e) {}
-    try {
-      if (micHintBox) micHintBox.textContent = "🎙 " + L("Micròfon aturat · Clica per activar", "Micrófono detenido · Pulsa para activar");
-    } catch (e) {}
     try {
       if (statusTxt) statusTxt.textContent = L("Micròfon aturat", "Micrófono detenido");
     } catch (e) {}
