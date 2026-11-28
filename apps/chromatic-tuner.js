@@ -384,7 +384,7 @@
       rms += val * val;
     }
     rms = Math.sqrt(rms / SIZE);
-    if (rms < 0.0004) return { freq: -1, rms: rms };
+    if (rms < 0.0008) return { freq: -1, rms: rms };
 
     var r1 = 0, r2 = SIZE - 1, thres = 0.2;
     for (var j = 0; j < SIZE / 2; j++) {
@@ -432,8 +432,8 @@
     analyser.getFloatTimeDomainData(timeBuf);
     var res = autoCorrelate(timeBuf, audioCtx.sampleRate);
 
-    /* Actualització visual del nivell (dB) adaptada a guitarra en iPad */
-    var dbVal = res.rms > 0 ? Math.max(0, Math.min(15, (20 * Math.log10(res.rms) + 74) * 0.32)) : 0;
+    /* Actualització visual del nivell (dB) equilibrada */
+    var dbVal = res.rms > 0 ? Math.max(0, Math.min(15, (20 * Math.log10(res.rms) + 64) * 0.35)) : 0;
     dbFloor = dbFloor * 0.72 + dbVal * 0.28;
     dbFill.style.height = Math.min(100, (dbFloor / 15) * 100).toFixed(1) + "%";
 
@@ -537,7 +537,7 @@
         micSource = ctx.createMediaStreamSource(stream);
         micGain = ctx.createGain ? ctx.createGain() : null;
         if (micGain) {
-          micGain.gain.value = 9.0;
+          micGain.gain.value = 4.0;
           micSource.connect(micGain);
           micGain.connect(analyser);
         } else {
