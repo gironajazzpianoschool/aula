@@ -10744,6 +10744,13 @@ window.addEventListener("load",paintDot);
       if ((txt.indexOf('Ratxa actual:') === 0 || txt.indexOf('Racha actual:') === 0) && txt.indexOf('Total de') !== -1) {
         node.style.setProperty('display', 'none', 'important');
       }
+      if (node.tagName === 'BUTTON' || node.tagName === 'SPAN' || node.tagName === 'DIV') {
+        var cls = String(node.className || '');
+        if ((cls.indexOf('streak') !== -1 || cls.indexOf('ratxa') !== -1) && node.id !== 'gjStreakBadge' && node.id !== 'gjStreakPopup') {
+          node.style.setProperty('display', 'none', 'important');
+        }
+      }
+      }
       if (node.id === 'gjStreakBadge' && node.hasAttribute('title')) {
         node.removeAttribute('title');
       }
@@ -10796,6 +10803,13 @@ window.addEventListener("load",paintDot);
       hideStreakPopup();
     }
   }
+
+  ['touchmove', 'scroll'].forEach(function (evName) {
+    document.addEventListener(evName, function () {
+      purgeDuplicateStreakTips();
+      syncStreakVisibilityWithModals();
+    }, { passive: true });
+  });
 
   if (typeof MutationObserver === 'function') {
     var __streakDupObs = new MutationObserver(function () {
