@@ -10464,10 +10464,9 @@ window.addEventListener("load",paintDot);
     return window.innerWidth <= 767;
   }
 
-  /* Popup tàctil en mòbil i tablet tàctil; a PC sense pantalla tàctil va el tooltip natiu */
+  /* Botó interactiu amb popup en tots els dispositius (sense tooltip en acostar el ratolí) */
   function isTouchPopupDevice() {
-    var hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    return isMobileLayout() || hasTouch;
+    return true;
   }
 
   function ensureStreakStyle() {
@@ -10483,8 +10482,8 @@ window.addEventListener("load",paintDot);
     st.textContent =
       '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:' + cursorCss + ' !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
       '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:40px !important;right:54px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 80px) !important;min-width:0 !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;}}' +
-      '#gjStreakPopup{position:fixed !important;left:50% !important;top:76px !important;bottom:auto !important;right:auto !important;transform:translateX(-50%) !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;}' +
-      'body:has(#gjTunerModal.on) #gjStreakBadge,body:has(#gjTunerModal.on) #gjStreakPopup{display:none !important;visibility:hidden !important;pointer-events:none !important;}';
+      '#gjStreakPopup{position:fixed !important;left:16px !important;top:68px !important;bottom:auto !important;right:auto !important;transform:translateX(-50%) !important;transition:none !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;}' +
+      'body:has(#gjTunerModal.on) #gjStreakBadge,body:has(#gjTunerModal.on) #gjStreakPopup,body:has([id*="metronome" i]) #gjStreakBadge,body:has([class*="metronome" i]) #gjStreakBadge,body:has(.modal.open) #gjStreakBadge,body:has(.modal.on) #gjStreakBadge,body:has(.modal.show) #gjStreakBadge,body:has(#modalBackdrop.on) #gjStreakBadge,body:has(#modalBackdrop.open) #gjStreakBadge{display:none !important;visibility:hidden !important;pointer-events:none !important;}';
   }
 
   function dateToISO(d) {
@@ -10608,11 +10607,29 @@ window.addEventListener("load",paintDot);
       parts.slice(1).map(function (line) {
         return '<div style="color:var(--ink,#d8dce3);opacity:.92;">' + line + '</div>';
       }).join('');
-    popup.style.setProperty('display', 'block', 'important');
+
+    paintStreakBadge();
+    var badge = document.getElementById('gjStreakBadge');
+    popup.style.setProperty('visibility', 'hidden', 'important');
     popup.style.setProperty('opacity', '1', 'important');
+    popup.style.setProperty('transition', 'none', 'important');
+
+    if (badge && typeof badge.getBoundingClientRect === 'function') {
+      var r = badge.getBoundingClientRect();
+      var popupW = Math.min(window.innerWidth * 0.9, 360);
+      var halfW = popupW / 2;
+      var leftPos = Math.max(16 + halfW, Math.min(window.innerWidth - 16 - halfW, r.left + (r.width / 2)));
+      var topPos = Math.max(8, Math.min(window.innerHeight - 140, r.bottom + 8));
+      popup.style.setProperty('left', Math.round(leftPos) + 'px', 'important');
+      popup.style.setProperty('top', Math.round(topPos) + 'px', 'important');
+      popup.style.setProperty('transform', 'translateX(-50%)', 'important');
+    }
+
+    popup.style.setProperty('display', 'block', 'important');
     popup.style.setProperty('visibility', 'visible', 'important');
+
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideStreakPopup, 7500);
+    toastTimer = setTimeout(hideStreakPopup, 3500);
   }
 
   function triggerStreakInfo() {
@@ -10700,11 +10717,7 @@ window.addEventListener("load",paintDot);
     var unit = streak === 1 ? (isEs ? 'día' : 'dia') : (isEs ? 'días' : 'dies');
     var info = buildStreakTitle(days, streak, isEs);
     el.textContent = '🔥 ' + streak + ' ' + unit;
-    if (isTouchPopupDevice()) {
-      el.removeAttribute('title');
-    } else {
-      el.title = info;
-    }
+    el.removeAttribute('title');
     el.setAttribute('data-streak-info', info);
   }
 
@@ -10720,6 +10733,40 @@ window.addEventListener("load",paintDot);
 
   document.addEventListener('click', handleStreakBadgeTap, true);
   document.addEventListener('touchend', handleStreakBadgeTap, { passive: true, capture: true });
+
+  function purgeDuplicateStreakTips() {
+    var all = document.querySelectorAll('body *');
+    for (var i = 0; i < all.length; i++) {
+      var node = all[i];
+      if (!node || node.id === 'gjStreakPopup' || node.id === 'gjStreakBadge') continue;
+      if (node.closest && node.closest('#gjStreakPopup')) continue;
+      var txt = (node.textContent || '').trim();
+      if ((txt.indexOf('Ratxa actual:') === 0 || txt.indexOf('Racha actual:') === 0) && txt.indexOf('Total de') !== -1) {
+        node.style.setProperty('display', 'none', 'important');
+      }
+      if (node.id === 'gjStreakBadge' && node.hasAttribute('title')) {
+        node.removeAttribute('title');
+      }
+    }
+  }
+
+  ['mouseover', 'mouseenter', 'pointerenter'].forEach(function (evName) {
+    document.addEventListener(evName, function (e) {
+      var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge, [data-streak-info], .streak-badge, .streak') : null;
+      if (target) {
+        if (target.hasAttribute('title')) target.removeAttribute('title');
+        purgeDuplicateStreakTips();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      }
+    }, true);
+  });
+
+  if (typeof MutationObserver === 'function') {
+    var __streakDupObs = new MutationObserver(function () {
+      purgeDuplicateStreakTips();
+    });
+    __streakDupObs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
 
   window.gjStreakAPI = {
     getDays: function () { return readStreakStore().days; },
