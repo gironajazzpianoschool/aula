@@ -10459,9 +10459,9 @@ window.addEventListener("load",paintDot);
   var toastTimer = null;
   var __lastStreakTap = 0;
 
-  function isTouchOnlyDevice() {
-    return window.innerWidth <= 767 ||
-      (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches && window.innerWidth < 900);
+  function isDesktopHoverOnly() {
+    return window.innerWidth >= 1024 &&
+      !(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
   }
 
   function ensureStreakStyle() {
@@ -10471,9 +10471,15 @@ window.addEventListener("load",paintDot);
       st.id = 'gjStreakUnifiedStyle';
       document.head.appendChild(st);
     }
+    var isDesktop = isDesktopHoverOnly();
+    var cursorCss = isDesktop ? 'default' : 'pointer';
+    var activeCss = isDesktop
+      ? '#gjStreakBadge{cursor:default !important;}'
+      : '#gjStreakBadge:active{transform:scale(.95) !important;background:rgba(232,176,75,.24) !important;}';
+
     st.textContent =
-      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:pointer !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
-      '#gjStreakBadge:active{transform:scale(.95) !important;background:rgba(232,176,75,.24) !important;}' +
+      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:' + cursorCss + ' !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
+      activeCss +
       '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:40px !important;right:54px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:auto !important;max-width:calc(100vw - 80px) !important;min-width:0 !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;background:#161616 !important;color:#e8b04b !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.45) !important;z-index:2147483640 !important;transform:none !important;}}' +
       '#gjStreakPopup{position:fixed !important;left:50% !important;top:76px !important;bottom:auto !important;right:auto !important;transform:translateX(-50%) !important;z-index:2147483647 !important;width:min(90vw,360px) !important;max-width:360px !important;background:#17181c !important;color:#f3f4f6 !important;border:1px solid rgba(232,176,75,.7) !important;border-radius:12px !important;padding:12px 14px !important;font-size:12px !important;line-height:1.5 !important;box-shadow:0 16px 40px rgba(0,0,0,.78) !important;pointer-events:auto !important;box-sizing:border-box !important;}';
   }
@@ -10580,7 +10586,7 @@ window.addEventListener("load",paintDot);
   }
 
   function showStreakBriefInfo(text) {
-    if (!text || !isTouchOnlyDevice()) return;
+    if (!text || isDesktopHoverOnly()) return;
     var popup = document.getElementById('gjStreakPopup');
     if (!popup) {
       popup = document.createElement('div');
@@ -10607,11 +10613,22 @@ window.addEventListener("load",paintDot);
   }
 
   function triggerStreakInfo() {
-    if (!isTouchOnlyDevice()) return;
+    if (isDesktopHoverOnly()) return;
     var days = readStreakStore().days;
     var streak = computeStreak(days);
     var isEs = (window.LS && window.LS.lang === 'es') || localStorage.getItem('gjps_lang') === 'es';
     showStreakBriefInfo(buildStreakTitle(days, streak, isEs));
+  }
+
+  function syncBadgeSemantics(el) {
+    if (!el) return;
+    if (isDesktopHoverOnly()) {
+      el.removeAttribute('role');
+      el.removeAttribute('tabindex');
+    } else {
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+    }
   }
 
   function ensureBadgeEl() {
@@ -10622,9 +10639,8 @@ window.addEventListener("load",paintDot);
     if (!el) {
       el = document.createElement('span');
       el.id = 'gjStreakBadge';
-      el.setAttribute('role', 'button');
-      el.setAttribute('tabindex', '0');
       el.addEventListener('keydown', function (e) {
+        if (isDesktopHoverOnly()) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           triggerStreakInfo();
@@ -10632,7 +10648,9 @@ window.addEventListener("load",paintDot);
       });
     }
 
-    if (!isTouchOnlyDevice()) {
+    syncBadgeSemantics(el);
+
+    if (isDesktopHoverOnly()) {
       hideStreakPopup();
     }
 
@@ -10680,7 +10698,7 @@ window.addEventListener("load",paintDot);
   }
 
   function handleStreakBadgeTap(e) {
-    if (!isTouchOnlyDevice()) return;
+    if (isDesktopHoverOnly()) return;
     var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
     if (!target) return;
     var now = Date.now();
