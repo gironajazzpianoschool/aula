@@ -26,8 +26,8 @@
   var analyser = null;
   var micStream = null;
   var micSource = null;
+  var micGain = null;
   var isRunning = false;
-  var rafId = null;
 
   var a4Ref = 440;
   var autoMode = true;
@@ -384,7 +384,7 @@
       rms += val * val;
     }
     rms = Math.sqrt(rms / SIZE);
-    if (rms < 0.0035) return { freq: -1, rms: rms };
+    if (rms < 0.0012) return { freq: -1, rms: rms };
 
     var r1 = 0, r2 = SIZE - 1, thres = 0.2;
     for (var j = 0; j < SIZE / 2; j++) {
@@ -432,8 +432,8 @@
     analyser.getFloatTimeDomainData(timeBuf);
     var res = autoCorrelate(timeBuf, audioCtx.sampleRate);
 
-    /* Actualització visual del nivell (dB) */
-    var dbVal = res.rms > 0 ? Math.max(0, Math.min(15, (20 * Math.log10(res.rms) + 52) * 0.34)) : 0;
+    /* Actualització visual del nivell (dB) amb més sensibilitat */
+    var dbVal = res.rms > 0 ? Math.max(0, Math.min(15, (20 * Math.log10(res.rms) + 62) * 0.36)) : 0;
     dbFloor = dbFloor * 0.72 + dbVal * 0.28;
     dbFill.style.height = Math.min(100, (dbFloor / 15) * 100).toFixed(1) + "%";
 
@@ -529,12 +529,20 @@
       return ensureAudioContextUnlocked().then(function (ctx) {
         if (!ctx) return;
         if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
+        if (micGain) { try { micGain.disconnect(); } catch (e) {} micGain = null; }
         analyser = ctx.createAnalyser();
         analyser.fftSize = 4096;
         analyser.smoothingTimeConstant = 0.25;
         timeBuf = new Float32Array(analyser.fftSize);
         micSource = ctx.createMediaStreamSource(stream);
-        micSource.connect(analyser);
+        micGain = ctx.createGain ? ctx.createGain() : null;
+        if (micGain) {
+          micGain.gain.value = 3.0;
+          micSource.connect(micGain);
+          micGain.connect(analyser);
+        } else {
+          micSource.connect(analyser);
+        }
 
         isRunning = true;
         smoothFreq = 0;
@@ -554,15 +562,26 @@
   function stopTuner() {
     isRunning = false;
     __startingTuner = false;
-    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
-    if (micStream) {
-      micStream.getTracks().forEach(function (tr) { tr.stop(); });
-      micStream = null;
-    }
-    dbFill.style.height = "0%";
-    micHintBox.textContent = "🎙 " + L("Micròfon aturat · Clica per activar", "Micrófono detenido · Pulsa para activar");
-    statusTxt.textContent = L("Micròfon aturat", "Micrófono detenido");
+    try { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } } catch (e) {}
+    try { if (micSource) { micSource.disconnect(); } } catch (e) {}
+    micSource = null;
+    try { if (micGain) { micGain.disconnect(); } } catch (e) {}
+    micGain = null;
+    try {
+      if (micStream && typeof micStream.getTracks === "function") {
+        micStream.getTracks().forEach(function (tr) {
+          try { tr.stop(); } catch (err) {}
+        });
+      }
+    } catch (e) {}
+    micStream = null;
+    try { if (dbFill && dbFill.style) dbFill.style.height = "0%"; } catch (e) {}
+    try {
+      if (micHintBox) micHintBox.textContent = "🎙 " + L("Micròfon aturat · Clica per activar", "Micrófono detenido · Pulsa para activar");
+    } catch (e) {}
+    try {
+      if (statusTxt) statusTxt.textContent = L("Micròfon aturat", "Micrófono detenido");
+    } catch (e) {}
   }
 
   var __gjTunerWakeLock = null;
@@ -606,11 +625,11 @@
   }
 
   function closeTunerModal() {
-    closeHelp();
-    stopTuner();
-    releaseTunerWakeLock();
-    restorePageTheme();
-    tModal.classList.remove("on");
+    try { closeHelp(); } catch (e) {}
+    try { stopTuner(); } catch (e) {}
+    try { releaseTunerWakeLock(); } catch (e) {}
+    try { restorePageTheme(); } catch (e) {}
+    try { if (tModal && tModal.classList) tModal.classList.remove("on"); } catch (e) {}
   }
   btnClose.onclick = closeTunerModal;
   document.addEventListener("keydown", function (e) {
@@ -620,46 +639,93 @@
     }
   });
 
-  /* ── REGISTRE A APPS ────────────────────────────────────────────────────── */
-  var _appsArr = (typeof APPS !== "undefined" && Array.isArray(APPS)) ? APPS : window.APPS;
-  if (Array.isArray(_appsArr) && !_appsArr.some(function (x) { return x.kind === "tuner"; })) {
-    _appsArr.push({
-      e: "logo",
-      kind: "tuner",
-      n: { ca: "AFINADOR CROMÀTIC PRO", es: "AFINADOR CROMÁTICO PRO" },
-      d: {
-        ca: "Afinador cromàtic d'alta precisió en temps real amb lectura en Hz i cents, escala visual, calibratge A4, mode Auto/Manual i bloqueig de nota.",
-        es: "Afinador cromático de alta precisión en tiempo real con lectura en Hz y cents, escala visual, calibración A4, modo Auto/Manual y bloqueo de nota."
+/* ── REGISTRE A APPS ────────────────────────────────────────────────────── */
+  var tunerAppEntry = {
+    e: "logo",
+    kind: "tuner",
+    n: { ca: "AFINADOR CROMÀTIC PRO", es: "AFINADOR CROMÁTICO PRO" },
+    d: {
+      ca: "Afinador cromàtic d'alta precisió en temps real amb lectura en Hz i cents, escala visual, calibratge A4, mode Auto/Manual i bloqueig de nota.",
+      es: "Afinador cromático de alta precisión en tiempo real con lectura en Hz y cents, escala visual, calibración A4, modo Auto/Manual y bloqueo de nota."
+    }
+  };
+
+  function ensureTunerInApps() {
+    var arr = (typeof APPS !== "undefined" && Array.isArray(APPS))
+      ? APPS
+      : (Array.isArray(window.APPS) ? window.APPS : null);
+    if (!arr) return;
+    if (!arr.some(function (x) { return x && x.kind === "tuner"; })) {
+      arr.push(tunerAppEntry);
+    }
+  }
+
+  function wireTunerCards() {
+    var list = (typeof APPS !== "undefined" && Array.isArray(APPS))
+      ? APPS
+      : (Array.isArray(window.APPS) ? window.APPS : []);
+    var gridApps = document.querySelector("#appsView .appgrid");
+    if (!gridApps) return;
+    gridApps.querySelectorAll(".appcard[data-appkey]").forEach(function (c) {
+      var key = c.dataset.appkey;
+      var o = (window.OV && window.OV.am && window.OV.am[key]) || {};
+      var idx = parseInt(key, 10);
+      var base = (!isNaN(idx) && list[idx]) ? list[idx] : {};
+      var kind = o.kind || base.kind || "app";
+      var btn = c.querySelector(".appgo");
+      if (!btn) return;
+      if (kind === "tuner") {
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.textContent = t().appsOpen;
+        btn.onclick = function (e) {
+          if (e) e.preventDefault();
+          openTunerModal();
+        };
       }
     });
   }
 
-  if (typeof window.renderApps === "function") {
-    var _prevRenderApps = window.renderApps;
-    window.renderApps = function () {
-      _prevRenderApps.apply(this, arguments);
-      var gridApps = document.querySelector("#appsView .appgrid");
-      if (!gridApps) return;
-      gridApps.querySelectorAll(".appcard[data-appkey]").forEach(function (c) {
-        var key = c.dataset.appkey;
-        var o = (window.OV && window.OV.am && window.OV.am[key]) || {};
-        var idx = parseInt(key, 10);
-        var base = (!isNaN(idx) && window.APPS[idx]) ? window.APPS[idx] : {};
-        var kind = o.kind || base.kind || "app";
-        var btn = c.querySelector(".appgo");
-        if (!btn) return;
-        if (kind === "tuner") {
-          btn.disabled = false;
-          btn.style.opacity = "1";
-          btn.textContent = t().appsOpen;
-          btn.onclick = function (e) {
-            if (e) e.preventDefault();
-            openTunerModal();
-          };
-        }
-      });
-    };
+  function installRenderAppsHook() {
+    if (typeof window.renderApps === "function" && !window.renderApps.__gjTunerHook) {
+      var _prevRenderApps = window.renderApps;
+      window.renderApps = function () {
+        ensureTunerInApps();
+        var res = _prevRenderApps.apply(this, arguments);
+        wireTunerCards();
+        return res;
+      };
+      window.renderApps.__gjTunerHook = true;
+    }
   }
 
-  try { if (typeof window.render === "function") window.render(); } catch (e) {}
+  ensureTunerInApps();
+  installRenderAppsHook();
+  wireTunerCards();
+
+  window.addEventListener("DOMContentLoaded", function () {
+    ensureTunerInApps();
+    installRenderAppsHook();
+    wireTunerCards();
+  });
+
+  window.addEventListener("load", function () {
+    ensureTunerInApps();
+    installRenderAppsHook();
+    wireTunerCards();
+  });
+
+  if (typeof window.render === "function" && !window.render.__gjTunerAppsHook) {
+    var _prevRender = window.render;
+    window.render = function () {
+      ensureTunerInApps();
+      installRenderAppsHook();
+      var res = _prevRender.apply(this, arguments);
+      wireTunerCards();
+      return res;
+    };
+    window.render.__gjTunerAppsHook = true;
+  }
+
+  try { if (typeof window.renderApps === "function") window.renderApps(); } catch (e) {}
 })();
