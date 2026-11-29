@@ -11805,40 +11805,41 @@ span#gjStreakBadge,
 </style>
 <style id="gjMobilePolishFix">
 @media (max-width: 768px) {
-  #gjMetroModal .gjm-console,
-  #gjMetroModal [class*="gjm-" i] {
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
-    gap: 5px !important;
+  #gjMetroModal .gjm-console {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
   }
 
-  #gjMetroModal [class*="header" i],
-  #gjMetroModal [class*="top" i],
-  #gjMetroModal [class*="meter" i],
-  #gjMetroModal [class*="beats" i],
-  #gjMetroModal [class*="tempo" i],
-  #gjMetroModal [class*="bpm" i] {
+  #gjMetroModal .gjm-console > div,
+  #gjMetroModal .gjm-console > section {
     padding-top: 4px !important;
     padding-bottom: 4px !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
+    margin: 0 !important;
   }
 
-  #gjMetroModal [class*="bpm" i] [class*="num" i],
-  #gjMetroModal [class*="tempo" i] strong,
-  #gjMetroModal [class*="tempo" i] span[style*="font-size"] {
-    font-size: 32px !important;
-    line-height: 1.05 !important;
-  }
-
-  /* Evita botons de ratxa llargs o fantasmes que ocupin tota l'amplada en mòbil */
-  [id*="streak" i]:not(#gjStreakBadge),
-  [class*="streak" i]:not(#gjStreakBadge) {
-    max-width: max-content !important;
-    width: auto !important;
+  #gjMetroModal button {
+    min-height: 0 !important;
   }
 }
 </style>
+function squashGiantStreak() {
+    var all = document.querySelectorAll('button, a, div, span');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (!el || el.id === 'gjStreakBadge') continue;
+      var txt = (el.textContent || '').trim().toLowerCase();
+      var idCls = ((el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '')).toLowerCase();
+      var isStreakLike = /racha|ratxa|streak|d[ií]a[s]?/.test(idCls) || /\b(racha|ratxa|streak)\b/.test(txt);
+      if (!isStreakLike) continue;
+
+      var r = el.getBoundingClientRect();
+      if (r.width > window.innerWidth * 0.5 || r.height > 54) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    }
+  }
 <script id="gjTunerAndStreakFix">
 (function () {
   'use strict';
