@@ -11806,11 +11806,29 @@ span#gjStreakBadge,
 <style id="gjMobilePolishFix">
 @media (max-width: 768px) {
   #gjMetroModal .gjm-console {
-    padding: 6px 8px !important;
+    padding: 5px 8px !important;
     gap: 4px !important;
     max-height: 100dvh !important;
     overflow-y: auto !important;
   }
+
+  #gjMetroModal .gjm-console > div,
+  #gjMetroModal .gjm-console > section {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+    margin: 0 !important;
+  }
+
+  /* Compacta controls de Mode Estudi perquè càpiguen sense fer fila extra */
+  #gjMetroModal select,
+  #gjMetroModal button {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    font-size: 11px !important;
+    min-height: 0 !important;
+  }
+}
+</style>
 
   #gjMetroModal .gjm-console > div,
   #gjMetroModal .gjm-console > section {
@@ -11831,16 +11849,15 @@ function squashGiantStreak() {
       if (!el || el.id === 'gjStreakBadge') continue;
       var txt = (el.textContent || '').trim().toLowerCase();
       var idCls = ((el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '')).toLowerCase();
-      var isStreakLike = /racha|ratxa|streak|d[ií]a[s]?/.test(idCls) || /\b(racha|ratxa|streak)\b/.test(txt);
+      var isStreakLike = /racha|ratxa|streak/.test(idCls) || /\b(racha|ratxa|streak|\d+\s*d[ií]as?)\b/.test(txt);
       if (!isStreakLike) continue;
 
       var r = el.getBoundingClientRect();
-      if (r.width > window.innerWidth * 0.5 || r.height > 54) {
+      if (r.width > window.innerWidth * 0.35 || r.height > 46) {
         el.style.setProperty('display', 'none', 'important');
       }
     }
-  }
-<script id="gjTunerAndStreakFix">
+  }<script id="gjTunerAndStreakFix">
 (function () {
   'use strict';
 
