@@ -10813,7 +10813,7 @@ window.addEventListener("load",paintDot);
       var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge, [data-streak-info], .streak-badge, .streak') : null;
       if (target) {
         if (target.hasAttribute('title')) target.removeAttribute('title');
-        purgeDuplicateStreakTips();
+         scheduleStreakSync(false);
         if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
       }
     }, true);
