@@ -11772,26 +11772,60 @@ window.addEventListener("load",paintDot);
   }
 }
 </style>
-<style id="gjMetronomeCompactDesktopFix">
-@media (min-width: 769px) and (max-height: 760px) {
-  #gjMetroModal {
-    overflow-y: auto !important;
-    padding: 6px 10px !important;
-    box-sizing: border-box !important;
-  }
+<style id="gjStreakVisibilityFix">
+span#gjStreakBadge,
+#gjStreakBadge {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
 
-  #gjMetroModal .gjm-console {
-    max-height: calc(100vh - 12px) !important;
-    overflow-y: auto !important;
-    padding: 8px 12px !important;
-    gap: 6px !important;
-    box-sizing: border-box !important;
-  }
-
-  #gjMetroModal .gjm-console > * {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
+@media (max-width: 900px) {
+  span#gjStreakBadge,
+  #gjStreakBadge {
+    position: fixed !important;
+    top: 38px !important;
+    right: 56px !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: max-content !important;
+    height: 24px !important;
+    padding: 0 9px !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    line-height: 22px !important;
+    white-space: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform: none !important;
   }
 }
 </style>
+<script id="gjTunerAndStreakFix">
+(function () {
+  'use strict';
+
+  function fixBadge() {
+    var el = document.getElementById('gjStreakBadge');
+    if (!el) return;
+    el.style.setProperty('display', 'inline-flex', 'important');
+    el.style.setProperty('visibility', 'visible', 'important');
+    el.style.setProperty('opacity', '1', 'important');
+  }
+
+  fixBadge();
+  window.addEventListener('DOMContentLoaded', fixBadge);
+  window.addEventListener('load', fixBadge);
+  window.addEventListener('resize', fixBadge);
+
+  var ticks = 0;
+  var id = setInterval(function () {
+    fixBadge();
+    ticks++;
+    if (ticks >= 20) clearInterval(id);
+  }, 250);
+})();
+</script>
 </body></html>
