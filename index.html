@@ -10493,8 +10493,7 @@ window.addEventListener("load",paintDot);
       st.id = 'gjStreakUnifiedStyle';
       document.head.appendChild(st);
     }
-    var isTouch = isTouchPopupDevice();
-    var cursorCss = isTouch ? 'pointer' : 'default';
+    var cursorCss = 'pointer';
 
     st.textContent =
       '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:' + cursorCss + ' !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
@@ -10607,7 +10606,7 @@ window.addEventListener("load",paintDot);
   }
 
   function showStreakBriefInfo(text) {
-    if (!text || !isTouchPopupDevice() || isPhone()) return;
+        if (!text || isPhone()) return;
     var popup = document.getElementById('gjStreakPopup');
     if (!popup) {
       popup = document.createElement('div');
@@ -10652,7 +10651,7 @@ window.addEventListener("load",paintDot);
   }
 
   function triggerStreakInfo() {
-    if (!isTouchPopupDevice()) return;
+    if (isPhone()) return;
     var days = readStreakStore().days;
     var streak = computeStreak(days);
     var isEs = (window.LS && window.LS.lang === 'es') || localStorage.getItem('gjps_lang') === 'es';
@@ -10661,13 +10660,8 @@ window.addEventListener("load",paintDot);
 
   function syncBadgeSemantics(el) {
     if (!el) return;
-    if (isTouchPopupDevice()) {
-      el.setAttribute('role', 'button');
-      el.setAttribute('tabindex', '0');
-    } else {
-      el.removeAttribute('role');
-      el.removeAttribute('tabindex');
-    }
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
   }
 
   function ensureBadgeEl() {
@@ -10679,7 +10673,7 @@ window.addEventListener("load",paintDot);
       el = document.createElement('span');
       el.id = 'gjStreakBadge';
       el.addEventListener('keydown', function (e) {
-        if (!isTouchPopupDevice()) return;
+        if (isPhone()) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           triggerStreakInfo();
@@ -10689,9 +10683,7 @@ window.addEventListener("load",paintDot);
 
     syncBadgeSemantics(el);
 
-    if (!isTouchPopupDevice()) {
-      hideStreakPopup();
-    }
+    /* popup permès a tots els dispositius excepte smartphone */
 
     if (!isMobile && el.parentNode === document.body) {
       el.remove();
@@ -10746,7 +10738,7 @@ window.addEventListener("load",paintDot);
   }
 
   function handleStreakBadgeTap(e) {
-    if (!isTouchPopupDevice()) return;
+    if (isPhone()) return;
     var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
     if (!target) return;
     var now = Date.now();
@@ -10756,6 +10748,12 @@ window.addEventListener("load",paintDot);
   }
 
   document.addEventListener('click', handleStreakBadgeTap, true);
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && (t.closest('#gjStreakBadge') || t.closest('#gjStreakPopup'))) return;
+    hideStreakPopup();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideStreakPopup(); }, true);
   document.addEventListener('touchend', handleStreakBadgeTap, { passive: true, capture: true });
 
   function purgeDuplicateStreakTips() {
@@ -11104,7 +11102,7 @@ window.addEventListener("load",paintDot);
 
   function escHtml(s) {
     return String(s == null ? '' : s)
-      .replace(/&/g, '&')
+      .replace(/&/g, '&amp;')
       .replace(/</g, '<')
       .replace(/>/g, '>')
       .replace(/"/g, '"');
