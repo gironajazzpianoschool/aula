@@ -11017,7 +11017,7 @@ window.addEventListener("load",paintDot);
 /* ═══ GJPS · CACHE BUSTER v1 · força recàrrega automàtica ═══ */
 (function () {
   'use strict';
-  var CURRENT_VERSION = 'v6.0.3'; // Incrementa quan facis canvis importants
+  var CURRENT_VERSION = 'v6.0.4'; // Incrementa quan facis canvis importants
   
   // Guarda la versió actual al localStorage
   var storedVersion = null;
@@ -11636,4 +11636,108 @@ window.addEventListener("load",paintDot);
   }
 }
 </style>
-</body></html>
+<script id="gjStreakPopupFinalFix">
+(function () {
+  'use strict';
+
+  function getPopup() {
+    return document.getElementById('gjStreakPopup');
+  }
+
+  function isClosedByUser(p) {
+    return !!(p && p.dataset && p.dataset.gjClosed === '1');
+  }
+
+  function setClosedByUser(p, closed) {
+    if (!p) return;
+    if (closed) {
+      p.dataset.gjClosed = '1';
+      p.style.setProperty('display', 'none', 'important');
+    } else {
+      delete p.dataset.gjClosed;
+    }
+  }
+
+  function applyThemeToPopup() {
+    var p = getPopup();
+    if (!p) return;
+
+    if (isClosedByUser(p)) {
+      p.style.setProperty('display', 'none', 'important');
+    }
+
+    var theme = document.documentElement.getAttribute('data-theme') || '';
+    var isLight = theme === 'blue' || theme === 'sepia';
+
+    if (isLight) {
+      var bg = theme === 'blue' ? '#f4f7fb' : '#f7f3eb';
+      var ink = theme === 'blue' ? '#14161c' : '#1c1915';
+      var subInk = theme === 'blue' ? '#243b5a' : '#5c3d1e';
+      var border = theme === 'blue' ? 'rgba(61,90,128,.35)' : 'rgba(120,85,50,.35)';
+
+      p.style.setProperty('background', bg, 'important');
+      p.style.setProperty('color', ink, 'important');
+      p.style.setProperty('border', '1px solid ' + border, 'important');
+
+      var divs = p.querySelectorAll('div');
+      divs.forEach(function (d, idx) {
+        if (idx === 1) {
+          d.style.setProperty('color', subInk, 'important');
+        } else if (idx > 1) {
+          d.style.setProperty('color', ink, 'important');
+        }
+      });
+
+      var spans = p.querySelectorAll('span');
+      spans.forEach(function (s) {
+        if (/^[×✕xX]$/.test((s.textContent || '').trim())) {
+          s.style.setProperty('color', ink, 'important');
+          s.style.setProperty('cursor', 'pointer', 'important');
+          s.style.setProperty('padding', '4px 8px', 'important');
+          s.style.setProperty('touch-action', 'manipulation', 'important');
+        }
+      });
+    } else {
+      p.style.removeProperty('background');
+      p.style.removeProperty('color');
+      p.style.removeProperty('border');
+    }
+  }
+
+  function handleCloseEvent(e) {
+    var p = getPopup();
+    if (!p || !p.contains(e.target)) return;
+    var span = e.target.closest('span');
+    var txt = span ? (span.textContent || '').trim() : '';
+    if (span && /^[×✕xX]$/.test(txt)) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      setClosedByUser(p, true);
+    }
+  }
+
+  // Si es torna a clicar el botó de la ratxa, permet tornar a obrir el popup
+  document.addEventListener('pointerdown', function (e) {
+    var badge = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
+    if (badge) {
+      var p = getPopup();
+      setClosedByUser(p, false);
+    }
+    handleCloseEvent(e);
+  }, true);
+
+  document.addEventListener('click', handleCloseEvent, true);
+
+  var mo = new MutationObserver(function () {
+    applyThemeToPopup();
+  });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (document.body) {
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  }
+
+  setInterval(applyThemeToPopup, 250);
+  applyThemeToPopup();
+})();
+</script></body></html>
