@@ -10226,7 +10226,7 @@ document.addEventListener('keydown', function(e) {
 /* ═══ GJPS · EXPORT NET · la campana no coua a l'HTML exportat ═══ */
 (function () {
   'use strict';
-  if (window.	n) return; window.__gjExportClean = true;
+  if (window.__gjExportClean) return; window.__gjExportClean = true;
   if (typeof window.saveAsFile !== 'function') return;
   var _save = window.saveAsFile;
   window.saveAsFile = function () {
@@ -11301,446 +11301,6 @@ window.addEventListener("load",paintDot);
 </script>
 <script src="apps/metronome-pro.js"></script>
 <script src="apps/chromatic-tuner.js"></script>
-<div id="gjStreakPopup" role="status" aria-live="polite" style="visibility: visible !important; opacity: 1 !important; transition: none !important; left: 244px !important; top: 81px !important; transform: translateX(-50%) !important; display: none !important;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;"><div style="font-weight:700;color:var(--gold,#e8b04b);">Racha actual: 2 días seguidos.</div><span style="font-size:10px;opacity:.7;">✕</span></div><div style="color:var(--ink,#d8dce3);opacity:.92;">Total de días estudiados: 2 (último: 28-11-2026).</div><div style="color:var(--ink,#d8dce3);opacity:.92;">Hoy aún no has sumado actividad (se suma al marcar vídeos como hechos).</div></div>
-<script>
-/* ═══ GJPS · CÒPIA DE SEGURETAT v3 · exportar/importar progrés (CA+ES) ═══ */
-(function () {
-  'use strict';
-  if (window.__gjBackup3) return;
-  window.__gjBackup3 = true;
-
-  function isCa() {
-    return !(window.LS && LS.lang === 'es');
-  }
-
-  function L(ca, es) {
-    return isCa() ? ca : es;
-  }
-
-  function toast(msg) {
-    try {
-      if (typeof showToast === 'function') showToast(msg);
-      else if (window.showToast) window.showToast(msg);
-    } catch (e) {}
-  }
-
-  function currentUser() {
-    var u = (window.LS && LS.user) ? String(LS.user).trim() : '';
-    return u;
-  }
-
-  function canUseUser(u) {
-    return !!u && u !== 'guest';
-  }
-
-  /* Estils integrats amb variables del tema */
-  (function injectStyle() {
-    if (document.getElementById('gjBackupStyle')) return;
-    var st = document.createElement('style');
-    st.id = 'gjBackupStyle';
-    st.textContent =
-      '#gjBackupBar.gj-backup-bar{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin:18px 2px 14px;position:relative;z-index:5;}' +
-      '#gjBackupBar.gj-backup-bar button{background:var(--card,#161616);border:1px solid var(--line,#2e2e2e);color:var(--mut,#a3a3a3);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:border-color .2s,color .2s,transform .15s;}' +
-      '#gjBackupBar.gj-backup-bar button:hover{color:var(--gold,#e8b04b);border-color:var(--gold,#e8b04b);}' +
-      '#gjBackupBar.gj-backup-bar button:active{transform:translateY(1px);}';
-    document.head.appendChild(st);
-  })();
-
-  function pad2(n) {
-    return (n < 10 ? '0' : '') + n;
-  }
-
-  function belongsToUser(key, user) {
-    if (!key || key.indexOf('gjps_') !== 0 || !user) return false;
-    var suffix = '_' + user;
-    if (key.slice(-suffix.length) === suffix) return true;
-    if (key.indexOf('_' + user + '_') !== -1) return true;
-    if (key.indexOf('_' + user + ':') !== -1) return true;
-    if (key.indexOf('-' + user) !== -1) return true;
-    return false;
-  }
-
-  function remapUserKey(key, fromUser, toUser) {
-    if (!fromUser || !toUser || fromUser === toUser) return key;
-    var suffixFrom = '_' + fromUser;
-    var suffixTo = '_' + toUser;
-    if (key.slice(-suffixFrom.length) === suffixFrom) {
-      return key.slice(0, -suffixFrom.length) + suffixTo;
-    }
-    return key
-      .split('_' + fromUser + '_').join('_' + toUser + '_')
-      .split('_' + fromUser + ':').join('_' + toUser + ':')
-      .split('-' + fromUser).join('-' + toUser);
-  }
-
-  function collectUserStorage(user) {
-    var out = {};
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
-      if (belongsToUser(k, user)) {
-        out[k] = localStorage.getItem(k);
-      }
-    }
-    return out;
-  }
-
-  function refreshAppState() {
-    var fns = ['loadDone', 'loadSkip', 'loadNotes', 'loadBookmarks', 'paintStreakBadge', 'gjStreakRefresh', 'render'];
-    for (var i = 0; i < fns.length; i++) {
-      var name = fns[i];
-      try {
-        if (typeof window[name] === 'function') window[name]();
-      } catch (e) {}
-    }
-  }
-
-  window.exportUserProgress = function () {
-    var u = currentUser();
-    if (!canUseUser(u)) {
-      toast(L(
-        'Inicia sessió amb el teu usuari per desar el progrés.',
-        'Inicia sesión con tu usuario para guardar el progreso.'
-      ));
-      return;
-    }
-
-    try {
-      var entries = collectUserStorage(u);
-      var count = Object.keys(entries).length;
-      if (!count) {
-        toast(L(
-          'Encara no hi ha progrés desat per exportar.',
-          'Todavía no hay progreso guardado para exportar.'
-        ));
-        return;
-      }
-
-      var payload = {
-        app: 'GJPS',
-        kind: 'progress',
-        version: 3,
-        user: u,
-        date: new Date().toISOString(),
-        keys: entries
-      };
-
-      var d = new Date();
-      var filename = 'GJPS_progres_' + u + '_' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '.json';
-      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () {
-        URL.revokeObjectURL(url);
-        a.remove();
-      }, 800);
-
-      toast(L(
-        '⬇ Progrés exportat (' + count + ' claus).',
-        '⬇ Progreso exportado (' + count + ' claves).'
-      ));
-    } catch (e) {
-      toast(L(
-        '⚠️ Error exportant el progrés.',
-        '⚠️ Error exportando el progreso.'
-      ));
-    }
-  };
-
-  window.importUserProgress = function () {
-    var u = currentUser();
-    if (!canUseUser(u)) {
-      toast(L(
-        'Inicia sessió amb el teu usuari per carregar el progrés.',
-        'Inicia sesión con tu usuario para cargar el progreso.'
-      ));
-      return;
-    }
-
-    var inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = '.json,application/json';
-    inp.style.display = 'none';
-
-    inp.onchange = function () {
-      var file = inp.files && inp.files[0];
-      inp.remove();
-      if (!file) return;
-
-      var reader = new FileReader();
-      reader.onload = function () {
-        var data = null;
-        try {
-          data = JSON.parse(reader.result);
-        } catch (e) {
-          data = null;
-        }
-
-        if (!data || data.app !== 'GJPS') {
-          toast(L(
-            '⚠️ Fitxer no vàlid: no és una còpia de GJPS.',
-            '⚠️ Fichero no válido: no es una copia de GJPS.'
-          ));
-          return;
-        }
-
-        var fromUser = data.user || u;
-        var when = data.date ? String(data.date).slice(0, 10) : '?';
-        var ok = confirm(L(
-          'Carregar el progrés de «' + fromUser + '» (' + when + ')?\nSubstituirà les dades actuals de «' + u + '» en aquest navegador.',
-          '¿Cargar el progreso de «' + fromUser + '» (' + when + ')?\nSustituirá los datos actuales de «' + u + '» en este navegador?'
-        ));
-        if (!ok) return;
-
-        var imported = 0;
-        try {
-          var sourceMap = data.keys || data.ls || null;
-          if (sourceMap && typeof sourceMap === 'object') {
-            Object.keys(sourceMap).forEach(function (k) {
-              if (typeof k !== 'string' || k.indexOf('gjps_') !== 0) return;
-              var val = sourceMap[k];
-              if (val === undefined || val === null) return;
-              var targetKey = k.indexOf('{U}') !== -1
-                ? k.split('{U}').join(u)
-                : remapUserKey(k, fromUser, u);
-              localStorage.setItem(targetKey, typeof val === 'string' ? val : JSON.stringify(val));
-              imported++;
-            });
-          } else {
-            var legacyFields = ['done', 'bookmarks', 'skipped', 'skipAfter', 'skipPerm', 'streak'];
-            legacyFields.forEach(function (field) {
-              if (data[field] === undefined) return;
-              var norm = field === 'skipAfter' ? 'skipafter' : (field === 'skipPerm' ? 'skipperm' : field);
-              localStorage.setItem('gjps_' + norm + '_' + u, JSON.stringify(data[field]));
-              imported++;
-            });
-            if (data.notes && typeof data.notes === 'object') {
-              Object.keys(data.notes).forEach(function (nk) {
-                var nval = data.notes[nk];
-                localStorage.setItem(remapUserKey(nk, fromUser, u), typeof nval === 'string' ? nval : JSON.stringify(nval));
-                imported++;
-              });
-            }
-          }
-
-          refreshAppState();
-          toast(L(
-            '✔ Progrés carregat (' + imported + ' claus).',
-            '✔ Progreso cargado (' + imported + ' claves).'
-          ));
-        } catch (e) {
-          toast(L(
-            '⚠️ Error carregant el fitxer.',
-            '⚠️ Error cargando el fichero.'
-          ));
-        }
-      };
-      reader.readAsText(file);
-    };
-
-    document.body.appendChild(inp);
-    inp.click();
-  };
-
-  function isTrackViewActive(tv) {
-    if (!tv) return false;
-    if (tv.style && tv.style.display === 'none') return false;
-    if (tv.hidden) return false;
-    return true;
-  }
-
-  function renderBackupBar() {
-    var tv = document.getElementById('trackView');
-    var existing = document.getElementById('gjBackupBar');
-    if (!tv || !isTrackViewActive(tv)) {
-      if (existing) existing.remove();
-      return;
-    }
-
-    var u = currentUser();
-    if (!canUseUser(u)) {
-      if (existing) existing.remove();
-      return;
-    }
-
-    if (existing) existing.remove();
-
-    var bar = document.createElement('div');
-    bar.id = 'gjBackupBar';
-    bar.className = 'gj-backup-bar';
-
-    var btnExport = document.createElement('button');
-    btnExport.type = 'button';
-    btnExport.textContent = '⬇ ' + L('Descarrega el meu progrés', 'Descarga mi progreso');
-    btnExport.onclick = window.exportUserProgress;
-
-    var btnImport = document.createElement('button');
-    btnImport.type = 'button';
-    btnImport.textContent = '⬆ ' + L('Carrega progrés', 'Cargar progreso');
-    btnImport.onclick = window.importUserProgress;
-
-    bar.appendChild(btnExport);
-    bar.appendChild(btnImport);
-    tv.appendChild(bar);
-  }
-
-  if (typeof window.render === 'function') {
-    var _origRender = window.render;
-    window.render = function () {
-      var res = _origRender.apply(this, arguments);
-      try { renderBackupBar(); } catch (e) {}
-      return res;
-    };
-  }
-
-  setTimeout(renderBackupBar, 0);
-  setTimeout(renderBackupBar, 300);
-
-  try {
-    if (Array.isArray(window.RUNTIME_IDS) && window.RUNTIME_IDS.indexOf('gjBackupBar') === -1) {
-      window.RUNTIME_IDS.push('gjBackupBar');
-    }
-  } catch (e) {}
-
-  window.GJPSBackup = {
-    export: window.exportUserProgress,
-    import: window.importUserProgress,
-    refresh: renderBackupBar
-  };
-})();
-</script>
-<style id="gjStreakMobilePillFix">
-@media (max-width: 900px) {
-  #gjStreakBadge {
-    position: fixed !important;
-    top: 38px !important;
-    right: 56px !important;
-    left: auto !important;
-    bottom: auto !important;
-    width: max-content !important;
-    min-width: 0 !important;
-    max-width: max-content !important;
-    height: 24px !important;
-    padding: 0 9px !important;
-    border-radius: 999px !important;
-    font-size: 11px !important;
-    line-height: 22px !important;
-    white-space: nowrap !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    transform: none !important;
-  }
-}
-</style>
-<script id="gjStreakPopupFinalFix">
-(function () {
-  'use strict';
-
-  function getPopup() {
-    return document.getElementById('gjStreakPopup');
-  }
-
-  function isClosedByUser(p) {
-    return !!(p && p.dataset && p.dataset.gjClosed === '1');
-  }
-
-  function setClosedByUser(p, closed) {
-    if (!p) return;
-    if (closed) {
-      p.dataset.gjClosed = '1';
-      p.style.setProperty('display', 'none', 'important');
-    } else {
-      delete p.dataset.gjClosed;
-    }
-  }
-
-  function applyThemeToPopup() {
-    var p = getPopup();
-    if (!p) return;
-
-    if (isClosedByUser(p)) {
-      p.style.setProperty('display', 'none', 'important');
-    }
-
-    var theme = document.documentElement.getAttribute('data-theme') || '';
-    var isLight = theme === 'blue' || theme === 'sepia';
-
-    if (isLight) {
-      var bg = theme === 'blue' ? '#f4f7fb' : '#f7f3eb';
-      var ink = theme === 'blue' ? '#14161c' : '#1c1915';
-      var subInk = theme === 'blue' ? '#243b5a' : '#5c3d1e';
-      var border = theme === 'blue' ? 'rgba(61,90,128,.35)' : 'rgba(120,85,50,.35)';
-
-      p.style.setProperty('background', bg, 'important');
-      p.style.setProperty('color', ink, 'important');
-      p.style.setProperty('border', '1px solid ' + border, 'important');
-
-      var divs = p.querySelectorAll('div');
-      divs.forEach(function (d, idx) {
-        if (idx === 1) {
-          d.style.setProperty('color', subInk, 'important');
-        } else if (idx > 1) {
-          d.style.setProperty('color', ink, 'important');
-        }
-      });
-
-      var spans = p.querySelectorAll('span');
-      spans.forEach(function (s) {
-        if (/^[×✕xX]$/.test((s.textContent || '').trim())) {
-          s.style.setProperty('color', ink, 'important');
-          s.style.setProperty('cursor', 'pointer', 'important');
-          s.style.setProperty('padding', '4px 8px', 'important');
-          s.style.setProperty('touch-action', 'manipulation', 'important');
-        }
-      });
-    } else {
-      p.style.removeProperty('background');
-      p.style.removeProperty('color');
-      p.style.removeProperty('border');
-    }
-  }
-
-  function handleCloseEvent(e) {
-    var p = getPopup();
-    if (!p || !p.contains(e.target)) return;
-    var span = e.target.closest('span');
-    var txt = span ? (span.textContent || '').trim() : '';
-    if (span && /^[×✕xX]$/.test(txt)) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      setClosedByUser(p, true);
-    }
-  }
-
-  // Si es torna a clicar el botó de la ratxa, permet tornar a obrir el popup
-  document.addEventListener('pointerdown', function (e) {
-    var badge = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
-    if (badge) {
-      var p = getPopup();
-      setClosedByUser(p, false);
-    }
-    handleCloseEvent(e);
-  }, true);
-
-  document.addEventListener('click', handleCloseEvent, true);
-
-  var mo = new MutationObserver(function () {
-    applyThemeToPopup();
-  });
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  if (document.body) {
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
-  }
-
-  setInterval(applyThemeToPopup, 250);
-  applyThemeToPopup();
-})();
-</script>
 <style id="gjTunerCompactDesktopFix">
 @media (min-width: 769px) and (max-height: 820px) {
   #gjTunerModal {
@@ -11772,22 +11332,28 @@ window.addEventListener("load",paintDot);
   }
 }
 </style>
-<style id="gjStreakVisibilityFix">
-span#gjStreakBadge,
+
+<style id="gjStreakAndMobileFix">
+/* Evita des del primer mil·lisegon que #gjStreakBadge s'estiri al 100% */
 #gjStreakBadge {
   display: inline-flex !important;
   visibility: visible !important;
   opacity: 1 !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: max-content !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
 }
 
 @media (max-width: 900px) {
-  span#gjStreakBadge,
   #gjStreakBadge {
     position: fixed !important;
     top: 38px !important;
     right: 56px !important;
     left: auto !important;
     bottom: auto !important;
+    margin: 0 !important;
     width: max-content !important;
     min-width: 0 !important;
     max-width: max-content !important;
@@ -11797,13 +11363,14 @@ span#gjStreakBadge,
     font-size: 11px !important;
     line-height: 22px !important;
     white-space: nowrap !important;
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     transform: none !important;
   }
 }
-</style>
-<style id="gjMobilePolishFix">
+
+/* Metrònom compacte en mòbil perquè Mode Estudi (+2) no salti de fila */
 @media (max-width: 768px) {
   #gjMetroModal .gjm-console {
     padding: 5px 8px !important;
@@ -11819,7 +11386,6 @@ span#gjStreakBadge,
     margin: 0 !important;
   }
 
-  /* Compacta controls de Mode Estudi perquè càpiguen sense fer fila extra */
   #gjMetroModal select,
   #gjMetroModal button {
     padding-left: 6px !important;
@@ -11830,40 +11396,39 @@ span#gjStreakBadge,
 }
 </style>
 
-  #gjMetroModal .gjm-console > div,
-  #gjMetroModal .gjm-console > section {
-    padding-top: 4px !important;
-    padding-bottom: 4px !important;
-    margin: 0 !important;
+<script id="gjTunerAndStreakFix">
+(function () {
+  'use strict';
+
+  function fixBadge() {
+    var el = document.getElementById('gjStreakBadge');
+    if (el) {
+      el.style.setProperty('display', 'inline-flex', 'important');
+      el.style.setProperty('visibility', 'visible', 'important');
+      el.style.setProperty('opacity', '1', 'important');
+      el.style.setProperty('width', 'max-content', 'important');
+      el.style.setProperty('max-width', 'max-content', 'important');
+      el.style.setProperty('flex', '0 0 auto', 'important');
+    }
   }
 
-  #gjMetroModal button {
-    min-height: 0 !important;
-  }
-}
-</style>
-function squashGiantStreak() {
+  function squashGhostStreak() {
     var all = document.querySelectorAll('button, a, div, span, p');
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
-      if (!el || el.id === 'gjStreakBadge') continue;
+      if (!el || el.id === 'gjStreakBadge' || el.id === 'gjStreakPopup') continue;
+      if (el.closest && el.closest('#gjStreakPopup')) continue;
       var txt = (el.textContent || '').trim();
       var lower = txt.toLowerCase();
       var idCls = ((el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '')).toLowerCase();
 
-      var isGhostStreak =
+      var isGhost =
         /racha actual/i.test(txt) ||
         (/racha|ratxa|streak/i.test(idCls) && /\d+\s*d[ií]as?/i.test(lower)) ||
         (/\b\d+\s*d[ií]as?\s*seguidos?\b/i.test(lower));
 
-      if (!isGhostStreak) continue;
-
-      el.style.setProperty('display', 'none', 'important');
-      if (el.parentElement && el.parentElement.tagName === 'DIV' && el.parentElement.children.length <= 3) {
-        var pr = el.parentElement.getBoundingClientRect();
-        if (pr.width > window.innerWidth * 0.4 || pr.height > 44) {
-          el.parentElement.style.setProperty('display', 'none', 'important');
-        }
+      if (isGhost) {
+        el.style.setProperty('display', 'none', 'important');
       }
     }
   }
@@ -11884,6 +11449,7 @@ function squashGiantStreak() {
 
   function runAll() {
     fixBadge();
+    squashGhostStreak();
     shortenDownloadLabel();
   }
 
@@ -11900,4 +11466,5 @@ function squashGiantStreak() {
   }, 250);
 })();
 </script>
+</body></html>
 </body></html>
