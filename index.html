@@ -2620,7 +2620,7 @@ html[data-theme="sepia"] span.an-n {
 
 <button id="mEdit" data-tip="Mode edició" aria-label="Mode edició" class="">⚙️</button>
 <button id="mSave" data-tip="Guardar" aria-label="Guardar" class="">💾</button>
-<div id="appVer">GJPS v6.0 (20-11-2026)</div>
+<div id="appVer">GJPS v6.0.5 (29-11-2026)</div>
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2656,7 +2656,7 @@ function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { r
 function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
 function lsJSON(k, def) { var r = lsGet(k); if (!r) return def; try { return JSON.parse(r); } catch (e) { return def; } }
 
-var APP_VERSION = '6.0', APP_BUILD = '20-11-2026';
+var APP_VERSION = '6.0.5', APP_BUILD = '29-11-2026';
 var LS = { lang: lsGet('gjps_lang') || 'ca', mode: lsGet('gjps_mode') || 'track', user: lsGet('gjps_session') || '', done: {} };
 document.body.classList.add('loading');
 function loadSkip() {
@@ -8939,7 +8939,7 @@ window.GJSOrder = { view: function (v) { MV = v || 'order'; applyView(true); }, 
 window.GJSPrep = { text: prepText, set: function (id, txt) { OV.dx[id] = OV.dx[id] || {}; OV.dx[id][LS.lang] = txt; render(); }, reset: function (id) { var s = prepSeen(); delete s[id]; lsSet(prepSeenKey(), JSON.stringify(s)); }, open: openPrep };
 
 try { hydrateCourse(); } catch (e) {}
-console.log('🗂 GJPS v6.0 · gestor actiu · idioma ' + LS.lang.toUpperCase() + ' · nivells ' + activeLevels().join(',') + ' · publicacions ' + pubs().length + ' · documents ' + docsAll().length);
+console.log('🗂 GJPS v6.0.5 · gestor actiu · idioma ' + LS.lang.toUpperCase() + ' · nivells ' + activeLevels().join(',') + ' · publicacions ' + pubs().length + ' · documents ' + docsAll().length);
 })();
 </script>
 
