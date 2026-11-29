@@ -478,6 +478,23 @@
   if (t) d.setAttribute('data-theme', t);
 })();
 </script>
+<script>
+/* ═══ KILL-SWITCH RATXA · smartphone: cap rastre abans de cap altre JS ═══ */
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var ipad = /iPad|Tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var phone = /iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
+    var minDim = Math.min(screen.width || 0, screen.height || 0);
+    var smallTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && minDim > 0 && minDim <= 600;
+    if (!ipad && (phone || smallTouch)) document.documentElement.classList.add('gj-phone');
+  } catch (e) {}
+})();
+</script>
+<style>
+html.gj-phone #gjStreakBadge,
+html.gj-phone #gjStreakPopup { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+</style>
 <style>
 /* ═══════════════════════════════════════════════════════════════════════════
    GJPS · GIRONA JAZZ PIANO SCHOOL® · CSS CONSOLIDAT v6.0
