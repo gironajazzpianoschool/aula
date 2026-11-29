@@ -10822,55 +10822,38 @@ window.addEventListener("load",paintDot);
   function syncStreakVisibilityWithModals() {
     var badge = document.getElementById('gjStreakBadge');
     var popup = document.getElementById('gjStreakPopup');
-    var tunerOpen = !!(document.getElementById('gjTunerModal') && document.getElementById('gjTunerModal').classList.contains('on'));
-
-    var modalHidden = tunerOpen;
-    if (!modalHidden) {
-      var all = document.querySelectorAll('body > div, body > section, body > aside');
-      for (var i = 0; i < all.length; i++) {
-        var el = all[i];
-        if (!el || el.id === 'gjStreakBadge' || el.id === 'gjStreakPopup') continue;
-        var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-        if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') === 0) continue;
-        var pos = cs.position;
-        var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-        var isFullModal = (pos === 'fixed' || pos === 'absolute') && r && r.width >= window.innerWidth * 0.75 && r.height >= window.innerHeight * 0.5;
-        var txt = (el.textContent || '');
-        if (isFullModal && (txt.indexOf('METRONOME') !== -1 || txt.indexOf('METRÒNOM') !== -1 || txt.indexOf('BPM') !== -1 || txt.indexOf('TUNER') !== -1 || txt.indexOf('AFINADOR') !== -1)) {
-          modalHidden = true;
-          break;
-        }
-      }
+    var ids = ['gjTunerModal', 'gjMetroModal', 'modal', 'cmModal', 'vfModal', 'pubModal', 'pubPanel',
+               'idocModal', 'idocForm', 'appForm', 'prepModal', 'docsModal', 'adjSelModal', 'faqModal',
+               'login', 'gjNewsModal', 'vidInfoModal'];
+    var modalHidden = false;
+    for (var i = 0; i < ids.length; i++) {
+      var m = document.getElementById(ids[i]);
+      if (m && m.classList && m.classList.contains('on')) { modalHidden = true; break; }
     }
-
     if (badge) {
-      if (modalHidden) {
-        badge.style.setProperty('display', 'none', 'important');
-      } else {
-        badge.style.removeProperty('display');
-      }
+      if (modalHidden) badge.style.setProperty('display', 'none', 'important');
+      else badge.style.removeProperty('display');
     }
-    if (popup && modalHidden) {
-      hideStreakPopup();
-    }
+    if (popup && modalHidden) hideStreakPopup();
   }
 
-  ['touchstart', 'touchmove', 'scroll'].forEach(function (evName) {
-    document.addEventListener(evName, function () {
-      purgeDuplicateStreakTips();
-      syncStreakVisibilityWithModals();
-      paintStreakBadge();
-    }, { passive: true });
-  });
-
-  if (typeof MutationObserver === 'function') {
-    var __streakDupObs = new MutationObserver(function () {
+  var __streakRaf = 0, __streakLast = 0;
+  function scheduleStreakSync(force) {
+    var now = Date.now();
+    if (!force && now - __streakLast < 500) return;
+    if (__streakRaf) return;
+    __streakRaf = requestAnimationFrame(function () {
+      __streakRaf = 0; __streakLast = Date.now();
       purgeDuplicateStreakTips();
       syncStreakVisibilityWithModals();
     });
+  }
+  document.addEventListener('scroll', function () { scheduleStreakSync(false); }, { passive: true });
+  if (typeof MutationObserver === 'function') {
+    var __streakDupObs = new MutationObserver(function () { scheduleStreakSync(false); });
     __streakDupObs.observe(document.body || document.documentElement, { childList: true, subtree: true });
   }
-  setInterval(syncStreakVisibilityWithModals, 1000);
+  setInterval(function () { scheduleStreakSync(true); }, 2000);
 
   window.gjStreakAPI = {
     getDays: function () { return readStreakStore().days; },
@@ -11018,7 +11001,7 @@ window.addEventListener("load",paintDot);
 /* ═══ GJPS · CACHE BUSTER v1 · força recàrrega automàtica ═══ */
 (function () {
   'use strict';
-  var CURRENT_VERSION = 'v6.0.4'; // Incrementa quan facis canvis importants
+  var CURRENT_VERSION = 'v6.0.5'; // Incrementa quan facis canvis importants
   
   // Guarda la versió actual al localStorage
   var storedVersion = null;
