@@ -11843,40 +11843,26 @@ span#gjStreakBadge,
 }
 </style>
 function squashGiantStreak() {
-    var all = document.querySelectorAll('button, a, div, span');
+    var all = document.querySelectorAll('button, a, div, span, p');
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
       if (!el || el.id === 'gjStreakBadge') continue;
-      var txt = (el.textContent || '').trim().toLowerCase();
+      var txt = (el.textContent || '').trim();
+      var lower = txt.toLowerCase();
       var idCls = ((el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '')).toLowerCase();
-      var isStreakLike = /racha|ratxa|streak/.test(idCls) || /\b(racha|ratxa|streak|\d+\s*d[ií]as?)\b/.test(txt);
-      if (!isStreakLike) continue;
 
-      var r = el.getBoundingClientRect();
-      if (r.width > window.innerWidth * 0.35 || r.height > 46) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    }
-  }<script id="gjTunerAndStreakFix">
-(function () {
-  'use strict';
+      var isGhostStreak =
+        /racha actual/i.test(txt) ||
+        (/racha|ratxa|streak/i.test(idCls) && /\d+\s*d[ií]as?/i.test(lower)) ||
+        (/\b\d+\s*d[ií]as?\s*seguidos?\b/i.test(lower));
 
-  function fixBadge() {
-    var el = document.getElementById('gjStreakBadge');
-    if (el) {
-      el.style.setProperty('display', 'inline-flex', 'important');
-      el.style.setProperty('visibility', 'visible', 'important');
-      el.style.setProperty('opacity', '1', 'important');
-    }
+      if (!isGhostStreak) continue;
 
-    if (window.innerWidth <= 768) {
-      var wideStreaks = document.querySelectorAll('[id*="streak" i], [class*="streak" i]');
-      for (var i = 0; i < wideStreaks.length; i++) {
-        var w = wideStreaks[i];
-        if (w.id === 'gjStreakBadge') continue;
-        var rect = w.getBoundingClientRect();
-        if (rect.width > window.innerWidth * 0.65) {
-          w.style.setProperty('display', 'none', 'important');
+      el.style.setProperty('display', 'none', 'important');
+      if (el.parentElement && el.parentElement.tagName === 'DIV' && el.parentElement.children.length <= 3) {
+        var pr = el.parentElement.getBoundingClientRect();
+        if (pr.width > window.innerWidth * 0.4 || pr.height > 44) {
+          el.parentElement.style.setProperty('display', 'none', 'important');
         }
       }
     }
