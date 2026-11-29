@@ -11803,28 +11803,96 @@ span#gjStreakBadge,
   }
 }
 </style>
+<style id="gjMobilePolishFix">
+@media (max-width: 768px) {
+  #gjMetroModal .gjm-console,
+  #gjMetroModal [class*="gjm-" i] {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    gap: 5px !important;
+  }
+
+  #gjMetroModal [class*="header" i],
+  #gjMetroModal [class*="top" i],
+  #gjMetroModal [class*="meter" i],
+  #gjMetroModal [class*="beats" i],
+  #gjMetroModal [class*="tempo" i],
+  #gjMetroModal [class*="bpm" i] {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  #gjMetroModal [class*="bpm" i] [class*="num" i],
+  #gjMetroModal [class*="tempo" i] strong,
+  #gjMetroModal [class*="tempo" i] span[style*="font-size"] {
+    font-size: 32px !important;
+    line-height: 1.05 !important;
+  }
+
+  /* Evita botons de ratxa llargs o fantasmes que ocupin tota l'amplada en mòbil */
+  [id*="streak" i]:not(#gjStreakBadge),
+  [class*="streak" i]:not(#gjStreakBadge) {
+    max-width: max-content !important;
+    width: auto !important;
+  }
+}
+</style>
 <script id="gjTunerAndStreakFix">
 (function () {
   'use strict';
 
   function fixBadge() {
     var el = document.getElementById('gjStreakBadge');
-    if (!el) return;
-    el.style.setProperty('display', 'inline-flex', 'important');
-    el.style.setProperty('visibility', 'visible', 'important');
-    el.style.setProperty('opacity', '1', 'important');
+    if (el) {
+      el.style.setProperty('display', 'inline-flex', 'important');
+      el.style.setProperty('visibility', 'visible', 'important');
+      el.style.setProperty('opacity', '1', 'important');
+    }
+
+    if (window.innerWidth <= 768) {
+      var wideStreaks = document.querySelectorAll('[id*="streak" i], [class*="streak" i]');
+      for (var i = 0; i < wideStreaks.length; i++) {
+        var w = wideStreaks[i];
+        if (w.id === 'gjStreakBadge') continue;
+        var rect = w.getBoundingClientRect();
+        if (rect.width > window.innerWidth * 0.65) {
+          w.style.setProperty('display', 'none', 'important');
+        }
+      }
+    }
   }
 
-  fixBadge();
-  window.addEventListener('DOMContentLoaded', fixBadge);
-  window.addEventListener('load', fixBadge);
-  window.addEventListener('resize', fixBadge);
+  function shortenDownloadLabel() {
+    var nodes = document.querySelectorAll('button, a, span, div, p');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length > 0) continue;
+      var txt = (el.textContent || '').trim();
+      if (/^descarga el material de este v[ií]deo$/i.test(txt)) {
+        el.textContent = 'Descarga el material';
+      } else if (/^descarrega el material d'aquest v[ií]deo$/i.test(txt)) {
+        el.textContent = 'Descarrega el material';
+      }
+    }
+  }
+
+  function runAll() {
+    fixBadge();
+    shortenDownloadLabel();
+  }
+
+  runAll();
+  window.addEventListener('DOMContentLoaded', runAll);
+  window.addEventListener('load', runAll);
+  window.addEventListener('resize', runAll);
 
   var ticks = 0;
   var id = setInterval(function () {
-    fixBadge();
+    runAll();
     ticks++;
-    if (ticks >= 20) clearInterval(id);
+    if (ticks >= 24) clearInterval(id);
   }, 250);
 })();
 </script>
