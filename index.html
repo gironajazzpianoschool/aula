@@ -11453,4 +11453,73 @@ window.addEventListener("load",paintDot);
   setInterval(syncPhoneStreak, 500);
 })();
 </script>
+<style id="gjMobilePolishFix">
+/* 1) Metrònom i afinador complets a PC (evita retalls en pantalles d'escriptori d'alçada mitjana/baixa) */
+@media (min-width: 769px) {
+  #gjMetroModal .gjm-console,
+  #gjTunerModal .gjt-console {
+    max-height: calc(100dvh - 16px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (min-width: 769px) and (max-height: 820px) {
+  #gjMetroModal,
+  #gjTunerModal {
+    overflow-y: auto !important;
+    padding: 6px 10px !important;
+    box-sizing: border-box !important;
+  }
+
+  #gjMetroModal .gjm-console,
+  #gjTunerModal .gjt-console {
+    max-height: calc(100dvh - 12px) !important;
+    overflow-y: auto !important;
+    padding: 6px 12px !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+  }
+
+  #gjMetroModal .gjm-console > *,
+  #gjTunerModal .gjt-console > * {
+    margin: 0 !important;
+  }
+
+  #gjTunerModal [class*="meter" i],
+  #gjTunerModal [class*="scale" i],
+  #gjTunerModal [class*="cents" i],
+  #gjTunerModal [class*="display" i],
+  #gjTunerModal [class*="note" i] {
+    min-height: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+}
+
+/* 2) Metrònom compacte en mòbil/tauleta estreta perquè +2 i Mode Estudi no saltin de fila */
+@media (max-width: 768px) {
+  #gjMetroModal .gjm-console {
+    padding: 5px 8px !important;
+    gap: 4px !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+  }
+
+  #gjMetroModal .gjm-console > div,
+  #gjMetroModal .gjm-console > section {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+    margin: 0 !important;
+  }
+
+  #gjMetroModal select,
+  #gjMetroModal button {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    font-size: 11px !important;
+    min-height: 0 !important;
+  }
+}
+</style>
 </body></html>
