@@ -10488,44 +10488,40 @@ window.addEventListener("load",paintDot);
   window.__gjStreakUnified = true;
 
   var toastTimer = null;
-   var __streakCssCache = '';
-  var __lastStreakTap = 0;
+  var hideLeaveTimer = null;
+  var __streakCssCache = '';
+  var __lastPaint = 0;
+
   function isPhone() {
-    // Si té punter fi (ratolí), és PC -> retorna false (mostra ratxa)
-    var hasMouse = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (hasMouse) return false; 
-    
-    // Si no té ratolí, és Tablet o Mòbil -> retorna true (amaga ratxa)
-    return true;
+    return document.documentElement.classList.contains('gj-phone');
   }
+
+  function hasHoverMouse() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function syncPhoneClass() {
-    document.documentElement.classList.toggle('gj-phone', isPhone());
     try { ensureStreakStyle(); } catch (e) {}
   }
   syncPhoneClass();
   window.addEventListener('resize', syncPhoneClass);
   window.addEventListener('orientationchange', syncPhoneClass);
 
-  /* Posició fixa de mòbil només en <= 767px */
   function isMobileLayout() {
     return window.innerWidth <= 767;
   }
 
-/* Botó interactiu amb popup en dispositius tàctils o pantalles mitjanes/petites */
-  function isTouchPopupDevice() {
-    return window.innerWidth <= 900 ||
-      ('ontouchstart' in window) ||
-      (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
-  }
-
   function ensureStreakStyle() {
-    var cursorCss = 'pointer';
     var css =
-      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:' + cursorCss + ' !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
+      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:pointer !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
       '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:44px !important;right:26px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:fit-content !important;min-width:0 !important;max-width:fit-content !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;line-height:21px !important;white-space:nowrap !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;}}' +
-      '#gjStreakPopup{position:fixed !important;left:16px !important;top:68px !important;bottom:auto !important;right:auto !important;width:fit-content !important;min-width:240px !important;max-width:min(90vw,340px) !important;height:auto !important;min-height:0 !important;max-height:fit-content !important;transform:translateX(-50%) !important;transition:none !important;z-index:2147483647 !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:11px 14px !important;font-size:12px !important;line-height:1.45 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;overflow:visible !important;}' +
-      '[class*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[class*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup){display:none !important;visibility:hidden !important;pointer-events:none !important;opacity:0 !important;}';
-    css += 'html.gj-phone #gjStreakBadge,html.gj-phone #gjStreakPopup{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;}';
+      '#gjStreakPopup{position:fixed !important;left:16px !important;top:68px !important;bottom:auto !important;right:auto !important;width:fit-content !important;min-width:240px !important;max-width:min(90vw,340px) !important;height:auto !important;min-height:0 !important;max-height:fit-content !important;transform:none !important;transition:none !important;z-index:2147483647 !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:11px 14px !important;font-size:12px !important;line-height:1.45 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;overflow:visible !important;}' +
+      '[class*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[class*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup){display:none !important;visibility:hidden !important;pointer-events:none !important;opacity:0 !important;}' +
+      'html.gj-phone #gjStreakBadge,html.gj-phone #gjStreakPopup{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;}';
     if (css === __streakCssCache) return;
     __streakCssCache = css;
     var st = document.getElementById('gjStreakUnifiedStyle');
@@ -10634,21 +10630,71 @@ window.addEventListener("load",paintDot);
   }
 
   function hideStreakPopup() {
+    if (hideLeaveTimer) { clearTimeout(hideLeaveTimer); hideLeaveTimer = null; }
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
     var popup = document.getElementById('gjStreakPopup');
     if (popup) popup.style.setProperty('display', 'none', 'important');
   }
 
-  function showStreakBriefInfo(text) {
-        if (!text || isPhone()) return;
+  function isPopupVisible() {
+    var popup = document.getElementById('gjStreakPopup');
+    return !!(popup && popup.style.display === 'block' && popup.style.visibility !== 'hidden');
+  }
+
+  function positionStreakPopup(popup) {
+    var badge = document.getElementById('gjStreakBadge');
+    if (!popup || !badge || typeof badge.getBoundingClientRect !== 'function') return;
+
+    var r = badge.getBoundingClientRect();
+    var rect = popup.getBoundingClientRect();
+    var boxW = rect.width || Math.min(window.innerWidth * 0.9, 340);
+    var boxH = rect.height || 110;
+
+    // Alinea l'esquerra del popup amb l'esquerra del botó (o una mica a la dreta),
+    // evitant tant el desplaçament excessiu cap a la dreta com sortir de la pantalla
+    var leftPos = r.left;
+    if (leftPos + boxW > window.innerWidth - 12) {
+      leftPos = window.innerWidth - boxW - 12;
+    }
+    if (leftPos < 12) {
+      leftPos = 12;
+    }
+
+    var topPos = r.bottom + 6;
+    if (topPos + boxH > window.innerHeight - 12) {
+      topPos = Math.max(12, r.top - boxH - 6);
+    }
+
+    popup.style.setProperty('left', Math.round(leftPos) + 'px', 'important');
+    popup.style.setProperty('top', Math.round(topPos) + 'px', 'important');
+    popup.style.setProperty('transform', 'none', 'important');
+  }
+
+  function showStreakBriefInfo(text, autoHideMs) {
+    if (!text || isPhone()) return;
+    if (hideLeaveTimer) { clearTimeout(hideLeaveTimer); hideLeaveTimer = null; }
+
     var popup = document.getElementById('gjStreakPopup');
     if (!popup) {
       popup = document.createElement('div');
       popup.id = 'gjStreakPopup';
       popup.setAttribute('role', 'status');
       popup.setAttribute('aria-live', 'polite');
-      popup.addEventListener('click', hideStreakPopup);
+      popup.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        hideStreakPopup();
+      });
+      popup.addEventListener('mouseenter', function () {
+        if (hideLeaveTimer) { clearTimeout(hideLeaveTimer); hideLeaveTimer = null; }
+      });
+      popup.addEventListener('mouseleave', function () {
+        if (hasHoverMouse()) {
+          hideLeaveTimer = setTimeout(hideStreakPopup, 180);
+        }
+      });
       document.body.appendChild(popup);
     }
+
     var parts = String(text).split(' • ');
     popup.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
@@ -10659,35 +10705,30 @@ window.addEventListener("load",paintDot);
         return '<div style="color:var(--ink,#d8dce3);opacity:.92;">' + line + '</div>';
       }).join('');
 
-    var badge = document.getElementById('gjStreakBadge');
     popup.style.setProperty('visibility', 'hidden', 'important');
     popup.style.setProperty('opacity', '1', 'important');
     popup.style.setProperty('transition', 'none', 'important');
+    popup.style.setProperty('display', 'block', 'important');
 
-    if (badge && typeof badge.getBoundingClientRect === 'function') {
-      var r = badge.getBoundingClientRect();
-      var popupW = Math.min(window.innerWidth * 0.9, 360);
-      var halfW = popupW / 2;
-      var leftPos = Math.max(16 + halfW, Math.min(window.innerWidth - 16 - halfW, r.left + (r.width / 2)));
-      var topPos = Math.max(8, Math.min(window.innerHeight - 140, r.bottom + 8));
-      popup.style.setProperty('left', Math.round(leftPos) + 'px', 'important');
-      popup.style.setProperty('top', Math.round(topPos) + 'px', 'important');
-      popup.style.setProperty('transform', 'translateX(-50%)', 'important');
+    if (typeof window.__gjStyleStreakPopup === 'function') {
+      window.__gjStyleStreakPopup();
     }
 
-    popup.style.setProperty('display', 'block', 'important');
+    positionStreakPopup(popup);
     popup.style.setProperty('visibility', 'visible', 'important');
 
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideStreakPopup, 6500);
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (typeof autoHideMs === 'number' && autoHideMs > 0) {
+      toastTimer = setTimeout(hideStreakPopup, autoHideMs);
+    }
   }
 
-  function triggerStreakInfo() {
+  function triggerStreakInfo(autoHideMs) {
     if (isPhone()) return;
     var days = readStreakStore().days;
     var streak = computeStreak(days);
     var isEs = (window.LS && window.LS.lang === 'es') || localStorage.getItem('gjps_lang') === 'es';
-    showStreakBriefInfo(buildStreakTitle(days, streak, isEs));
+    showStreakBriefInfo(buildStreakTitle(days, streak, isEs), autoHideMs);
   }
 
   function syncBadgeSemantics(el) {
@@ -10708,14 +10749,13 @@ window.addEventListener("load",paintDot);
         if (isPhone()) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          triggerStreakInfo();
+          if (isPopupVisible()) hideStreakPopup();
+          else triggerStreakInfo(6500);
         }
       });
     }
 
     syncBadgeSemantics(el);
-
-    /* popup permès a tots els dispositius excepte smartphone */
 
     if (!isMobile && el.parentNode === document.body) {
       el.remove();
@@ -10750,7 +10790,6 @@ window.addEventListener("load",paintDot);
     return el.parentNode ? el : null;
   }
 
-    var __lastPaint = 0;
   function paintStreakBadge(force) {
     var __now = Date.now();
     if (!force && __now - __lastPaint < 250) return;
@@ -10773,24 +10812,55 @@ window.addEventListener("load",paintDot);
     el.setAttribute('data-streak-info', info);
   }
 
-  function handleStreakBadgeTap(e) {
-    if (isPhone()) return;
-    var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
-    if (!target) return;
-    var now = Date.now();
-    if (now - __lastStreakTap < 500) return;
-    __lastStreakTap = now;
-    triggerStreakInfo();
-  }
+  // En PC (amb ratolí fi): mostrar en acostar el cursor i amagar en sortir
+  document.addEventListener('mouseover', function (e) {
+    if (isPhone() || !hasHoverMouse()) return;
+    var badge = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
+    if (!badge) return;
+    if (badge.contains(e.relatedTarget)) return;
+    triggerStreakInfo(0);
+  }, false);
 
-  document.addEventListener('click', handleStreakBadgeTap, true);
+  document.addEventListener('mouseout', function (e) {
+    if (isPhone() || !hasHoverMouse()) return;
+    var badge = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
+    if (!badge) return;
+    var next = e.relatedTarget;
+    if (next && (badge.contains(next) || (next.closest && next.closest('#gjStreakPopup')))) return;
+    hideLeaveTimer = setTimeout(function () {
+      var popup = document.getElementById('gjStreakPopup');
+      if (popup && popup.matches(':hover')) return;
+      hideStreakPopup();
+    }, 180);
+  }, false);
+
+  // En tablet / dispositius sense ratolí: picar a sobre obre/tanca; fora el tanca
   document.addEventListener('click', function (e) {
     var t = e.target;
-    if (t && t.closest && (t.closest('#gjStreakBadge') || t.closest('#gjStreakPopup'))) return;
+    if (isPhone()) return;
+
+    var badge = t && t.closest ? t.closest('#gjStreakBadge') : null;
+    if (badge) {
+      e.stopPropagation();
+      if (hasHoverMouse()) {
+        // A PC, fer clic també pot alternar o mantenir obert 6.5s si ha entrat per teclat/clic
+        if (isPopupVisible()) hideStreakPopup();
+        else triggerStreakInfo(6500);
+      } else {
+        // A tablet: picar obre (i es tanca en tornar a picar, o en 8s)
+        if (isPopupVisible()) hideStreakPopup();
+        else triggerStreakInfo(8000);
+      }
+      return;
+    }
+
+    if (t && t.closest && t.closest('#gjStreakPopup')) return;
     hideStreakPopup();
-  }, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideStreakPopup(); }, true);
-  document.addEventListener('touchend', handleStreakBadgeTap, { passive: true, capture: true });
+  }, false);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') hideStreakPopup();
+  });
 
   function purgeDuplicateStreakTips() {
     var all = document.querySelectorAll('body *');
@@ -10827,16 +10897,6 @@ window.addEventListener("load",paintDot);
     }
   }
 
-  ['mouseover', 'mouseenter', 'pointerenter'].forEach(function (evName) {
-    document.addEventListener(evName, function (e) {
-      var target = e.target && e.target.closest ? e.target.closest('#gjStreakBadge, [data-streak-info], .streak-badge, .streak') : null;
-      if (target) {
-        if (target.hasAttribute('title')) target.removeAttribute('title');
-        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-      }
-    }, true);
-  });
-
   function syncStreakVisibilityWithModals() {
     var badge = document.getElementById('gjStreakBadge');
     var popup = document.getElementById('gjStreakPopup');
@@ -10855,29 +10915,11 @@ window.addEventListener("load",paintDot);
     if (popup && modalHidden) hideStreakPopup();
   }
 
-  var __streakRaf = 0, __streakLast = 0;
-  function scheduleStreakSync(force) {
-    var now = Date.now();
-    if (!force && now - __streakLast < 500) return;
-    if (__streakRaf) return;
-    __streakRaf = requestAnimationFrame(function () {
-      __streakRaf = 0; __streakLast = Date.now();
-      purgeDuplicateStreakTips();
-      syncStreakVisibilityWithModals();
-    });
-  }
-  document.addEventListener('scroll', function () { scheduleStreakSync(false); }, { passive: true });
-  if (typeof MutationObserver === 'function') {
-    var __streakDupObs = new MutationObserver(function () { scheduleStreakSync(false); });
-    __streakDupObs.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-  setInterval(function () { scheduleStreakSync(true); }, 2000);
-
   window.gjStreakAPI = {
     getDays: function () { return readStreakStore().days; },
     recordTodayOnce: recordTodayOnce,
     getStreak: function () { return computeStreak(readStreakStore().days); },
-    refresh: function () { paintStreakBadge(); }
+    refresh: function () { paintStreakBadge(true); }
   };
 
   if (typeof window.saveDone === 'function' && !window.saveDone.__gjStreakHook) {
@@ -10887,7 +10929,7 @@ window.addEventListener("load",paintDot);
       if (hasAnyDone()) {
         recordTodayOnce();
       }
-      paintStreakBadge();
+      paintStreakBadge(true);
       return res;
     };
     window.saveDone.__gjStreakHook = true;
@@ -10897,20 +10939,16 @@ window.addEventListener("load",paintDot);
     var _render = window.render;
     window.render = function () {
       var res = _render.apply(this, arguments);
-      paintStreakBadge();
+      paintStreakBadge(true);
       return res;
     };
     window.render.__gjStreakHook = true;
   }
 
-  function refreshBadge() {
-    paintStreakBadge();
-  }
-
- function fullStreakSync() {
+  function fullStreakSync() {
     purgeDuplicateStreakTips();
     syncStreakVisibilityWithModals();
-    paintStreakBadge();
+    paintStreakBadge(true);
   }
 
   fullStreakSync();
@@ -11016,27 +11054,30 @@ window.addEventListener("load",paintDot);
 })();
 </script>
 <script>
-/* ═══ GJPS · CACHE BUSTER v1 · força recàrrega automàtica ═══ */
+/* ═══ GJPS · CACHE BUSTER v1 · força recàrrega automàtica segura ═══ */
 (function () {
   'use strict';
-  var CURRENT_VERSION = 'v6.0.5'; // Incrementa quan facis canvis importants
-  
-  // Guarda la versió actual al localStorage
+  var CURRENT_VERSION = 'v6.0.5';
+
+  try {
+    localStorage.setItem('__gj_ls_ok', '1');
+    localStorage.removeItem('__gj_ls_ok');
+  } catch (e) {
+    return;
+  }
+
   var storedVersion = null;
   try { storedVersion = localStorage.getItem('gjps_app_version'); } catch (e) {}
   if (storedVersion !== CURRENT_VERSION) {
-    // Força recàrrega amb cache busting
     var url = new URL(window.location.href);
-    url.searchParams.set('_v', Date.now());
-    try { localStorage.setItem('gjps_app_version', CURRENT_VERSION); } catch (e) {}
-    // Només recarrega si no acabem d'arribar amb un paràmetre de versió
     if (!url.searchParams.has('_forceReload')) {
+      try { localStorage.setItem('gjps_app_version', CURRENT_VERSION); } catch (e) {}
+      url.searchParams.set('_v', Date.now());
       url.searchParams.set('_forceReload', '1');
       window.location.replace(url.toString());
     }
   }
-  
-  // Neteja el paràmetre de recàrrega després de 2 segons
+
   setTimeout(function () {
     var url = new URL(window.location.href);
     if (url.searchParams.has('_forceReload')) {
@@ -11045,68 +11086,6 @@ window.addEventListener("load",paintDot);
       window.history.replaceState({}, '', url.toString());
     }
   }, 2000);
-})();
-</script>
-<script>
-/* ═══ GJPS · ARRENCADA ÚNICA · un sol render després de tot ═══ */
-(function () {
-  try { render(); } catch (e) {
-    var f = document.getElementById('fatal');
-    if (f) { f.style.display = 'block'; f.textContent = '⚠️ Error render: ' + e.message; }
-  }
-})();
-</script>
-<script>
-/* ═══ FIX INTROS EN DESCRIPCIÓ D'APPS EN MODE EDIT ═══ */
-(function () {
-  'use strict';
-  if (window.__gjAppDescNl) return; window.__gjAppDescNl = true;
-
-  function domToText(el) {
-    if (!el) return '';
-    var clone = el.cloneNode(true);
-    clone.querySelectorAll('br').forEach(function (br) { br.replaceWith('\n'); });
-    clone.querySelectorAll('div, p').forEach(function (blk, idx) {
-      var prefix = (idx > 0 && blk.previousSibling) ? '\n' : '';
-      blk.replaceWith(prefix + blk.textContent);
-    });
-    return (clone.textContent || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
-  }
-
-  function syncAppDescsToOV() {
-    var lang = (window.LS && window.LS.lang) || 'ca';
-    window.OV = window.OV || {};
-    OV.a = OV.a || {};
-    OV.apps = Array.isArray(OV.apps) ? OV.apps : [];
-
-    document.querySelectorAll('.appcard [data-ovaid][data-ovak="d"]').forEach(function (p) {
-      var k = p.getAttribute('data-ovaid');
-      if (!k) return;
-      OV.a[k] = OV.a[k] || { n: {}, d: {} };
-      OV.a[k].d = OV.a[k].d || {};
-      OV.a[k].d[lang] = domToText(p);
-    });
-
-    document.querySelectorAll('.appcard [data-appj][data-appk="d"]').forEach(function (p) {
-      var j = parseInt(p.getAttribute('data-appj'), 10);
-      if (isNaN(j) || !OV.apps[j]) return;
-      OV.apps[j].d = OV.apps[j].d || {};
-      OV.apps[j].d[lang] = domToText(p);
-    });
-  }
-
-  if (typeof window.collectAll === 'function' && !window.collectAll.__gjAppDescHook) {
-    var _collect = window.collectAll;
-    window.collectAll = function () {
-      syncAppDescsToOV();
-      return _collect.apply(this, arguments);
-    };
-    window.collectAll.__gjAppDescHook = true;
-  }
-
-  var st = document.createElement('style');
-  st.textContent = '.appcard p[data-ovaid][data-ovak="d"], .appcard p[data-appj][data-appk="d"]{white-space:pre-line;}';
-  document.head.appendChild(st);
 })();
 </script>
 <script>
