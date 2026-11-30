@@ -38,7 +38,13 @@
   }
 
   var L = function (ca, es) {
-    return getMetroLang() === "es" ? es : ca;
+    var lang = getMetroLang();
+    try {
+      if (document.documentElement.lang !== lang) {
+        document.documentElement.lang = lang;
+      }
+    } catch (e) {}
+    return lang === "es" ? es : ca;
   };
 
   var pad2 = window.pad2 || function (n) { return (n < 10 ? "0" : "") + n; };
