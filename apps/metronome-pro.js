@@ -355,21 +355,18 @@
   var c1 = mk("div", "gjm-card", null, colRight);
   c1.style.position = "relative";
   var isNarrowTitle = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
-  mk(
+mk(
     "span",
     "gjm-clbl",
-    isNarrowTitle
-      ? L("Configuració de numerador i denominador", "Configuración de numerador y denominador")
-      : L("Configuració de numerador i denominador (clica els cercles per accentuar)", "Configuración de numerador y denominador (pulsa los círculos para acentuar)"),
+    L("Configurar numerador i denominador", "Configurar numerador y denominador"),
     c1
-  );
-  var metersRow = mk("div", "gjm-pills", null, c1);
+  );  var metersRow = mk("div", "gjm-pills", null, c1);
 
   var simpleUnit = "q";
-  [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13].forEach(function (num) {
+  [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13].forEach(function (num) {
     var pb = mk("button", "gjm-pill" + (num === 4 ? " on" : ""), String(num), metersRow);
     pb.type = "button";
-    pb.style.cssText = "min-width:26px;padding:5px 4px;font-size:11px;";
+    pb.style.cssText = "min-width:24px;padding:5px 4px;font-size:10.5px;flex:0 0 auto;";
     pb.onclick = function () {
       if (amalgOn) {
         amalgOn = false;
@@ -392,10 +389,9 @@
     pb.setAttribute("data-num", String(num));
   });
 
-  var unitRow = mk("div", "gjm-tr-row", null, c1);
-  unitRow.style.marginTop = "6px";
-  mk("span", null, L("Figura de denominador:", "Figura de denominador:"), unitRow).style.cssText = "font-size:10px;color:var(--mut);font-weight:700;";
-  var isNarrowUnit = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+  var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama · PRO", metersRow);
+  btnAmalg.type = "button";
+  btnAmalg.style.cssText = "flex:0 0 auto;padding:5px 9px;font-size:10px;letter-spacing:.04em;border-color:rgba(140,82,255,.65);";
   [
     { u: "q", t: "♩ " + L("Negra", "Negra") },
     { u: "e", t: isNarrowUnit ? "♪ " + L("Corx.", "Corch.") : "♪ " + L("Corxera", "Corchea") },
