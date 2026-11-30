@@ -10508,8 +10508,14 @@ window.addEventListener("load",paintDot);
     try { ensureStreakStyle(); } catch (e) {}
   }
   syncPhoneClass();
-  window.addEventListener('resize', syncPhoneClass);
-  window.addEventListener('orientationchange', syncPhoneClass);
+  window.addEventListener('resize', function () {
+    syncPhoneClass();
+    paintStreakBadge(true);
+  });
+  window.addEventListener('orientationchange', function () {
+    syncPhoneClass();
+    setTimeout(function () { paintStreakBadge(true); }, 150);
+  });
 
   function isMobileLayout() {
     return window.innerWidth <= 767;
@@ -10517,10 +10523,9 @@ window.addEventListener("load",paintDot);
 
   function ensureStreakStyle() {
     var css =
-      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:pointer !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;}' +
-      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:44px !important;right:26px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:fit-content !important;min-width:0 !important;max-width:fit-content !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;line-height:21px !important;white-space:nowrap !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;}}' +
+      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:pointer !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;visibility:visible !important;opacity:1 !important;}' +
+      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:44px !important;right:26px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:fit-content !important;min-width:0 !important;max-width:fit-content !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;line-height:21px !important;white-space:nowrap !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;visibility:visible !important;opacity:1 !important;}}' +
       '#gjStreakPopup{position:fixed !important;left:16px !important;top:68px !important;bottom:auto !important;right:auto !important;width:fit-content !important;min-width:240px !important;max-width:min(90vw,340px) !important;height:auto !important;min-height:0 !important;max-height:fit-content !important;transform:none !important;transition:none !important;z-index:2147483647 !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:11px 14px !important;font-size:12px !important;line-height:1.45 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;overflow:visible !important;}' +
-      '[class*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[class*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="streak" i]:not(#gjStreakBadge):not(#gjStreakPopup),[id*="ratxa" i]:not(#gjStreakBadge):not(#gjStreakPopup){display:none !important;visibility:hidden !important;pointer-events:none !important;opacity:0 !important;}' +
       'html.gj-phone #gjStreakBadge,html.gj-phone #gjStreakPopup{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;}';
     if (css === __streakCssCache) return;
     __streakCssCache = css;
@@ -10650,8 +10655,6 @@ window.addEventListener("load",paintDot);
     var boxW = rect.width || Math.min(window.innerWidth * 0.9, 340);
     var boxH = rect.height || 110;
 
-    // Alinea l'esquerra del popup amb l'esquerra del botó (o una mica a la dreta),
-    // evitant tant el desplaçament excessiu cap a la dreta com sortir de la pantalla
     var leftPos = r.left;
     if (leftPos + boxW > window.innerWidth - 12) {
       leftPos = window.innerWidth - boxW - 12;
@@ -10757,10 +10760,6 @@ window.addEventListener("load",paintDot);
 
     syncBadgeSemantics(el);
 
-    if (!isMobile && el.parentNode === document.body) {
-      el.remove();
-    }
-
     if (isMobile) {
       if (el.parentNode !== document.body) {
         document.body.appendChild(el);
@@ -10787,12 +10786,16 @@ window.addEventListener("load",paintDot);
       }
       return el;
     }
+
+    if (!el.parentNode && document.body) {
+      document.body.appendChild(el);
+    }
     return el.parentNode ? el : null;
   }
 
   function paintStreakBadge(force) {
     var __now = Date.now();
-    if (!force && __now - __lastPaint < 250) return;
+    if (!force && __now - __lastPaint < 200) return;
     __lastPaint = __now;
     if (window.__gjExporting) return;
     if (isPhone()) {
@@ -10810,9 +10813,9 @@ window.addEventListener("load",paintDot);
     el.textContent = '🔥 ' + streak + ' ' + unit;
     el.removeAttribute('title');
     el.setAttribute('data-streak-info', info);
+    syncStreakVisibilityWithModals();
   }
 
-  // En PC (amb ratolí fi): mostrar en acostar el cursor i amagar en sortir
   document.addEventListener('mouseover', function (e) {
     if (isPhone() || !hasHoverMouse()) return;
     var badge = e.target && e.target.closest ? e.target.closest('#gjStreakBadge') : null;
@@ -10834,7 +10837,6 @@ window.addEventListener("load",paintDot);
     }, 180);
   }, false);
 
-  // En tablet / dispositius sense ratolí: picar a sobre obre/tanca; fora el tanca
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (isPhone()) return;
@@ -10842,15 +10844,8 @@ window.addEventListener("load",paintDot);
     var badge = t && t.closest ? t.closest('#gjStreakBadge') : null;
     if (badge) {
       e.stopPropagation();
-      if (hasHoverMouse()) {
-        // A PC, fer clic també pot alternar o mantenir obert 6.5s si ha entrat per teclat/clic
-        if (isPopupVisible()) hideStreakPopup();
-        else triggerStreakInfo(6500);
-      } else {
-        // A tablet: picar obre (i es tanca en tornar a picar, o en 8s)
-        if (isPopupVisible()) hideStreakPopup();
-        else triggerStreakInfo(8000);
-      }
+      if (isPopupVisible()) hideStreakPopup();
+      else triggerStreakInfo(8000);
       return;
     }
 
@@ -10861,41 +10856,6 @@ window.addEventListener("load",paintDot);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') hideStreakPopup();
   });
-
-  function purgeDuplicateStreakTips() {
-    var all = document.querySelectorAll('body *');
-    for (var i = 0; i < all.length; i++) {
-      var node = all[i];
-      if (!node || node.id === 'gjStreakPopup' || node.id === 'gjStreakBadge') continue;
-      if (node.closest && node.closest('#gjStreakPopup')) continue;
-      var txt = (node.textContent || '').trim();
-      if ((txt.indexOf('Ratxa actual:') === 0 || txt.indexOf('Racha actual:') === 0) && txt.indexOf('Total de') !== -1) {
-        node.style.setProperty('display', 'none', 'important');
-      }
-      if (node.tagName === 'BUTTON' || node.tagName === 'SPAN' || node.tagName === 'DIV' || node.tagName === 'A') {
-        var isInsideOwnBadge = !!(node.closest && node.closest('#gjStreakBadge'));
-        var isInsideMainActions = !!(node.closest && (node.closest('main') || node.closest('#homeView') || node.closest('.home')));
-        var isOwn = (node.id === 'gjStreakBadge' || node.id === 'gjStreakPopup' || isInsideOwnBadge);
-        var cls = String(node.className || '').toLowerCase();
-        var idStr = String(node.id || '').toLowerCase();
-        var cleanTxt = txt.replace(/\s+/g, ' ');
-        var isLeafOrSmall = !node.children || node.children.length <= 1;
-        var looksLikeStreak = isLeafOrSmall && (cls.indexOf('streak') !== -1 || cls.indexOf('ratxa') !== -1 || idStr.indexOf('streak') !== -1 || idStr.indexOf('ratxa') !== -1);
-        var looksLikeFlameStreak = isLeafOrSmall && (cleanTxt.indexOf('🔥') !== -1 && /\b\d+\s*(dies|días|dia|día)\b/i.test(cleanTxt) && cleanTxt.length <= 36);
-        if (!isOwn && (looksLikeStreak || looksLikeFlameStreak)) {
-          node.style.setProperty('opacity', '0', 'important');
-          node.style.setProperty('visibility', 'hidden', 'important');
-          node.style.setProperty('pointer-events', 'none', 'important');
-          if (!isInsideMainActions) {
-            node.style.setProperty('display', 'none', 'important');
-          }
-        }
-      }
-      if (node.id === 'gjStreakBadge' && node.hasAttribute('title')) {
-        node.removeAttribute('title');
-      }
-    }
-  }
 
   function syncStreakVisibilityWithModals() {
     var badge = document.getElementById('gjStreakBadge');
@@ -10910,7 +10870,7 @@ window.addEventListener("load",paintDot);
     }
     if (badge) {
       if (modalHidden) badge.style.setProperty('display', 'none', 'important');
-      else badge.style.removeProperty('display');
+      else badge.style.setProperty('display', 'inline-flex', 'important');
     }
     if (popup && modalHidden) hideStreakPopup();
   }
@@ -10946,8 +10906,6 @@ window.addEventListener("load",paintDot);
   }
 
   function fullStreakSync() {
-    purgeDuplicateStreakTips();
-    syncStreakVisibilityWithModals();
     paintStreakBadge(true);
   }
 
@@ -10955,12 +10913,15 @@ window.addEventListener("load",paintDot);
   document.addEventListener('DOMContentLoaded', fullStreakSync);
   window.addEventListener('load', fullStreakSync);
   window.addEventListener('pageshow', fullStreakSync);
-  window.addEventListener('resize', fullStreakSync);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) fullStreakSync();
   });
-})();
-</script>
+
+  // Reassegura el botó després que s'executin altres scripts de la pàgina
+  setTimeout(fullStreakSync, 500);
+  setTimeout(fullStreakSync, 1500);
+  setTimeout(fullStreakSync, 4000);
+})();</script>
 <script>
 /* ═══ GJPS · ADJUNTS v12 · NOMÉS selecció explícita, mai herència ═══ */
 (function () {
