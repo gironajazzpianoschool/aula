@@ -10482,7 +10482,7 @@ window.saveAsFile.__gjClean=true;}
 window.addEventListener("load",paintDot);
 })();
 
-/* ---- ratxa d'estudi unificada (registra el dia només quan hi ha progrés desat a saveDone) ---- */
+/* ---- ratxa d'estudi unificada (PC i tablet estable, sense parpelleig) ---- */
 (function () {
   if (window.__gjStreakUnified) return;
   window.__gjStreakUnified = true;
@@ -10492,8 +10492,34 @@ window.addEventListener("load",paintDot);
   var __streakCssCache = '';
   var __lastPaint = 0;
 
+  function isTabletDevice() {
+    var ua = navigator.userAgent || '';
+    if (/iPad/i.test(ua)) return true;
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+    if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return true;
+    if (/Tablet|PlayBook|Silk/i.test(ua)) return true;
+    return false;
+  }
+
   function isPhone() {
-    return document.documentElement.classList.contains('gj-phone');
+    if (isTabletDevice()) return false;
+    if (document.documentElement.classList.contains('gj-phone')) return true;
+    try {
+      if (typeof isSmartphone === 'function' && isSmartphone()) return true;
+    } catch (e) {}
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPod|Android.*Mobile|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+      return true;
+    }
+    try {
+      var coarseOnly = window.matchMedia &&
+        window.matchMedia('(pointer: coarse)').matches &&
+        !window.matchMedia('(any-pointer: fine)').matches;
+      if (coarseOnly && Math.min(window.innerWidth || 0, window.innerHeight || 0) <= 600) {
+        return true;
+      }
+    } catch (e) {}
+    return false;
   }
 
   function hasHoverMouse() {
@@ -10504,27 +10530,15 @@ window.addEventListener("load",paintDot);
     }
   }
 
-  function syncPhoneClass() {
-    try { ensureStreakStyle(); } catch (e) {}
-  }
-  syncPhoneClass();
-  window.addEventListener('resize', function () {
-    syncPhoneClass();
-    paintStreakBadge(true);
-  });
-  window.addEventListener('orientationchange', function () {
-    syncPhoneClass();
-    setTimeout(function () { paintStreakBadge(true); }, 150);
-  });
-
   function isMobileLayout() {
+    if (isTabletDevice()) return false;
     return window.innerWidth <= 767;
   }
 
   function ensureStreakStyle() {
     var css =
-      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:auto !important;max-width:none !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:pointer !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;visibility:visible !important;opacity:1 !important;}' +
-      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:44px !important;right:26px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:fit-content !important;min-width:0 !important;max-width:fit-content !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;line-height:21px !important;white-space:nowrap !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;visibility:visible !important;opacity:1 !important;}}' +
+      '#gjStreakBadge{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:3px !important;width:max-content !important;max-width:max-content !important;min-width:0 !important;height:24px !important;padding:0 9px !important;margin-left:8px !important;border-radius:999px !important;background:rgba(232,176,75,.12) !important;border:1px solid rgba(232,176,75,.45) !important;color:var(--gold,#e8b04b) !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;user-select:none !important;cursor:pointer !important;vertical-align:middle !important;position:relative !important;z-index:20 !important;flex:0 0 auto !important;pointer-events:auto !important;touch-action:manipulation !important;-webkit-tap-highlight-color:transparent !important;box-sizing:border-box !important;transform:none !important;visibility:visible !important;opacity:1 !important;}' +
+      '@media (max-width:767px){#gjStreakBadge{position:fixed !important;top:44px !important;right:26px !important;left:auto !important;bottom:auto !important;margin:0 !important;width:max-content !important;min-width:0 !important;max-width:max-content !important;height:23px !important;padding:0 8px !important;border-radius:999px !important;font-size:10px !important;line-height:21px !important;white-space:nowrap !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:var(--card,#161616) !important;color:var(--gold,#e8b04b) !important;border:1px solid rgba(232,176,75,.65) !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;z-index:2147483640 !important;transform:none !important;visibility:visible !important;opacity:1 !important;}}' +
       '#gjStreakPopup{position:fixed !important;left:16px !important;top:68px !important;bottom:auto !important;right:auto !important;width:fit-content !important;min-width:240px !important;max-width:min(90vw,340px) !important;height:auto !important;min-height:0 !important;max-height:fit-content !important;transform:none !important;transition:none !important;z-index:2147483647 !important;background:var(--card,#17181c) !important;color:var(--ink,#f3f4f6) !important;border:1.5px solid var(--gold,rgba(232,176,75,.7)) !important;border-radius:12px !important;padding:11px 14px !important;font-size:12px !important;line-height:1.45 !important;box-shadow:0 14px 36px rgba(0,0,0,.45) !important;pointer-events:auto !important;box-sizing:border-box !important;overflow:visible !important;}' +
       'html.gj-phone #gjStreakBadge,html.gj-phone #gjStreakPopup{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important;}';
     if (css === __streakCssCache) return;
@@ -10795,12 +10809,12 @@ window.addEventListener("load",paintDot);
 
   function paintStreakBadge(force) {
     var __now = Date.now();
-    if (!force && __now - __lastPaint < 200) return;
+    if (!force && __now - __lastPaint < 150) return;
     __lastPaint = __now;
     if (window.__gjExporting) return;
     if (isPhone()) {
-      var b0 = document.getElementById('gjStreakBadge'); if (b0) b0.remove();
-      var p0 = document.getElementById('gjStreakPopup'); if (p0) p0.remove();
+      var b0 = document.getElementById('gjStreakBadge'); if (b0) b0.style.setProperty('display', 'none', 'important');
+      var p0 = document.getElementById('gjStreakPopup'); if (p0) p0.style.setProperty('display', 'none', 'important');
       return;
     }
     var days = readStreakStore().days;
@@ -10868,11 +10882,22 @@ window.addEventListener("load",paintDot);
       var m = document.getElementById(ids[i]);
       if (m && m.classList && m.classList.contains('on')) { modalHidden = true; break; }
     }
+    var news = document.getElementById('gjNewsModal');
+    if (news && news.style && news.style.display === 'flex') modalHidden = true;
+
     if (badge) {
-      if (modalHidden) badge.style.setProperty('display', 'none', 'important');
-      else badge.style.setProperty('display', 'inline-flex', 'important');
+      if (isPhone() || modalHidden) {
+        badge.style.setProperty('display', 'none', 'important');
+        badge.style.setProperty('visibility', 'hidden', 'important');
+        badge.style.setProperty('opacity', '0', 'important');
+      } else {
+        badge.style.setProperty('display', 'inline-flex', 'important');
+        badge.style.setProperty('visibility', 'visible', 'important');
+        badge.style.setProperty('opacity', '1', 'important');
+        badge.style.setProperty('pointer-events', 'auto', 'important');
+      }
     }
-    if (popup && modalHidden) hideStreakPopup();
+    if (popup && (isPhone() || modalHidden)) hideStreakPopup();
   }
 
   window.gjStreakAPI = {
@@ -10909,6 +10934,13 @@ window.addEventListener("load",paintDot);
     paintStreakBadge(true);
   }
 
+  window.addEventListener('resize', function () {
+    paintStreakBadge(true);
+  });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { paintStreakBadge(true); }, 120);
+  });
+
   fullStreakSync();
   document.addEventListener('DOMContentLoaded', fullStreakSync);
   window.addEventListener('load', fullStreakSync);
@@ -10917,11 +10949,11 @@ window.addEventListener("load",paintDot);
     if (!document.hidden) fullStreakSync();
   });
 
-  // Reassegura el botó després que s'executin altres scripts de la pàgina
-  setTimeout(fullStreakSync, 500);
-  setTimeout(fullStreakSync, 1500);
-  setTimeout(fullStreakSync, 4000);
-})();</script>
+  setTimeout(fullStreakSync, 400);
+  setTimeout(fullStreakSync, 1400);
+  setTimeout(fullStreakSync, 3500);
+})();
+</script>
 <script>
 /* ═══ GJPS · ADJUNTS v12 · NOMÉS selecció explícita, mai herència ═══ */
 (function () {
@@ -11244,21 +11276,32 @@ window.addEventListener("load",paintDot);
 <script src="apps/metronome-pro.js"></script>
 <script src="apps/chromatic-tuner.js"></script>
 
-
-
 <script id="gjStreakStableFix">
 (function () {
   'use strict';
   if (window.__gjStreakStableFix) return;
   window.__gjStreakStableFix = true;
 
-  function isTabletOrDesktop() {
+  function isTabletDevice() {
+    var ua = navigator.userAgent || '';
+    if (/iPad/i.test(ua)) return true;
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+    if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return true;
+    if (/Tablet|PlayBook|Silk/i.test(ua)) return true;
+    return false;
+  }
+
+  function isAllowedDevice() {
+    if (isTabletDevice()) return true;
+    if (document.documentElement.classList.contains('gj-phone')) return false;
     try {
-      if (typeof isSmartphone === 'function') return !isSmartphone();
+      if (typeof isSmartphone === 'function' && isSmartphone()) return false;
     } catch (e) {}
     var ua = navigator.userAgent || '';
-    var isPhoneUA = /iPhone|iPod|Android.*Mobile|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-    return !isPhoneUA;
+    if (/iPhone|iPod|Android.*Mobile|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+      return false;
+    }
+    return true;
   }
 
   function applyFixedBadgeStyle(el, shouldHide) {
@@ -11313,26 +11356,6 @@ window.addEventListener("load",paintDot);
     }
   }
 
-  function syncStreakFixed() {
-    var badge = document.getElementById('gjStreakBadge');
-    var popup = document.getElementById('gjStreakPopup');
-    var allowed = isTabletOrDesktop();
-
-    if (!allowed) {
-      applyFixedBadgeStyle(badge, true);
-      if (popup) popup.style.setProperty('display', 'none', 'important');
-      return;
-    }
-
-    if (typeof window.gjStreakAPI !== 'undefined' && typeof window.gjStreakAPI.refresh === 'function') {
-      try { window.gjStreakAPI.refresh(); } catch (e) {}
-    }
-
-    badge = document.getElementById('gjStreakBadge');
-    applyFixedBadgeStyle(badge, hasOpenModal());
-    cleanDuplicateGhostBadges();
-  }
-
   function isLightTheme() {
     var th = (document.documentElement.getAttribute('data-theme') || '').toLowerCase();
     if (th === 'dark') return false;
@@ -11374,120 +11397,42 @@ window.addEventListener("load",paintDot);
 
   window.__gjStyleStreakPopup = styleStreakPopup;
 
-  // Esborra els bucles de repintat ràpid heretats i sincronitza de manera estable
-  syncStreakFixed();
-  styleStreakPopup();
+  function syncStreakFixed() {
+    var badge = document.getElementById('gjStreakBadge');
+    var popup = document.getElementById('gjStreakPopup');
+    var allowed = isAllowedDevice();
 
-  window.addEventListener('DOMContentLoaded', function () {
-    syncStreakFixed();
+    if (!allowed) {
+      applyFixedBadgeStyle(badge, true);
+      if (popup) popup.style.setProperty('display', 'none', 'important');
+      return;
+    }
+
+    if (window.gjStreakAPI && typeof window.gjStreakAPI.refresh === 'function') {
+      try { window.gjStreakAPI.refresh(); } catch (e) {}
+    }
+
+    badge = document.getElementById('gjStreakBadge');
+    applyFixedBadgeStyle(badge, hasOpenModal());
+    cleanDuplicateGhostBadges();
     styleStreakPopup();
-  });
-  window.addEventListener('load', function () {
-    syncStreakFixed();
-    styleStreakPopup();
-  });
-  window.addEventListener('resize', function () {
-    syncStreakFixed();
-    styleStreakPopup();
+  }
+
+  syncStreakFixed();
+  window.addEventListener('DOMContentLoaded', syncStreakFixed);
+  window.addEventListener('load', syncStreakFixed);
+  window.addEventListener('resize', syncStreakFixed);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(syncStreakFixed, 120);
   });
 
   var obs = new MutationObserver(function () {
     styleStreakPopup();
   });
-  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-})();
-</script><script>
-(function () {
-  function isLightTheme() {
-    var th = (document.documentElement.getAttribute('data-theme') || '').toLowerCase();
-    if (th === 'dark') return false;
-    if (th === 'light' || th === 'blue' || th === 'sepia') return true;
-    try {
-      var bg = getComputedStyle(document.body).backgroundColor;
-      var m = bg && bg.match(/\d+/g);
-      if (m && m.length >= 3) {
-        var lum = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]);
-        return lum > 150;
-      }
-    } catch (e) {}
-    return true;
-  }
-
-  function estilitzaPopup() {
-    var p = document.getElementById('gjStreakPopup');
-    if (!p) return;
-
-    var light = isLightTheme();
-    var th = (document.documentElement.getAttribute('data-theme') || '').toLowerCase();
-
-    var bg = !light ? '#1b1d22' : (th === 'blue' ? '#eef3f9' : '#f6f3ec');
-    var titleCol = !light ? '#e8b04b' : '#8a5a14';
-    var bodyCol = !light ? '#e5e7eb' : '#1f242d';
-    var borderCol = !light ? 'rgba(232,176,75,.75)' : 'rgba(169,118,42,.55)';
-
-    p.style.setProperty('background', bg, 'important');
-    p.style.setProperty('background-color', bg, 'important');
-    p.style.setProperty('color', bodyCol, 'important');
-    p.style.setProperty('border-color', borderCol, 'important');
-
-    var divs = p.querySelectorAll('div');
-    if (divs[1]) divs[1].style.setProperty('color', titleCol, 'important');
-    for (var i = 2; i < divs.length; i++) {
-      divs[i].style.setProperty('color', bodyCol, 'important');
-      divs[i].style.setProperty('opacity', '1', 'important');
-    }
-    var closeX = p.querySelector('span');
-    if (closeX) closeX.style.setProperty('color', bodyCol, 'important');
-  }
-
-  var obs = new MutationObserver(estilitzaPopup);
-  obs.observe(document.body || document.documentElement, { childList: true, subtree: true, attributes: true });
-  estilitzaPopup();
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
 })();
 </script>
 
-<script>
-(function () {
-  function isNotPC() {
-    // Doble verificació: matchMedia + UA bàsic per iPadOS disfarçat
-    var hasMouse = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (hasMouse) return false; // És PC
-    
-    // Detecta iPads que es fan passar per Mac però tenen touch
-    var ua = navigator.userAgent || '';
-    if (/iPad|iPhone|iPod/.test(ua)) return true;
-    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
-    
-    return true; // Assumim que és tablet/mòbil
-  }
-
-  function syncPhoneStreak() {
-    var hide = isNotPC();
-    var b = document.getElementById('gjStreakBadge');
-    var p = document.getElementById('gjStreakPopup');
-    [b, p].forEach(function (el) {
-      if (!el) return;
-      if (hide) {
-        el.style.setProperty('display', 'none', 'important');
-        el.style.setProperty('visibility', 'hidden', 'important');
-        el.style.setProperty('opacity', '0', 'important');
-        el.style.setProperty('pointer-events', 'none', 'important');
-      } else {
-        el.style.removeProperty('visibility');
-        el.style.removeProperty('opacity');
-        el.style.removeProperty('pointer-events');
-        if (el.id === 'gjStreakBadge' && el.style.display === 'none') {
-          el.style.removeProperty('display');
-        }
-      }
-    });
-  }
-
-  syncPhoneStreak();
-  window.addEventListener('resize', syncPhoneStreak);
-  setInterval(syncPhoneStreak, 500);
-})();
-</script>
 <style id="gjMobilePolishFix">
 /* 1) Metrònom i afinador complets a PC (evita retalls en pantalles d'escriptori d'alçada mitjana/baixa) */
 @media (min-width: 769px) {
@@ -11557,60 +11502,5 @@ window.addEventListener("load",paintDot);
   }
 }
 </style>
-<style id="gjHideStreakPhoneCss">
-@media (max-width: 540px) and (hover: none) and (pointer: coarse) {
-  #gjStreakBadge,
-  #gjStreakPopup {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-  }
-}
-</style>
-<script>
-(function () {
-  function isRealSmartphone() {
-    var ua = navigator.userAgent || '';
-    if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) return false;
-    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return false;
-    if (Math.max(window.innerWidth || 0, window.innerHeight || 0) >= 768 && (navigator.maxTouchPoints || 0) > 1) {
-      return false;
-    }
 
-    var isPhoneUA = /iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
-      (/Android/i.test(ua) && /Mobile/i.test(ua));
-    var minDim = Math.min(window.innerWidth || 0, window.innerHeight || 0);
-    var isSmallTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && minDim > 0 && minDim <= 500;
-
-    return isPhoneUA || isSmallTouch;
-  }
-
-  function hideStreakOnPhoneOnly() {
-    var hide = isRealSmartphone();
-    var ids = ['gjStreakBadge', 'gjStreakPopup'];
-    for (var i = 0; i < ids.length; i++) {
-      var el = document.getElementById(ids[i]);
-      if (!el) continue;
-      if (hide) {
-        el.style.setProperty('display', 'none', 'important');
-        el.style.setProperty('visibility', 'hidden', 'important');
-        el.style.setProperty('opacity', '0', 'important');
-        el.style.setProperty('pointer-events', 'none', 'important');
-      } else if (el.id === 'gjStreakBadge') {
-        el.style.removeProperty('display');
-        el.style.removeProperty('visibility');
-        el.style.removeProperty('opacity');
-        el.style.removeProperty('pointer-events');
-      }
-    }
-  }
-
-  hideStreakOnPhoneOnly();
-  var obs = new MutationObserver(hideStreakOnPhoneOnly);
-  obs.observe(document.documentElement, { childList: true, subtree: true });
-  window.addEventListener('resize', hideStreakOnPhoneOnly);
-  window.addEventListener('orientationchange', hideStreakOnPhoneOnly);
-})();
-</script>
 </body></html>
