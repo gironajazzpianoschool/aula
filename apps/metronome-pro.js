@@ -75,7 +75,7 @@
     ".gjm-tr-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}",
     ".gjm-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;}",
     ".gjm-foot{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:8px 12px;}",
-"#gjMetroModal{display:none;position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:14px;}",
+    "#gjMetroModal{display:none;position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:14px;}",
     "#gjMetroModal.on{display:flex !important;}",
     ".gjm-bar-badge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:rgba(232,176,75,.14);border:1px solid var(--gold);color:var(--gold);display:none;font-variant-numeric:tabular-nums;}",
     ".gjm-bar-badge.on{display:inline-flex;align-items:center;gap:5px;}",
@@ -240,15 +240,15 @@
   var secBasic = mk("div", "gjm-help-sec", null, helpBox);
   mk("strong", null, "1. " + L("Ús bàsic (dia a dia)", "Uso básico (día a día)"), secBasic);
   mk("span", null, L(
-    "Tria el BPM (o fes servir Tap Tempo), el compàs i la figura de pulsació, i clica els cercles per alternar entre normal (ON), accentuat (ACC) o silenciat (MUT). També pots activar el Mode estudi per apujar el BPM progressivament cada X compassos (amb +2 compassos d'entrada opcional).",
-    "Elige el BPM (o usa Tap Tempo), el compás y la figura de pulso, y pulsa los círculos para alternar entre normal (ON), acentuado (ACC) o silenciado (MUT). También puedes activar el Modo estudio para subir el BPM progresivamente cada X compases (con +2 compases de entrada opcional)."
+    "Tria el BPM (o fes servir Tap Tempo), el numerador i la figura de denominador, i clica els cercles per alternar entre normal (ON), accentuat (ACC) o silenciat (MUT). En els compassos compostos la pulsació acostuma a agrupar més d'una figura de denominador (per exemple, tres corxeres en un 6/8). També pots activar el Mode estudi per apujar el BPM progressivament cada X compassos (amb +2 compassos d'entrada opcional).",
+    "Elige el BPM (o usa Tap Tempo), el numerador y la figura de denominador, y pulsa los círculos para alternar entre normal (ON), acentuado (ACC) o silenciado (MUT). En los compases compuestos la pulsación suele agrupar más de una figura de denominador (por ejemplo, tres corcheas en un 6/8). También puedes activar el Modo estudio para subir el BPM progresivamente cada X compases (con +2 compases de entrada opcional)."
   ), secBasic);
 
   var secPro = mk("div", "gjm-help-sec", null, helpBox);
   mk("strong", null, "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas"), secPro);
   mk("span", null, L(
-    "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
-    "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
+    "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb figura de denominador, pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
+    "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con figura de denominador, pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
   ), secPro);
 
   function closeHelpModal() {
@@ -351,7 +351,7 @@
   /* ── COLUMNA DRETA ── */
   var colRight = mk("div", "gjm-col", null, desk);
 
-  /* Card 1: Compassos simples, compostos i Amalgama / Ritmes progressius */
+  /* Card 1: Configuració de numerador i denominador + Amalgama / Ritmes progressius */
   var c1 = mk("div", "gjm-card", null, colRight);
   c1.style.position = "relative";
   var isNarrowTitle = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
@@ -359,8 +359,8 @@
     "span",
     "gjm-clbl",
     isNarrowTitle
-      ? L("Compàs i pulsació", "Compás y pulsación")
-      : L("Compàs i pulsació (clica els cercles per accentuar)", "Compás y pulsación (pulsa los círculos para acentuar)"),
+      ? L("Configuració de numerador i denominador", "Configuración de numerador y denominador")
+      : L("Configuració de numerador i denominador (clica els cercles per accentuar)", "Configuración de numerador y denominador (pulsa los círculos para acentuar)"),
     c1
   );
   var metersRow = mk("div", "gjm-pills", null, c1);
@@ -394,7 +394,7 @@
 
   var unitRow = mk("div", "gjm-tr-row", null, c1);
   unitRow.style.marginTop = "6px";
-  mk("span", null, L("Figura de pulsació:", "Figura de pulsación:"), unitRow).style.cssText = "font-size:10px;color:var(--mut);font-weight:700;";
+  mk("span", null, L("Figura de denominador:", "Figura de denominador:"), unitRow).style.cssText = "font-size:10px;color:var(--mut);font-weight:700;";
   var isNarrowUnit = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
   [
     { u: "q", t: "♩ " + L("Negra", "Negra") },
