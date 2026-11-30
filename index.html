@@ -11557,4 +11557,60 @@ window.addEventListener("load",paintDot);
   }
 }
 </style>
+<style id="gjHideStreakPhoneCss">
+@media (max-width: 540px) and (hover: none) and (pointer: coarse) {
+  #gjStreakBadge,
+  #gjStreakPopup {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+}
+</style>
+<script>
+(function () {
+  function isRealSmartphone() {
+    var ua = navigator.userAgent || '';
+    if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) return false;
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return false;
+    if (Math.max(window.innerWidth || 0, window.innerHeight || 0) >= 768 && (navigator.maxTouchPoints || 0) > 1) {
+      return false;
+    }
+
+    var isPhoneUA = /iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
+      (/Android/i.test(ua) && /Mobile/i.test(ua));
+    var minDim = Math.min(window.innerWidth || 0, window.innerHeight || 0);
+    var isSmallTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && minDim > 0 && minDim <= 500;
+
+    return isPhoneUA || isSmallTouch;
+  }
+
+  function hideStreakOnPhoneOnly() {
+    var hide = isRealSmartphone();
+    var ids = ['gjStreakBadge', 'gjStreakPopup'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (!el) continue;
+      if (hide) {
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('opacity', '0', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+      } else if (el.id === 'gjStreakBadge') {
+        el.style.removeProperty('display');
+        el.style.removeProperty('visibility');
+        el.style.removeProperty('opacity');
+        el.style.removeProperty('pointer-events');
+      }
+    }
+  }
+
+  hideStreakOnPhoneOnly();
+  var obs = new MutationObserver(hideStreakOnPhoneOnly);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', hideStreakOnPhoneOnly);
+  window.addEventListener('orientationchange', hideStreakOnPhoneOnly);
+})();
+</script>
 </body></html>
