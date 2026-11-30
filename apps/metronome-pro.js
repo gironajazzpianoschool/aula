@@ -363,10 +363,13 @@ mk(
   );  var metersRow = mk("div", "gjm-pills", null, c1);
 
   var simpleUnit = "q";
+  var isNarrowUnit = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
   [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13].forEach(function (num) {
     var pb = mk("button", "gjm-pill" + (num === 4 ? " on" : ""), String(num), metersRow);
     pb.type = "button";
-    pb.style.cssText = "min-width:24px;padding:5px 4px;font-size:10.5px;flex:0 0 auto;";
+    pb.style.cssText = isNarrowUnit
+      ? "flex:1 0 14%;min-width:34px;padding:7px 4px;font-size:12px;text-align:center;"
+      : "min-width:28px;padding:6px 5px;font-size:11.5px;flex:0 0 auto;";
     pb.onclick = function () {
       if (amalgOn) {
         amalgOn = false;
@@ -389,7 +392,6 @@ mk(
     pb.setAttribute("data-num", String(num));
   });
 
-  var isNarrowUnit = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
 var unitRow = mk("div", "gjm-pills", null, c1);
 [
   { u: "q", t: "♩ " + L("Negra", "Negra") },
@@ -414,9 +416,11 @@ var unitRow = mk("div", "gjm-pills", null, c1);
   };
 });
 
-var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama", metersRow);
+var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama · PRO", metersRow);
 btnAmalg.type = "button";
-btnAmalg.style.cssText = "flex:1.8;min-width:86px;font-size:11px;";
+btnAmalg.style.cssText = isNarrowUnit
+  ? "flex:1 1 auto;padding:7px 10px;font-size:11px;letter-spacing:.03em;border-color:rgba(140,82,255,.65);"
+  : "flex:0 0 auto;padding:6px 10px;font-size:11px;letter-spacing:.04em;border-color:rgba(140,82,255,.65);";
 
   var amalgBox = mk("div", "gjm-amalg-box", null, c1);
   var amalgTop = mk("div", "gjm-tr-row", null, amalgBox);
