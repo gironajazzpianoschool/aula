@@ -13,11 +13,36 @@
     if (parent) parent.appendChild(el);
     return el;
   };
-  var L = window.L || function (ca, es) {
-    return (document.documentElement.lang === "es" || (window.LS && window.LS.lang === "es")) ? es : ca;
+
+  function getMetroLang() {
+    try {
+      if (window.LS && typeof window.LS.lang === "string" && window.LS.lang) {
+        return window.LS.lang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      if (typeof window.lang === "string" && window.lang) {
+        return window.lang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      if (typeof window.curLang === "string" && window.curLang) {
+        return window.curLang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      var lsLang = localStorage.getItem("gjps_lang") || localStorage.getItem("lang") || "";
+      if (lsLang) {
+        return lsLang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      var htmlLang = (document.documentElement.getAttribute("lang") || document.documentElement.lang || "").toLowerCase();
+      if (htmlLang.indexOf("es") === 0) return "es";
+      var bodyLang = (document.body && (document.body.getAttribute("data-lang") || document.body.lang) || "").toLowerCase();
+      if (bodyLang.indexOf("es") === 0) return "es";
+    } catch (e) {}
+    return "ca";
+  }
+
+  var L = function (ca, es) {
+    return getMetroLang() === "es" ? es : ca;
   };
+
   var pad2 = window.pad2 || function (n) { return (n < 10 ? "0" : "") + n; };
-  var t = window.t || function () { return { appsOpen: "Obre" }; };
+  var t = window.t || function () { return { appsOpen: L("Obre", "Abrir") }; };
 
   /* ── 5. METRÒNOM PRO CONSOLA 3D (PULSACIÓ + COMPOSTOS + AMALGAMA PROG) ─── */
   var audioCtx = null, isPlaying = false, bpm = 100, beats = 4, denom = 4, beatUnit = "q", subdiv = 1, soundKit = "beep";
@@ -248,15 +273,15 @@
   btnHelpClose.type = "button";
 
   var secBasic = mk("div", "gjm-help-sec", null, helpBox);
-  mk("strong", null, "1. " + L("Ús bàsic (dia a dia)", "Uso básico (día a día)"), secBasic);
-  mk("span", null, L(
+  var secBasicTitle = mk("strong", null, "1. " + L("Ús bàsic (dia a dia)", "Uso básico (día a día)"), secBasic);
+  var secBasicText = mk("span", null, L(
     "Tria el BPM (o fes servir Tap Tempo), el numerador i la figura de denominador, i clica els cercles per alternar entre normal (ON), accentuat (ACC) o silenciat (MUT). En els compassos compostos la pulsació acostuma a agrupar més d'una figura de denominador (per exemple, tres corxeres en un 6/8). També pots activar el Mode estudi per apujar el BPM progressivament cada X compassos (amb +2 compassos d'entrada opcional).",
     "Elige el BPM (o usa Tap Tempo), el numerador y la figura de denominador, y pulsa los círculos para alternar entre normal (ON), acentuado (ACC) o silenciado (MUT). En los compases compuestos la pulsación suele agrupar más de una figura de denominador (por ejemplo, tres corcheas en un 6/8). También puedes activar el Modo estudio para subir el BPM progresivamente cada X compases (con +2 compases de entrada opcional)."
   ), secBasic);
 
   var secPro = mk("div", "gjm-help-sec", null, helpBox);
-  mk("strong", null, "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas"), secPro);
-  mk("span", null, L(
+  var secProTitle = mk("strong", null, "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas"), secPro);
+  var secProText = mk("span", null, L(
     "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb figura de denominador, pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
     "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con figura de denominador, pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
   ), secPro);
@@ -276,7 +301,7 @@
   btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
   btnHelp.onclick = function (e) {
     if (e) e.stopPropagation();
-    helpTitle.textContent = "ℹ " + L("Instruccions · Metrònom Pro", "Instrucciones · Metrónomo Pro");
+    syncMetroLang();
     helpBackdrop.style.display = "flex";
     helpBackdrop.classList.add("on");
   };
@@ -364,13 +389,13 @@
   /* Card 1: Configuració de numerador i denominador + Amalgama / Ritmes progressius */
   var c1 = mk("div", "gjm-card", null, colRight);
   c1.style.position = "relative";
-  var isNarrowTitle = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
-mk(
+  var meterLbl = mk(
     "span",
     "gjm-clbl",
     L("Configurar numerador i denominador", "Configurar numerador y denominador"),
     c1
-  );  var metersRow = mk("div", "gjm-pills", null, c1);
+  );
+  var metersRow = mk("div", "gjm-pills", null, c1);
 
   var simpleUnit = "q";
   var isNarrowUnit = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
@@ -402,43 +427,47 @@ mk(
     pb.setAttribute("data-num", String(num));
   });
 
-var unitRow = mk("div", "gjm-pills", null, c1);
-[
-  { u: "q", t: "♩ " + L("Negra", "Negra") },
-  { u: "e", t: isNarrowUnit ? "♪ " + L("Corx.", "Corch.") : "♪ " + L("Corxera", "Corchea") },
-  { u: "s", t: isNarrowUnit ? "♬ " + L("Semi.", "Semi.") : "♬ " + L("Semicorxera", "Semicorchea") }
-].forEach(function (uf) {
-  var ub = mk("button", "gjm-pill" + (uf.u === "q" ? " on" : ""), uf.t, unitRow);
-  ub.type = "button";
-  ub.style.cssText = "flex:1 1 auto;padding:4px 7px;font-size:10.5px;white-space:nowrap;";
-  ub.onclick = function () {
-    simpleUnit = uf.u;
-    if (!amalgOn) {
-      beatUnit = simpleUnit;
-      if (beatUnit === "dq") denom = 8;
-      else if (beatUnit === "e") denom = 8;
-      else if (beatUnit === "s") denom = 16;
-      else if (beatUnit === "h") denom = 2;
-      else denom = 4;
-    }
-    unitRow.querySelectorAll(".gjm-pill").forEach(function (x) { x.classList.toggle("on", x === ub); });
-    updateMeterBadge();
-  };
-});
+  var unitRow = mk("div", "gjm-pills", null, c1);
+  var unitBtnItems = [];
+  [
+    { u: "q", ca: "♩ Negra", es: "♩ Negra" },
+    { u: "e", ca: isNarrowUnit ? "♪ Corx." : "♪ Corxera", es: isNarrowUnit ? "♪ Corch." : "♪ Corchea" },
+    { u: "s", ca: isNarrowUnit ? "♬ Semi." : "♬ Semicorxera", es: isNarrowUnit ? "♬ Semi." : "♬ Semicorchea" }
+  ].forEach(function (uf) {
+    var ub = mk("button", "gjm-pill" + (uf.u === "q" ? " on" : ""), L(uf.ca, uf.es), unitRow);
+    ub.type = "button";
+    ub.style.cssText = "flex:1 1 auto;padding:4px 7px;font-size:10.5px;white-space:nowrap;";
+    ub.onclick = function () {
+      simpleUnit = uf.u;
+      if (!amalgOn) {
+        beatUnit = simpleUnit;
+        if (beatUnit === "dq") denom = 8;
+        else if (beatUnit === "e") denom = 8;
+        else if (beatUnit === "s") denom = 16;
+        else if (beatUnit === "h") denom = 2;
+        else denom = 4;
+      }
+      unitRow.querySelectorAll(".gjm-pill").forEach(function (x) { x.classList.toggle("on", x === ub); });
+      updateMeterBadge();
+    };
+    unitBtnItems.push({ btn: ub, ca: uf.ca, es: uf.es });
+  });
 
-var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama · PRO", metersRow);
-btnAmalg.type = "button";
-btnAmalg.style.cssText = isNarrowUnit
-  ? "flex:1 1 auto;padding:7px 10px;font-size:11px;letter-spacing:.03em;border-color:rgba(140,82,255,.65);"
-  : "flex:0 0 auto;padding:6px 10px;font-size:11px;letter-spacing:.04em;border-color:rgba(140,82,255,.65);";
+  var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama · PRO", metersRow);
+  btnAmalg.type = "button";
+  btnAmalg.style.cssText = isNarrowUnit
+    ? "flex:1 1 auto;padding:7px 10px;font-size:11px;letter-spacing:.03em;border-color:rgba(140,82,255,.65);"
+    : "flex:0 0 auto;padding:6px 10px;font-size:11px;letter-spacing:.04em;border-color:rgba(140,82,255,.65);";
 
   var amalgBox = mk("div", "gjm-amalg-box", null, c1);
   var amalgTop = mk("div", "gjm-tr-row", null, amalgBox);
-  mk("span", null, "🔀 " + L("Mètrica additiva · Música progressiva:", "Métrica aditiva · Música progresiva:"), amalgTop).style.cssText = "font-size:10.5px;color:#c9b3ff;font-weight:800;";
+  var amalgTitleLbl = mk("span", null, "🔀 " + L("Mètrica additiva · Música progressiva:", "Métrica aditiva · Música progresiva:"), amalgTop);
+  amalgTitleLbl.style.cssText = "font-size:10.5px;color:#c9b3ff;font-weight:800;";
   var selAmalgLen = mk("select", "gjm-sel", null, amalgTop);
   [2, 3, 4].forEach(function (cnt) {
     var o = mk("option", null, cnt + " " + L("compassos", "compases"), selAmalgLen);
     o.value = String(cnt);
+    o.setAttribute("data-cnt", String(cnt));
     if (cnt === 3) o.selected = true;
   });
   var amalgSlotsRow = mk("div", "gjm-amalg-slots", null, amalgBox);
@@ -616,7 +645,7 @@ btnAmalg.style.cssText = isNarrowUnit
 
   var cPoly = mk("div", "gjm-card", null, polyAndSwRow);
   cPoly.style.minWidth = "0";
-  mk("span", "gjm-clbl", L("Polirítmia (creuada)", "Polirritmia (cruzada)"), cPoly);
+  var polyLbl = mk("span", "gjm-clbl", L("Polirítmia (creuada)", "Polirritmia (cruzada)"), cPoly);
   var polyRow = mk("div", "gjm-tr-row", null, cPoly);
   polyRow.style.flexWrap = "wrap";
   var btnPoly = mk("button", "gjm-pill", "🔀 OFF", polyRow);
@@ -656,7 +685,7 @@ btnAmalg.style.cssText = isNarrowUnit
   var btnSwReset = mk("button", "gjm-pill", "↺", swBtns); btnSwReset.type = "button"; btnSwReset.style.padding = "6px 10px";
 
   var c3 = mk("div", "gjm-card", null, colRight);
-  mk("span", "gjm-clbl", L("Subdivisió", "Subdivisión"), c3);
+  var subLbl = mk("span", "gjm-clbl", L("Subdivisió", "Subdivisión"), c3);
   var subsRow = mk("div", "gjm-pills", null, c3);
   var subList = [
     { s: 1, sw: false, t: "♩" },
@@ -679,7 +708,7 @@ btnAmalg.style.cssText = isNarrowUnit
   });
 
   var c4 = mk("div", "gjm-card", null, colRight);
-  mk("span", "gjm-clbl", L("Mode estudi (acceleració progressiva)", "Modo estudio (aceleración progresiva)"), c4);
+  var studyLbl = mk("span", "gjm-clbl", L("Mode estudi (acceleració progressiva)", "Modo estudio (aceleración progresiva)"), c4);
   var trRow = mk("div", "gjm-tr-row", null, c4);
   var btnTrainer = mk("button", "gjm-pill", "🚀 OFF", trRow);
   btnTrainer.type = "button"; btnTrainer.style.flex = "0 0 auto"; btnTrainer.style.padding = "6px 10px";
@@ -704,11 +733,13 @@ btnAmalg.style.cssText = isNarrowUnit
     if (n === 2) opt.selected = true;
   });
   selStep.onchange = function () { trainerStep = parseInt(this.value, 10) || 2; };
-  mk("span", null, L("cada", "cada"), trRow).style.cssText = "font-size:11px;color:var(--mut);font-weight:700;";
+  var studyEveryLbl = mk("span", null, L("cada", "cada"), trRow);
+  studyEveryLbl.style.cssText = "font-size:11px;color:var(--mut);font-weight:700;";
   var selBars = mk("select", "gjm-sel", null, trRow);
   for (var bNum = 1; bNum <= 32; bNum++) {
     var optB = mk("option", null, bNum + " " + (bNum === 1 ? L("compàs", "compás") : L("compassos", "compases")), selBars);
     optB.value = String(bNum);
+    optB.setAttribute("data-bars", String(bNum));
     if (bNum === 4) optB.selected = true;
   }
   selBars.onchange = function () { trainerBars = parseInt(this.value, 10) || 4; barCounter = 0; };
@@ -720,6 +751,53 @@ btnAmalg.style.cssText = isNarrowUnit
     introBarsOn = !introBarsOn;
     btnIntro.classList.toggle("on", introBarsOn);
   };
+
+  function syncMetroLang() {
+    helpTitle.textContent = "ℹ " + L("Instruccions · Metrònom Pro", "Instrucciones · Metrónomo Pro");
+    secBasicTitle.textContent = "1. " + L("Ús bàsic (dia a dia)", "Uso básico (día a día)");
+    secBasicText.textContent = L(
+      "Tria el BPM (o fes servir Tap Tempo), el numerador i la figura de denominador, i clica els cercles per alternar entre normal (ON), accentuat (ACC) o silenciat (MUT). En els compassos compostos la pulsació acostuma a agrupar més d'una figura de denominador (per exemple, tres corxeres en un 6/8). També pots activar el Mode estudi per apujar el BPM progressivament cada X compassos (amb +2 compassos d'entrada opcional).",
+      "Elige el BPM (o usa Tap Tempo), el numerador y la figura de denominador, y pulsa los círculos para alternar entre normal (ON), acentuado (ACC) o silenciado (MUT). En los compases compuestos la pulsación suele agrupar más de una figura de denominador (por ejemplo, tres corcheas en un 6/8). También puedes activar el Modo estudio para subir el BPM progresivamente cada X compases (con +2 compases de entrada opcional)."
+    );
+    secProTitle.textContent = "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas");
+    secProText.textContent = L(
+      "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb figura de denominador, pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
+      "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con figura de denominador, pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
+    );
+    btnHelp.title = L("Instruccions", "Instrucciones");
+    btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
+    btnPlay.textContent = isPlaying ? ("⏹ " + L("Atura", "Parar")) : ("▶ " + L("Inicia", "Iniciar"));
+    meterLbl.textContent = L("Configurar numerador i denominador", "Configurar numerador y denominador");
+    unitBtnItems.forEach(function (item) {
+      item.btn.textContent = L(item.ca, item.es);
+    });
+    amalgTitleLbl.textContent = "🔀 " + L("Mètrica additiva · Música progressiva:", "Métrica aditiva · Música progresiva:");
+    Array.prototype.forEach.call(selAmalgLen.options, function (opt) {
+      var cnt = parseInt(opt.getAttribute("data-cnt") || opt.value, 10) || 3;
+      opt.textContent = cnt + " " + L("compassos", "compases");
+    });
+    btnAmalgDone.textContent = "✔ " + L("Fet", "Listo");
+    btnAmalgOff.title = L("Desactiva l'amalgama", "Desactiva la amalgama");
+    polyLbl.textContent = L("Polirítmia (creuada)", "Polirritmia (cruzada)");
+    swTitle.textContent = L("Cronòmetre", "Cronómetro");
+    subLbl.textContent = L("Subdivisió", "Subdivisión");
+    studyLbl.textContent = L("Mode estudi (acceleració progressiva)", "Modo estudio (aceleración progresiva)");
+    studyEveryLbl.textContent = L("cada", "cada");
+    Array.prototype.forEach.call(selBars.options, function (opt) {
+      var bNum = parseInt(opt.getAttribute("data-bars") || opt.value, 10) || 4;
+      opt.textContent = bNum + " " + (bNum === 1 ? L("compàs", "compás") : L("compassos", "compases"));
+    });
+    btnIntro.textContent = isNarrowIntro ? "⏳ +2" : L("⏳ +2 comp. inici", "⏳ +2 comp. inicio");
+    btnIntro.title = L("Fa sonar 2 compassos d'entrada (-2, -1) només en iniciar", "Hace sonar 2 compases de entrada (-2, -1) solo al iniciar");
+    updateThemeBtnLabel();
+    updateMeterBadge();
+    if (amalgOn) {
+      paintAmalgSlots();
+      applyAmalgBar(amalgIdx);
+    } else {
+      paintPads();
+    }
+  }
 
   function resetAccentsFor(n) {
     accents = [];
@@ -790,7 +868,7 @@ btnAmalg.style.cssText = isNarrowUnit
     if (inIntro) {
       barBadge.classList.add("intro");
       barBadge.classList.remove("warn");
-      barBadge.textContent = "ENTRADA: " + valNum;
+      barBadge.textContent = L("ENTRADA: ", "ENTRADA: ") + valNum;
       roundBadge.textContent = "🔄 " + L("Roda ", "Ronda ") + "0";
     } else {
       barBadge.classList.remove("intro");
@@ -1040,18 +1118,18 @@ btnAmalg.style.cssText = isNarrowUnit
         var btn = c.querySelector(".appgo");
         if (!btn) return;
         if (kind === "metro") {
-btn.disabled = false;
-btn.style.opacity = "1";
-btn.textContent = t().appsOpen;
-btn.onclick = function (e) {
-  if (e) e.preventDefault();
-  snapshotPageTheme();
-  updateThemeBtnLabel();
-  mModal.scrollLeft = 0;
-  consoleBox.scrollLeft = 0;
-  mModal.classList.add("on");
-};
-}
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.textContent = (typeof window.t === "function" && window.t().appsOpen) || L("Obre", "Abrir");
+          btn.onclick = function (e) {
+            if (e) e.preventDefault();
+            snapshotPageTheme();
+            syncMetroLang();
+            mModal.scrollLeft = 0;
+            consoleBox.scrollLeft = 0;
+            mModal.classList.add("on");
+          };
+        }
       });
     };
   }
