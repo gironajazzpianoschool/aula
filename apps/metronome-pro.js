@@ -355,15 +355,11 @@
       var curB = amalgBars[amalgIdx];
       return curB.n + "/" + curB.d;
     }
-    var mult = beatUnit === "dq" ? 3 : (beatUnit === "e" ? 1 : (beatUnit === "s" ? 0.5 : (beatUnit === "h" ? 4 : 2)));
-    var totalEighths = beats * mult;
-    if (Math.abs(totalEighths - Math.round(totalEighths)) < 0.001) {
-      var n8 = Math.round(totalEighths);
-      if (n8 % 2 === 0) return (n8 / 2) + "/4";
-      return n8 + "/8";
+    var dNum = beatUnit === "e" ? 8 : (beatUnit === "s" ? 16 : (beatUnit === "h" ? 2 : 4));
+    if (beatUnit === "dq") {
+      return (beats * 3) + "/8";
     }
-    var n16 = Math.round(totalEighths * 2);
-    return n16 + "/16";
+    return beats + "/" + dNum;
   }
 
   function updateMeterBadge() {
