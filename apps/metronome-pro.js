@@ -389,35 +389,34 @@ mk(
     pb.setAttribute("data-num", String(num));
   });
 
-  var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama · PRO", metersRow);
-  btnAmalg.type = "button";
-  btnAmalg.style.cssText = "flex:0 0 auto;padding:5px 9px;font-size:10px;letter-spacing:.04em;border-color:rgba(140,82,255,.65);";
-  [
-    { u: "q", t: "♩ " + L("Negra", "Negra") },
-    { u: "e", t: isNarrowUnit ? "♪ " + L("Corx.", "Corch.") : "♪ " + L("Corxera", "Corchea") },
-    { u: "s", t: isNarrowUnit ? "♬ " + L("Semi.", "Semi.") : "♬ " + L("Semicorxera", "Semicorchea") }
-  ].forEach(function (uf) {
-    var ub = mk("button", "gjm-pill" + (uf.u === "q" ? " on" : ""), uf.t, unitRow);
-    ub.type = "button";
-    ub.style.cssText = "flex:1 1 auto;padding:4px 7px;font-size:10.5px;white-space:nowrap;";
-    ub.onclick = function () {
-      simpleUnit = uf.u;
-      if (!amalgOn) {
-        beatUnit = simpleUnit;
-        if (beatUnit === "dq") denom = 8;
-        else if (beatUnit === "e") denom = 8;
-        else if (beatUnit === "s") denom = 16;
-        else if (beatUnit === "h") denom = 2;
-        else denom = 4;
-      }
-      unitRow.querySelectorAll(".gjm-pill").forEach(function (x) { x.classList.toggle("on", x === ub); });
-      updateMeterBadge();
-    };
-  });
+  var isNarrowUnit = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+var unitRow = mk("div", "gjm-pills", null, c1);
+[
+  { u: "q", t: "♩ " + L("Negra", "Negra") },
+  { u: "e", t: isNarrowUnit ? "♪ " + L("Corx.", "Corch.") : "♪ " + L("Corxera", "Corchea") },
+  { u: "s", t: isNarrowUnit ? "♬ " + L("Semi.", "Semi.") : "♬ " + L("Semicorxera", "Semicorchea") }
+].forEach(function (uf) {
+  var ub = mk("button", "gjm-pill" + (uf.u === "q" ? " on" : ""), uf.t, unitRow);
+  ub.type = "button";
+  ub.style.cssText = "flex:1 1 auto;padding:4px 7px;font-size:10.5px;white-space:nowrap;";
+  ub.onclick = function () {
+    simpleUnit = uf.u;
+    if (!amalgOn) {
+      beatUnit = simpleUnit;
+      if (beatUnit === "dq") denom = 8;
+      else if (beatUnit === "e") denom = 8;
+      else if (beatUnit === "s") denom = 16;
+      else if (beatUnit === "h") denom = 2;
+      else denom = 4;
+    }
+    unitRow.querySelectorAll(".gjm-pill").forEach(function (x) { x.classList.toggle("on", x === ub); });
+    updateMeterBadge();
+  };
+});
 
-  var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama", metersRow);
-  btnAmalg.type = "button";
-  btnAmalg.style.cssText = "flex:1.8;min-width:86px;font-size:11px;";
+var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama", metersRow);
+btnAmalg.type = "button";
+btnAmalg.style.cssText = "flex:1.8;min-width:86px;font-size:11px;";
 
   var amalgBox = mk("div", "gjm-amalg-box", null, c1);
   var amalgTop = mk("div", "gjm-tr-row", null, amalgBox);
