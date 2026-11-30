@@ -136,11 +136,11 @@
     "html[data-theme='sepia'] .gjm-pad.active small,html[data-theme='blue'] .gjm-pad.active small{color:#fff !important;}",
     ".gjm-help-backdrop{display:none;position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;}",
     ".gjm-help-backdrop.on{display:flex !important;}",
-    ".gjm-help-box{width:min(560px,100%);max-height:86dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:16px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:12px;}",
+    ".gjm-help-box{width:min(760px,94vw);max-height:92dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:16px;padding:14px 18px;box-shadow:0 24px 60px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:8px;box-sizing:border-box;}",
     ".gjm-help-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}",
-    ".gjm-help-title{font-size:15px;font-weight:800;letter-spacing:.02em;}",
-    ".gjm-help-sec{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.48;}",
-    ".gjm-help-sec strong{color:var(--gold);font-size:13px;}",
+    ".gjm-help-title{font-size:14.5px;font-weight:800;letter-spacing:.02em;}",
+    ".gjm-help-sec{background:var(--bg);border:1px solid var(--hair-2);border-radius:11px;padding:9px 13px;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.38;}",
+    ".gjm-help-sec strong{color:var(--gold);font-size:12.5px;}",
     "@media (min-width:641px) and (max-width:1180px){#gjMetroModal{padding:10px 2vw;}#gjMetroModal .gjm-console{width:97vw;max-width:none;max-height:96vh;padding:18px 20px;gap:12px;}#gjMetroModal .gjm-desk{grid-template-columns:1.05fr 1.15fr;gap:14px;}#gjMetroModal .gjm-pad{width:54px;height:54px;border-radius:15px;font-size:18px;}#gjMetroModal .gjm-bpm-box{padding:16px 18px;}#gjMetroModal .gjm-big{font-size:clamp(46px,6vw,60px);}#gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:14px;font-size:14px;}#gjMetroModal .gjm-pill{padding:7px 6px;font-size:12px;}#gjMetroModal .gjm-pills .gjm-pill[style*='flex:1.8']{font-size:10.5px !important;padding:6px 8px !important;white-space:nowrap !important;min-width:96px !important;}}",
     "@media (max-width:640px){",
     "  #gjMetroModal{padding:0 !important;align-items:stretch !important;justify-content:center !important;background:var(--card) !important;overscroll-behavior:none;overflow-x:hidden !important;touch-action:pan-y;width:100vw !important;max-width:100vw !important;left:0 !important;right:0 !important;}",
@@ -292,6 +292,13 @@
     "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con figura de denominador, pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
   ), secPro);
 
+  var secMetric = mk("div", "gjm-help-sec", null, helpBox);
+  var secMetricTitle = mk("strong", null, "3. " + L("Compàs i mètrica", "Compás y métrica"), secMetric);
+  var secMetricText = mk("span", null, L(
+    "El numerador i el denominador només indiquen la quantitat i la figura del compàs; la mètrica és l'organització natural dels accents i pulsacions tal com la percebem en escoltar la música.",
+    "El numerador y el denominador solo indican la cantidad y la figura del compás; la métrica es la organización natural de los acentos y pulsos tal como la percibimos al escuchar la música."
+  ), secMetric);
+
   function closeHelpModal() {
     helpBackdrop.classList.remove("on");
     helpBackdrop.style.display = "none";
@@ -364,7 +371,7 @@
 
   function updateMeterBadge() {
     if (!meterReadout) return;
-    meterReadout.textContent = L("Mètrica: ", "Métrica: ") + formatRealMeter();
+    meterReadout.textContent = L("Compàs: ", "Compás: ") + formatRealMeter();
   }
 
   var padsHost = mk("div", "gjm-beats", null, colLeft);
@@ -455,7 +462,7 @@
     unitBtnItems.push({ btn: ub, ca: uf.ca, es: uf.es });
   });
 
-  var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama · PRO", metersRow);
+  var btnAmalg = mk("button", "gjm-pill", "🔀 Amalgama · PROG", metersRow);
   btnAmalg.type = "button";
   btnAmalg.style.cssText = isNarrowUnit
     ? "flex:1 1 auto;padding:7px 10px;font-size:11px;letter-spacing:.03em;border-color:rgba(140,82,255,.65);"
@@ -560,15 +567,40 @@
         mk("span", null, L("Pols:", "Pulso:"), rowPulse).style.cssText = "font-size:9px;color:var(--mut);font-weight:700;";
         var selU = mk("select", "gjm-sel", null, rowPulse);
         selU.style.cssText = "padding:2px 4px;font-size:11px;";
-        [
-          { u: "q",  t: "♩" },
-          { u: "dq", t: "♩." },
-          { u: "e",  t: "♪" },
-          { u: "h",  t: "𝅗𝅥" }
-        ].forEach(function (pu) {
+        var dCur = amalgBars[idx].d || 4;
+        var allowedPulses = [];
+        if (dCur === 4) {
+          allowedPulses = [
+            { u: "q", t: "♩" },
+            { u: "h", t: L("𝅗𝅥 Blanca", "𝅗𝅥 Blanca") }
+          ];
+        } else if (dCur === 8) {
+          allowedPulses = [
+            { u: "e",  t: "♪" },
+            { u: "dq", t: "♩." },
+            { u: "q",  t: "♩" }
+          ];
+        } else if (dCur === 2) {
+          allowedPulses = [
+            { u: "h", t: L("𝅗𝅥 Blanca", "𝅗𝅥 Blanca") },
+            { u: "q", t: "♩" }
+          ];
+        } else {
+          allowedPulses = [
+            { u: "e",  t: "♪" },
+            { u: "dq", t: "♩." },
+            { u: "q",  t: "♩" }
+          ];
+        }
+        var curU = amalgBars[idx].u || allowedPulses[0].u;
+        if (!allowedPulses.some(function (p) { return p.u === curU; })) {
+          curU = allowedPulses[0].u;
+          amalgBars[idx].u = curU;
+        }
+        allowedPulses.forEach(function (pu) {
           var ou = mk("option", null, pu.t, selU);
           ou.value = pu.u;
-          if (pu.u === (amalgBars[idx].u || "q")) ou.selected = true;
+          if (pu.u === curU) ou.selected = true;
         });
         selU.onchange = function () {
           amalgBars[idx].u = this.value;
@@ -765,6 +797,11 @@
     secProText.textContent = L(
       "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb figura de denominador, pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
       "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con figura de denominador, pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
+    );
+    secMetricTitle.textContent = "3. " + L("Compàs i mètrica", "Compás y métrica");
+    secMetricText.textContent = L(
+      "El numerador i el denominador només indiquen la quantitat i la figura del compàs; la mètrica és l'organització natural dels accents i pulsacions tal com la percebem en escoltar la música.",
+      "El numerador y el denominador solo indican la cantidad y la figura del compás; la métrica es la organización natural de los acentos y pulsos tal como la percibimos al escuchar la música."
     );
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
