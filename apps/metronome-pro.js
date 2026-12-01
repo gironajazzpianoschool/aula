@@ -587,9 +587,9 @@
 
         /* Fila de Pols + Repeticions seguides (×N) */
         var rowPulse = mk("div", null, null, box);
-        rowPulse.style.cssText = "display:flex;align-items:center;gap:4px;margin-top:2px;flex-wrap:wrap;justify-content:center;";
+        rowPulse.style.cssText = "display:flex;align-items:center;gap:3px;margin-top:2px;flex-wrap:nowrap;justify-content:center;width:100%;";
         var selU = mk("select", "gjm-sel", null, rowPulse);
-        selU.style.cssText = "padding:2px 4px;font-size:11px;";
+        selU.style.cssText = "padding:2px 3px;font-size:10.5px;min-width:0;";
         selU.title = L("Figura de pulsació", "Figura de pulso");
         var dCur = amalgBars[idx].d || 4;
         var allowedPulses = [];
@@ -637,7 +637,7 @@
 
         /* Selector de repeticions seguides (×1 .. ×16) */
         var selReps = mk("select", "gjm-sel", null, rowPulse);
-        selReps.style.cssText = "padding:2px 4px;font-size:11px;color:#c9b3ff;border-color:rgba(140,82,255,.55);";
+        selReps.style.cssText = "padding:2px 3px;font-size:10.5px;min-width:0;color:#c9b3ff;border-color:rgba(140,82,255,.55);";
         selReps.title = L("Compassos seguits d'aquest bloc", "Compases seguidos de este bloque");
         [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16].forEach(function (rVal) {
           var orp = mk("option", null, "×" + rVal, selReps);
