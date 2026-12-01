@@ -56,12 +56,12 @@
   var currentStep = 0, nextNoteTime = 0, lookaheadTimer = null;
   var tapTimes = [], trainerOn = false, trainerStep = 2, trainerBars = 4, introBarsOn = true, introStepsLeft = 0, barCounter = 0, roundCounter = 1, swingMode = false;
   var polyOn = false, polyA = 3, polyB = 2, polyTimers = [];
-  var amalgOn = false, amalgCount = 3, amalgIdx = 0;
+  var amalgOn = false, amalgCount = 3, amalgIdx = 0, amalgRepCounter = 1;
   var amalgBars = [
-    { n: 4, d: 4, u: "q" },
-    { n: 9, d: 8, u: "dq" },
-    { n: 7, d: 8, u: "e" },
-    { n: 3, d: 4, u: "q" }
+    { n: 4, d: 4, u: "q",  reps: 1 },
+    { n: 9, d: 8, u: "dq", reps: 1 },
+    { n: 7, d: 8, u: "e",  reps: 1 },
+    { n: 3, d: 4, u: "q",  reps: 1 }
   ];
 
   var trTimer = null, trSec = 0;
@@ -76,9 +76,11 @@
     ".gjm-close{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:15px;display:grid;place-items:center;cursor:pointer;flex:0 0 34px;transition:border-color .15s,color .15s;}",
     ".gjm-desk{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:start;}",
     ".gjm-col{display:flex;flex-direction:column;gap:12px;min-width:0;}",
-    ".gjm-beats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;align-items:center;min-height:62px;}",
-    ".gjm-beats.amalg-rows{max-width:340px;margin:0 auto;}",
-    ".gjm-pad{width:56px;height:56px;border-radius:16px;border:2px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform .07s,background .07s,border-color .12s,box-shadow .12s;user-select:none;}",
+    /* Contenidor de pads amb suport estable de 2 files sense salts verticals */
+    ".gjm-beats{display:flex;flex-direction:column;justify-content:center;gap:8px;align-items:center;min-height:62px;}",
+    ".gjm-beats.two-rows{height:122px;min-height:122px;justify-content:center;}",
+    ".gjm-beats-row{display:flex;justify-content:center;gap:8px;align-items:center;flex-wrap:nowrap;}",
+    ".gjm-pad{width:56px;height:56px;border-radius:16px;border:2px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform .07s,background .07s,border-color .12s,box-shadow .12s;user-select:none;flex:0 0 auto;}",
     ".gjm-pad small{font-size:8.5px;letter-spacing:.08em;opacity:.7;font-weight:800;}",
     ".gjm-pad[data-acc='2']{border-color:var(--gold);color:var(--gold);}",
     ".gjm-pad[data-acc='0']{opacity:.38;border-style:dashed;}",
@@ -106,8 +108,6 @@
     ".gjm-tr-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}",
     ".gjm-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;}",
     ".gjm-foot{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:8px 12px;}",
-    "#gjMetroModal{display:none;position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:14px;}",
-    "#gjMetroModal.on{display:flex !important;}",
     ".gjm-bar-badge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:rgba(232,176,75,.14);border:1px solid var(--gold);color:var(--gold);display:none;font-variant-numeric:tabular-nums;}",
     ".gjm-bar-badge.on{display:inline-flex;align-items:center;gap:5px;}",
     ".gjm-bar-badge.intro{background:rgba(76,201,240,.16);border-color:#4cc9f0;color:#4cc9f0;}",
@@ -123,7 +123,7 @@
     ".gjm-amalg-box.on{display:flex;}",
     ".gjm-amalg-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}",
     "@media (max-width:540px){.gjm-amalg-slots{grid-template-columns:repeat(2,1fr);}}",
-    ".gjm-slot{background:var(--card);border:1px solid var(--hair-2);border-radius:9px;padding:5px 6px;display:flex;flex-direction:column;gap:4px;align-items:center;}",
+    ".gjm-slot{background:var(--card);border:1px solid var(--hair-2);border-radius:9px;padding:6px 6px;display:flex;flex-direction:column;gap:4px;align-items:center;}",
     ".gjm-slot.active-bar{border-color:#8c52ff;box-shadow:0 0 12px rgba(140,82,255,.35);}",
     ".gjm-slot-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);}",
     ".gjm-slot-sel{display:flex;align-items:center;gap:2px;}",
@@ -148,7 +148,9 @@
     "  #gjMetroModal .gjm-desk{display:flex;flex-direction:column;gap:9px;width:100% !important;max-width:100% !important;align-items:stretch !important;}",
     "  #gjMetroModal .gjm-col{gap:9px;}",
     "  #gjMetroModal .gjm-beats{min-height:52px !important;gap:7px !important;}",
-    "  #gjMetroModal .gjm-pad{width:50px !important;height:50px !important;border-radius:14px !important;font-size:17px !important;gap:1px !important;}",
+    "  #gjMetroModal .gjm-beats.two-rows{height:108px !important;min-height:108px !important;}",
+    "  #gjMetroModal .gjm-beats-row{gap:6px !important;}",
+    "  #gjMetroModal .gjm-pad{width:48px !important;height:48px !important;border-radius:14px !important;font-size:16px !important;gap:1px !important;}",
     "  #gjMetroModal .gjm-pad small{font-size:8px !important;}",
     "  #gjMetroModal .gjm-bpm-box{padding:12px 14px !important;gap:8px !important;border-radius:14px !important;}",
     "  #gjMetroModal .gjm-big{font-size:44px !important;}",
@@ -288,8 +290,8 @@
   var secPro = mk("div", "gjm-help-sec", null, helpBox);
   var secProTitle = mk("strong", null, "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas"), secPro);
   var secProText = mk("span", null, L(
-    "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb figura de denominador, pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
-    "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con figura de denominador, pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
+    "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 blocs de compassos encadenats amb figura de denominador, pulsació, 1r temps accentuable i repeticions seguides ×N per a estructures i frases irregulars, compatibles amb el Mode estudi).",
+    "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 bloques de compases encadenados con figura de denominador, pulso, 1.er tiempo acentuable y repeticiones seguidas ×N para estructuras y frases irregulares, compatibles con el Modo estudio)."
   ), secPro);
 
   var secMetric = mk("div", "gjm-help-sec", null, helpBox);
@@ -360,7 +362,9 @@
   function formatRealMeter() {
     if (amalgOn && amalgBars[amalgIdx]) {
       var curB = amalgBars[amalgIdx];
-      return curB.n + "/" + curB.d;
+      var totalReps = curB.reps || 1;
+      var repTag = totalReps > 1 ? (" (" + amalgRepCounter + "/" + totalReps + ")") : "";
+      return curB.n + "/" + curB.d + repTag;
     }
     var dNum = beatUnit === "e" ? 8 : (beatUnit === "s" ? 16 : (beatUnit === "h" ? 2 : 4));
     if (beatUnit === "dq") {
@@ -417,7 +421,7 @@
     pb.onclick = function () {
       if (amalgOn) {
         amalgOn = false;
-        padsHost.classList.remove("amalg-rows");
+        amalgRepCounter = 1;
         btnAmalg.classList.remove("on");
         amalgBox.classList.remove("on");
         amalgBadge.classList.remove("on");
@@ -470,11 +474,11 @@
 
   var amalgBox = mk("div", "gjm-amalg-box", null, c1);
   var amalgTop = mk("div", "gjm-tr-row", null, amalgBox);
-  var amalgTitleLbl = mk("span", null, "🔀 " + L("Mètrica additiva · Música progressiva:", "Métrica aditiva · Música progresiva:"), amalgTop);
+  var amalgTitleLbl = mk("span", null, "🔀 " + L("Mètrica additiva · Seqüència:", "Métrica aditiva · Secuencia:"), amalgTop);
   amalgTitleLbl.style.cssText = "font-size:10.5px;color:#c9b3ff;font-weight:800;";
   var selAmalgLen = mk("select", "gjm-sel", null, amalgTop);
   [2, 3, 4].forEach(function (cnt) {
-    var o = mk("option", null, cnt + " " + L("compassos", "compases"), selAmalgLen);
+    var o = mk("option", null, cnt + " " + L("blocs", "bloques"), selAmalgLen);
     o.value = String(cnt);
     o.setAttribute("data-cnt", String(cnt));
     if (cnt === 3) o.selected = true;
@@ -488,6 +492,17 @@
     if (item.u === "dq") return Math.max(1, Math.round(totalEighths / 3));
     if (item.u === "e") return Math.max(1, Math.round(totalEighths));
     return Math.max(1, Math.round(totalEighths / 2));
+  }
+
+  /* Comprova si cal reservar sempre l'alçada de 2 files per evitar salts verticals */
+  function shouldReserveTwoRows() {
+    if (beats >= 7) return true;
+    if (amalgOn) {
+      for (var i = 0; i < amalgCount; i++) {
+        if (amalgBars[i] && calcBarBeats(amalgBars[i]) >= 7) return true;
+      }
+    }
+    return false;
   }
 
   function defaultAmalgAccents(nBeats) {
@@ -505,9 +520,9 @@
   }
 
   function applyAmalgBar(idx) {
-    var item = amalgBars[idx] || { n: 4, d: 4, u: "q" };
+    var item = amalgBars[idx] || { n: 4, d: 4, u: "q", reps: 1 };
     if (!amalgBars[idx]) amalgBars[idx] = item;
-    if (amalgOn) padsHost.classList.add("amalg-rows");
+    if (!item.reps || item.reps < 1) item.reps = 1;
     beats = calcBarBeats(item);
     denom = item.d;
     beatUnit = item.u || "q";
@@ -516,8 +531,9 @@
     slotEls.forEach(function (el, k) { el.classList.toggle("active-bar", k === idx); });
     if (amalgOn) {
       var uTxt = item.u === "dq" ? "♩." : (item.u === "e" ? "♪" : (item.u === "h" ? "𝅗𝅥" : "♩"));
+      var repTxt = item.reps > 1 ? (" [" + amalgRepCounter + "/" + item.reps + "]") : "";
       amalgBadge.classList.add("on");
-      amalgBadge.textContent = "🔀 " + (idx + 1) + "/" + amalgCount + " · " + item.n + "/" + item.d + " (" + uTxt + ")";
+      amalgBadge.textContent = "🔀 " + (idx + 1) + "/" + amalgCount + " · " + item.n + "/" + item.d + repTxt + " (" + uTxt + ")";
     }
     updateMeterBadge();
   }
@@ -527,8 +543,9 @@
     slotEls = [];
     for (var s = 0; s < amalgCount; s++) {
       (function (idx) {
+        if (!amalgBars[idx].reps) amalgBars[idx].reps = 1;
         var box = mk("div", "gjm-slot", null, amalgSlotsRow);
-        mk("span", "gjm-slot-lbl", L("Compàs ", "Compás ") + (idx + 1), box);
+        mk("span", "gjm-slot-lbl", L("Bloc ", "Bloque ") + (idx + 1), box);
         var row = mk("div", "gjm-slot-sel", null, box);
 
         var selN = mk("select", "gjm-sel", null, row);
@@ -540,7 +557,10 @@
         }
         selN.onchange = function () {
           amalgBars[idx].n = parseInt(this.value, 10) || 4;
-          if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
+          if (amalgOn) {
+            if (amalgIdx === idx) applyAmalgBar(idx);
+            else paintPads();
+          }
         };
 
         mk("span", null, "/", row).style.cssText = "font-weight:800;color:var(--mut);font-size:12px;";
@@ -559,14 +579,18 @@
           else if (amalgBars[idx].d === 2) amalgBars[idx].u = "h";
           else amalgBars[idx].u = "q";
           paintAmalgSlots();
-          if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
+          if (amalgOn) {
+            if (amalgIdx === idx) applyAmalgBar(idx);
+            else paintPads();
+          }
         };
 
+        /* Fila de Pols + Repeticions seguides (×N) */
         var rowPulse = mk("div", null, null, box);
-        rowPulse.style.cssText = "display:flex;align-items:center;gap:4px;margin-top:2px;";
-        mk("span", null, L("Pols:", "Pulso:"), rowPulse).style.cssText = "font-size:9px;color:var(--mut);font-weight:700;";
+        rowPulse.style.cssText = "display:flex;align-items:center;gap:4px;margin-top:2px;flex-wrap:wrap;justify-content:center;";
         var selU = mk("select", "gjm-sel", null, rowPulse);
         selU.style.cssText = "padding:2px 4px;font-size:11px;";
+        selU.title = L("Figura de pulsació", "Figura de pulso");
         var dCur = amalgBars[idx].d || 4;
         var allowedPulses = [];
         if (dCur === 4) {
@@ -605,6 +629,26 @@
         selU.onchange = function () {
           amalgBars[idx].u = this.value;
           amalgBars[idx].accents = null;
+          if (amalgOn) {
+            if (amalgIdx === idx) applyAmalgBar(idx);
+            else paintPads();
+          }
+        };
+
+        /* Selector de repeticions seguides (×1 .. ×16) */
+        var selReps = mk("select", "gjm-sel", null, rowPulse);
+        selReps.style.cssText = "padding:2px 4px;font-size:11px;color:#c9b3ff;border-color:rgba(140,82,255,.55);";
+        selReps.title = L("Compassos seguits d'aquest bloc", "Compases seguidos de este bloque");
+        [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16].forEach(function (rVal) {
+          var orp = mk("option", null, "×" + rVal, selReps);
+          orp.value = String(rVal);
+          if (rVal === amalgBars[idx].reps) orp.selected = true;
+        });
+        selReps.onchange = function () {
+          amalgBars[idx].reps = parseInt(this.value, 10) || 1;
+          if (amalgIdx === idx && amalgRepCounter > amalgBars[idx].reps) {
+            amalgRepCounter = 1;
+          }
           if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
         };
 
@@ -643,7 +687,7 @@
   btnAmalgOff.title = L("Desactiva l'amalgama", "Desactiva la amalgama");
   btnAmalgOff.onclick = function () {
     amalgOn = false;
-    padsHost.classList.remove("amalg-rows");
+    amalgRepCounter = 1;
     btnAmalg.classList.remove("on");
     amalgBox.classList.remove("on");
     amalgBadge.classList.remove("on");
@@ -657,6 +701,7 @@
   selAmalgLen.onchange = function () {
     amalgCount = parseInt(this.value, 10) || 3;
     amalgIdx = 0;
+    amalgRepCounter = 1;
     paintAmalgSlots();
     if (amalgOn) applyAmalgBar(0);
   };
@@ -668,7 +713,7 @@
     }
     amalgOn = true;
     amalgIdx = 0;
-    padsHost.classList.add("amalg-rows");
+    amalgRepCounter = 1;
     btnAmalg.classList.add("on");
     amalgBox.classList.add("on");
     metersRow.querySelectorAll(".gjm-pill").forEach(function (x) { if (x !== btnAmalg) x.classList.remove("on"); });
@@ -795,8 +840,8 @@
     );
     secProTitle.textContent = "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas");
     secProText.textContent = L(
-      "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 compassos encadenats amb figura de denominador, pulsació i 1r temps accentuables, compatibles amb el Mode estudi). És una eina especialment pràctica i directa per treballar ritmes progressius i d'amalgama.",
-      "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 compases encadenados con figura de denominador, pulso y 1.er tiempo acentuables, compatibles con el Modo estudio). Es una herramienta especialmente práctica y directa para trabajar ritmos progresivos y de amalgama."
+      "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 blocs de compassos encadenats amb figura de denominador, pulsació, 1r temps accentuable i repeticions seguides ×N per a estructures i frases irregulars, compatibles amb el Mode estudi).",
+      "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 bloques de compases encadenados con figura de denominador, pulso, 1.er tiempo acentuable y repeticiones seguidas ×N para estructuras y frases irregulares, compatibles con el Modo estudio)."
     );
     secMetricTitle.textContent = "3. " + L("Compàs i mètrica", "Compás y métrica");
     secMetricText.textContent = L(
@@ -810,10 +855,10 @@
     unitBtnItems.forEach(function (item) {
       item.btn.textContent = L(item.ca, item.es);
     });
-    amalgTitleLbl.textContent = "🔀 " + L("Mètrica additiva · Música progressiva:", "Métrica aditiva · Música progresiva:");
+    amalgTitleLbl.textContent = "🔀 " + L("Mètrica additiva · Seqüència:", "Métrica aditiva · Secuencia:");
     Array.prototype.forEach.call(selAmalgLen.options, function (opt) {
       var cnt = parseInt(opt.getAttribute("data-cnt") || opt.value, 10) || 3;
-      opt.textContent = cnt + " " + L("compassos", "compases");
+      opt.textContent = cnt + " " + L("blocs", "bloques");
     });
     btnAmalgDone.textContent = "✔ " + L("Fet", "Listo");
     btnAmalgOff.title = L("Desactiva l'amalgama", "Desactiva la amalgama");
@@ -858,14 +903,25 @@
     clearInterval(trTimer); trTimer = null; trSec = 0;
     trTimeBadge.classList.remove("on");
   }
+
+  /* Renderitza els pads mantenint 2 files fixes sense salts quan hi ha >=7 pulsacions */
   function paintPads() {
     padsHost.innerHTML = "";
+    var reserveTwo = shouldReserveTwoRows();
+    padsHost.classList.toggle("two-rows", reserveTwo);
+
+    var splitIdx = beats >= 7 ? Math.ceil(beats / 2) : beats;
+    var row1 = mk("div", "gjm-beats-row", null, padsHost);
+    var row2 = (beats >= 7) ? mk("div", "gjm-beats-row", null, padsHost) : null;
+
     for (var i = 0; i < beats; i++) {
       (function (idx) {
         var acc = accents[idx] !== undefined ? accents[idx] : 1;
         var lbl = acc === 2 ? "ACC" : (acc === 1 ? "ON" : "MUT");
-        var pad = mk("button", "gjm-pad", String(idx + 1), padsHost);
+        var targetRow = (idx < splitIdx) ? row1 : row2;
+        var pad = mk("button", "gjm-pad", String(idx + 1), targetRow);
         pad.type = "button";
+        pad.setAttribute("data-beat", String(idx));
         pad.setAttribute("data-acc", String(acc));
         mk("small", null, lbl, pad);
         pad.onclick = function () {
@@ -879,6 +935,7 @@
       })(i);
     }
   }
+
   function paintPolyPads() {
     polyPadsHost.innerHTML = "";
     if (!polyOn) return;
@@ -968,9 +1025,10 @@
             if (audioCtx.currentTime >= tTarget) {
               updateBarBadge(isIntroBeat, isIntroBeat ? iNum : sNum, rNum);
               var pads = padsHost.querySelectorAll(".gjm-pad");
-              pads.forEach(function (p, i) {
+              pads.forEach(function (p) {
+                var pBeat = parseInt(p.getAttribute("data-beat"), 10);
                 p.classList.toggle("intro-beat", isIntroBeat);
-                p.classList.toggle("active", i === bIdx);
+                p.classList.toggle("active", pBeat === bIdx);
               });
               return;
             }
@@ -994,20 +1052,31 @@
         if (currentStep >= totalSteps) {
           currentStep = 0;
           if (amalgOn) {
-            amalgIdx = (amalgIdx + 1) % amalgCount;
+            var curBarDef = amalgBars[amalgIdx] || { n: 4, d: 4, u: "q", reps: 1 };
+            var maxReps = curBarDef.reps || 1;
+            if (amalgRepCounter < maxReps) {
+              amalgRepCounter++;
+            } else {
+              amalgRepCounter = 1;
+              amalgIdx = (amalgIdx + 1) % amalgCount;
+            }
             var nextBarDef = amalgBars[amalgIdx];
             beats = calcBarBeats(nextBarDef);
             denom = nextBarDef.d;
             beatUnit = nextBarDef.u || "q";
             accents = ensureAmalgBarAccents(nextBarDef, beats);
             var delayAmalg = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
-            (function (idxToPaint) {
+            (function (idxToPaint, repToPaint) {
               setTimeout(function () {
                 if (!isPlaying) return;
-                if (amalgOn) applyAmalgBar(idxToPaint);
-                else updateMeterBadge();
+                if (amalgOn) {
+                  amalgRepCounter = repToPaint;
+                  applyAmalgBar(idxToPaint);
+                } else {
+                  updateMeterBadge();
+                }
               }, delayAmalg);
-            })(amalgIdx);
+            })(amalgIdx, amalgRepCounter);
           } else {
             setTimeout(function () { if (isPlaying && !amalgOn) updateMeterBadge(); }, Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000));
           }
@@ -1056,7 +1125,7 @@
     var p = initAudio();
     requestScreenWakeLock();
     isPlaying = true; currentStep = 0; barCounter = 0; roundCounter = 1;
-    if (amalgOn) { amalgIdx = 0; applyAmalgBar(0); }
+    if (amalgOn) { amalgIdx = 0; amalgRepCounter = 1; applyAmalgBar(0); }
     introStepsLeft = (trainerOn && introBarsOn) ? (2 * beats * subdiv) : 0;
     if (trainerOn) startTrainerClock();
     btnPlay.classList.add("running"); btnPlay.textContent = "⏹ " + L("Atura", "Parar");
@@ -1084,6 +1153,11 @@
     roundBadge.classList.remove("on");
     padsHost.querySelectorAll(".gjm-pad").forEach(function (p) { p.classList.remove("active", "intro-beat"); });
     polyPadsHost.querySelectorAll(".gjm-ppad").forEach(function (p) { p.classList.remove("active"); });
+    if (amalgOn) {
+      amalgIdx = 0;
+      amalgRepCounter = 1;
+      applyAmalgBar(0);
+    }
     btnPlay.classList.remove("running"); btnPlay.textContent = "▶ " + L("Inicia", "Iniciar");
   }
   function closeMetroPro() {
