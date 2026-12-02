@@ -59,85 +59,25 @@
   var amalgOn = false, amalgCount = 3, amalgIdx = 0, amalgRepCounter = 1;
   var expandedAmalgSlot = -1; // Quin bloc té obert l'editor estàtic d'accents (-1 = cap)
   var amalgBars = [
-    { n: 4, d: 4, u: "q",  reps: 1, accents: [2, 1, 1, 1] },
-    { n: 9, d: 8, u: "dq", reps: 1, accents: [2, 1, 1, 2, 1, 1, 2, 1, 1] },
-    { n: 7, d: 8, u: "e",  reps: 1, accents: [2, 1, 1, 1, 2, 1, 1] },
-    { n: 3, d: 4, u: "q",  reps: 1, accents: [2, 1, 1] }
+    { n: 4, d: 4, reps: 1, accents: [2, 1, 1, 1] },
+    { n: 9, d: 8, reps: 1, accents: [2, 1, 1, 2, 1, 1, 2, 1, 1] },
+    { n: 7, d: 8, reps: 1, accents: [2, 1, 1, 1, 2, 1, 1] },
+    { n: 3, d: 4, reps: 1, accents: [2, 1, 1] }
   ];
 
   var trTimer = null, trSec = 0;
   var swTimer = null, swSec = 0, swOn = false;
 
-  /* ── REGLES MATEMÀTIQUES I MUSICALS PER A PULSACIONS EN AMALGAMA ───────── */
-  /* Durada de cada figura expressada en semicorxeres (s = 1, e = 2, de = 3, q = 4, dq = 6, h = 8) */
-  var UNIT_SIXTEENTHS = {
-    s:  1,
-    e:  2,
-    de: 3,
-    q:  4,
-    dq: 6,
-    h:  8
-  };
-
-  function getAllowedPulsesForBar(n, d) {
-    var num = parseInt(n, 10) || 4;
+  function unitFromDenom(d) {
     var den = parseInt(d, 10) || 4;
-    var totalSixteenths = num * (16 / den);
-    var list = [];
-
-    if (den === 2) {
-      list.push({ u: "h", t: L("𝅗𝅥 Blanca", "𝅗𝅥 Blanca") });
-      list.push({ u: "q", t: "♩" });
-    } else if (den === 4) {
-      list.push({ u: "q", t: "♩" });
-      if (totalSixteenths % UNIT_SIXTEENTHS.h === 0) {
-        list.push({ u: "h", t: L("𝅗𝅥 Blanca", "𝅗𝅥 Blanca") });
-      }
-    } else if (den === 8) {
-      if (totalSixteenths % UNIT_SIXTEENTHS.dq === 0) {
-        list.push({ u: "dq", t: "♩." });
-      }
-      list.push({ u: "e", t: "♪" });
-      if (totalSixteenths % UNIT_SIXTEENTHS.q === 0) {
-        list.push({ u: "q", t: "♩" });
-      }
-    } else if (den === 16) {
-      if (totalSixteenths % UNIT_SIXTEENTHS.de === 0) {
-        list.push({ u: "de", t: "♪." });
-      }
-      if (totalSixteenths % UNIT_SIXTEENTHS.e === 0) {
-        list.push({ u: "e", t: "♪" });
-      }
-      list.push({ u: "s", t: "♬" });
-      if (totalSixteenths % UNIT_SIXTEENTHS.q === 0) {
-        list.push({ u: "q", t: "♩" });
-      }
-    } else {
-      list.push({ u: "q", t: "♩" });
-    }
-
-    return list;
-  }
-
-  function sanitizeBarPulse(item) {
-    if (!item) return;
-    var allowed = getAllowedPulsesForBar(item.n, item.d);
-    var exists = allowed.some(function (p) { return p.u === item.u; });
-    if (!exists) {
-      item.u = allowed[0].u;
-      item.accents = null;
-    }
+    if (den === 2) return "h";
+    if (den === 8) return "e";
+    if (den === 16) return "s";
+    return "q";
   }
 
   function getBarNumCount(item) {
     return Math.max(1, parseInt(item && item.n, 10) || 4);
-  }
-
-  function calcBarBeats(item) {
-    sanitizeBarPulse(item);
-    var totalSixteenths = (item.n || 4) * (16 / (item.d || 4));
-    var unitSixteenths = UNIT_SIXTEENTHS[item.u] || 4;
-    return Math.max(1, Math.floor(totalSixteenths / unitSixteenths));
   }
 
   function defaultAmalgAccents(nCount) {
@@ -406,8 +346,8 @@
   var secPro = mk("div", "gjm-help-sec", null, helpBox);
   var secProTitle = mk("strong", null, "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas"), secPro);
   var secProText = mk("span", null, L(
-    "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 blocs de compassos encadenats amb figura de denominador, pulsació vàlida segons el compàs, configuració estàtica d'accents per bloc i repeticions seguides ×N per a estructures i frases irregulars, compatibles amb el Mode estudi).",
-    "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 bloques de compases encadenados con figura de denominador, pulso válido según el compás, configuración estática de acentos por bloque y repeticiones seguidas ×N para estructuras y frases irregulars, compatibles con el Modo estudio)."
+    "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 blocs de compassos encadenats amb configuració estàtica d'accents per bloc i repeticions seguides ×N per a estructures i frases irregulars, compatibles amb el Mode estudi).",
+    "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 bloques de compases encadenados con configuración estática de acentos por bloque y repeticiones seguidas ×N para estructuras y frases irregulares, compatibles con el Modo estudio)."
   ), secPro);
 
   var secMetric = mk("div", "gjm-help-sec", null, helpBox);
@@ -608,30 +548,20 @@
     if (beats >= 7) return true;
     if (amalgOn) {
       for (var i = 0; i < amalgCount; i++) {
-        if (amalgBars[i] && calcBarBeats(amalgBars[i]) >= 7) return true;
+        if (amalgBars[i] && getBarNumCount(amalgBars[i]) >= 7) return true;
       }
     }
     return false;
   }
 
-  function formatUnitSymbol(u) {
-    if (u === "dq") return "♩.";
-    if (u === "de") return "♪.";
-    if (u === "e")  return "♪";
-    if (u === "s")  return "♬";
-    if (u === "h")  return "𝅗𝅥";
-    return "♩";
-  }
-
   function applyAmalgBar(idx) {
-    var item = amalgBars[idx] || { n: 4, d: 4, u: "q", reps: 1, accents: null };
+    var item = amalgBars[idx] || { n: 4, d: 4, reps: 1, accents: null };
     if (!amalgBars[idx]) amalgBars[idx] = item;
     if (!item.reps || item.reps < 1) item.reps = 1;
-    sanitizeBarPulse(item);
-    beats = calcBarBeats(item);
-    denom = item.d;
-    beatUnit = item.u || "q";
     var numCount = getBarNumCount(item);
+    beats = numCount;
+    denom = parseInt(item.d, 10) || 4;
+    beatUnit = unitFromDenom(denom);
     var fullAccs = ensureAmalgBarAccents(item, numCount);
     accents = [];
     for (var b = 0; b < beats; b++) {
@@ -640,9 +570,8 @@
     paintPads();
     slotEls.forEach(function (el, k) { el.classList.toggle("active-bar", k === idx); });
     if (amalgOn) {
-      var uTxt = formatUnitSymbol(item.u);
       var repTxt = item.reps > 1 ? (" [" + amalgRepCounter + "/" + item.reps + "]") : "";
-      var badgeTxt = "🔀 " + (idx + 1) + "/" + amalgCount + " · " + item.n + "/" + item.d + repTxt + " (" + uTxt + ")";
+      var badgeTxt = "🔀 " + (idx + 1) + "/" + amalgCount + " · " + item.n + "/" + item.d + repTxt;
       amalgBadge.classList.add("on");
       amalgBadge.textContent = badgeTxt;
       amalgBadge.title = badgeTxt;
@@ -707,7 +636,6 @@
     for (var s = 0; s < amalgCount; s++) {
       (function (idx) {
         if (!amalgBars[idx].reps) amalgBars[idx].reps = 1;
-        sanitizeBarPulse(amalgBars[idx]);
 
         var box = mk("div", "gjm-slot", null, amalgSlotsRow);
         if (amalgOn && amalgIdx === idx) box.classList.add("active-bar");
@@ -723,12 +651,6 @@
         }
         selN.onchange = function () {
           amalgBars[idx].n = parseInt(this.value, 10) || 4;
-          if (amalgBars[idx].d === 8 && amalgBars[idx].n >= 6 && amalgBars[idx].n % 3 === 0) {
-            amalgBars[idx].u = "dq";
-          } else if (amalgBars[idx].d === 16 && amalgBars[idx].n >= 6 && amalgBars[idx].n % 3 === 0) {
-            amalgBars[idx].u = "de";
-          }
-          sanitizeBarPulse(amalgBars[idx]);
           amalgBars[idx].accents = null;
           paintAmalgSlots();
           if (expandedAmalgSlot === idx) paintSlotStaticEditor();
@@ -749,14 +671,6 @@
         });
         selD.onchange = function () {
           amalgBars[idx].d = parseInt(this.value, 10) || 4;
-          if (amalgBars[idx].d === 8 && amalgBars[idx].n >= 6 && amalgBars[idx].n % 3 === 0) amalgBars[idx].u = "dq";
-          else if (amalgBars[idx].d === 8) amalgBars[idx].u = "e";
-          else if (amalgBars[idx].d === 16 && amalgBars[idx].n >= 6 && amalgBars[idx].n % 3 === 0) amalgBars[idx].u = "de";
-          else if (amalgBars[idx].d === 16) amalgBars[idx].u = "s";
-          else if (amalgBars[idx].d === 2) amalgBars[idx].u = "h";
-          else amalgBars[idx].u = "q";
-          sanitizeBarPulse(amalgBars[idx]);
-          amalgBars[idx].accents = null;
           paintAmalgSlots();
           if (expandedAmalgSlot === idx) paintSlotStaticEditor();
           if (amalgOn) {
@@ -765,33 +679,11 @@
           }
         };
 
-        /* Fila de Pols (estrictament validat per N/D) + Repeticions seguides (×N) */
-        var rowPulse = mk("div", null, null, box);
-        rowPulse.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;width:100%;min-width:0;";
-        var selU = mk("select", "gjm-sel", null, rowPulse);
-        selU.style.cssText = "padding:2px 3px;font-size:10.5px;min-width:0;width:100%;";
-        selU.title = L("Figura de pulsació vàlida per a aquest compàs", "Figura de pulso válida para este compás");
-
-        var allowedPulses = getAllowedPulsesForBar(amalgBars[idx].n, amalgBars[idx].d);
-        var curU = amalgBars[idx].u;
-        allowedPulses.forEach(function (pu) {
-          var ou = mk("option", null, pu.t, selU);
-          ou.value = pu.u;
-          if (pu.u === curU) ou.selected = true;
-        });
-        selU.onchange = function () {
-          amalgBars[idx].u = this.value;
-          paintAmalgSlots();
-          if (expandedAmalgSlot === idx) paintSlotStaticEditor();
-          if (amalgOn) {
-            if (amalgIdx === idx) applyAmalgBar(idx);
-            else paintPads();
-          }
-        };
-
-        /* Selector de repeticions seguides (×1 .. ×16) */
-        var selReps = mk("select", "gjm-sel", null, rowPulse);
-        selReps.style.cssText = "padding:2px 3px;font-size:10.5px;min-width:0;color:#c9b3ff;border-color:rgba(140,82,255,.55);";
+        /* Fila de repeticions seguides (×1 .. ×16) */
+        var rowReps = mk("div", null, null, box);
+        rowReps.style.cssText = "display:flex;align-items:center;justify-content:center;width:100%;min-width:0;";
+        var selReps = mk("select", "gjm-sel", null, rowReps);
+        selReps.style.cssText = "padding:2px 6px;font-size:10.5px;min-width:0;width:100%;color:#c9b3ff;border-color:rgba(140,82,255,.55);";
         selReps.title = L("Compassos seguits d'aquest bloc", "Compases seguidos de este bloque");
         [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16].forEach(function (rVal) {
           var orp = mk("option", null, "×" + rVal, selReps);
@@ -806,7 +698,7 @@
           if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
         };
 
-        /* Botó únic Acentos / Accents */
+        /* Botó únic Accents / Acentos */
         var btnFootWrap = mk("div", "gjm-slot-foot-btn", null, box);
         var isEdOpen = (expandedAmalgSlot === idx);
         var btnEditMarks = mk("button", "gjm-pill" + (isEdOpen ? " on" : ""), "🎛 " + L("Accents", "Acentos"), btnFootWrap);
@@ -994,8 +886,8 @@
     );
     secProTitle.textContent = "2. " + L("Nivell pro i amalgames", "Nivel pro y amalgamas");
     secProText.textContent = L(
-      "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 blocs de compassos encadenats amb figura de denominador, pulsació vàlida segons el compàs, configuració estàtica d'accents per bloc i repeticions seguides ×N per a estructures i frases irregulars, compatibles amb el Mode estudi).",
-      "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 bloques de compases encadenados con figura de denominador, pulso válido según el compás, configuración estática de acentos por bloque y repeticiones seguidas ×N para estructuras y frases irregulars, compatibles con el Modo estudio)."
+      "Combina Subdivisió (incloent Swing), Polirítmia creuada i Amalgama (fins a 4 blocs de compassos encadenats amb configuració estàtica d'accents per bloc i repeticions seguides ×N per a estructures i frases irregulars, compatibles amb el Mode estudi).",
+      "Combina Subdivisión (incluido Swing), Polirritmia cruzada y Amalgama (hasta 4 bloques de compases encadenados con configuración estática de acentos por bloque y repeticiones seguidas ×N para estructuras y frases irregulares, compatibles con el Modo estudio)."
     );
     secMetricTitle.textContent = "3. " + L("Compàs i mètrica", "Compás y métrica");
     secMetricText.textContent = L(
@@ -1210,7 +1102,7 @@
         if (currentStep >= totalSteps) {
           currentStep = 0;
           if (amalgOn) {
-            var curBarDef = amalgBars[amalgIdx] || { n: 4, d: 4, u: "q", reps: 1 };
+            var curBarDef = amalgBars[amalgIdx] || { n: 4, d: 4, reps: 1 };
             var maxReps = curBarDef.reps || 1;
             if (amalgRepCounter < maxReps) {
               amalgRepCounter++;
@@ -1219,10 +1111,10 @@
               amalgIdx = (amalgIdx + 1) % amalgCount;
             }
             var nextBarDef = amalgBars[amalgIdx];
-            beats = calcBarBeats(nextBarDef);
-            denom = nextBarDef.d;
-            beatUnit = nextBarDef.u || "q";
             var nextNumCount = getBarNumCount(nextBarDef);
+            beats = nextNumCount;
+            denom = parseInt(nextBarDef.d, 10) || 4;
+            beatUnit = unitFromDenom(denom);
             var nextFullAccs = ensureAmalgBarAccents(nextBarDef, nextNumCount);
             accents = [];
             for (var nb = 0; nb < beats; nb++) {
