@@ -5610,9 +5610,9 @@ function stageTagRaw(v, id) {
   return D[si] ? D[si].n[LS.lang] : '';
 }
 function vidDesc(v, id, b) {
-  if (isDocId(id)) { var d = docRec(id); return d && d.d ? esc(d.d) : ''; }
-  var o = OV.d[id];
-  return (o && o[LS.lang]) ? esc(o[LS.lang]) : (t().desc[b] || '');
+  if (isDocId(id)) { var d = docRec(id); return d && d.d ? escNL(d.d) : ''; }
+  var o = OV.d && OV.d[id];
+  return (o && o[LS.lang]) ? escNL(o[LS.lang]) : escNL(t().desc[b] || '');
 }
 function linkObj(id) {
   OV.l = OV.l || {};
@@ -6596,7 +6596,7 @@ function makeVid(v, id, track, tag) {
     ? '<button class="skipm" title="' + skipPermFull + '" aria-label="' + skipPermFull + '"><span class="ai">»</span><span class="al">' + (isCa ? 'Saltar' : 'Saltar') + '</span></button>' : '';
   var done = hasLink && !!LS.done[id];
   var ckIcon = done ? '↺' : '✔';
-  var ckShort = done ? (isCa ? 'Desfer' : 'Deshacer') : (track ? (isCa ? 'Fet' : 'Hecho') : (isCa ? 'Fet' : 'Hecho'));
+  var ckShort = isCa ? 'Fet' : 'Hecho';
   var ckExtra = (!done && track) ? (isCa ? ' i continuar' : ' y continuar') : '';
   var ckFull = done ? (isCa ? 'Desfer aquest vídeo' : 'Deshacer este vídeo')
                     : (track ? (isCa ? 'Marcar com a fet i continuar' : 'Marcar como hecho y continuar')
@@ -7763,6 +7763,10 @@ function closeVideoPlayer(fromPop) {
   $('player').src = '';
   $('player').classList.remove('active');
   if (!fromPop && videoHistoryGuard) { videoHistoryGuard = false; try { history.back(); } catch (e) {} }
+  setTimeout(function () {
+    if (window.gjStreakAPI && typeof window.gjStreakAPI.refresh === 'function') window.gjStreakAPI.refresh();
+    if (typeof window.__gjSyncStreakFixed === 'function') window.__gjSyncStreakFixed();
+  }, 60);
 }
 $('videoOverlay').addEventListener('click', function () {
   var player = $('player');
@@ -9484,7 +9488,16 @@ var EMO = ['🔁', '🎬', '🧩', '🎹', '🎧', '🎼', '🥁', '🎸', '🎷
 var fCtx = null;
 function openAppForm(en) {
   var m = en ? meta(en) : { kind: 'video', e: '🎬', src: '', url: '', logo: '' };
-  fCtx = { en: en, kind: m.kind, e: m.e, tit: en ? titleOf(en) : '', des: en ? descOf(en) : '', src: m.src || '', url: m.url || '', logo: m.logo || '' };
+  var rawDes = '';
+if (en) {
+  var lg = LS.lang;
+  var fb = lg === 'ca' ? 'es' : 'ca';
+  var ovA = OV.a && OV.a[en.key] && OV.a[en.key].d;
+  if (ovA && ovA[lg] != null && ovA[lg] !== '') rawDes = ovA[lg];
+  else if (en.seed) rawDes = (en.base && en.base.d && (en.base.d[lg] || en.base.d[fb])) || '';
+  else rawDes = (en.base && en.base.d && en.base.d[lg]) || '';
+}
+fCtx = { en: en, kind: m.kind, e: m.e, tit: en ? titleOf(en) : '', des: String(rawDes).replace(/\r\n?/g, '\n'), src: m.src || '', url: m.url || '', logo: m.logo || '' };
   var mo = document.getElementById('appForm');
   if (!mo) {
     mo = document.createElement('div');
@@ -9803,8 +9816,8 @@ function showInfoModal(id, track) {
   var content = document.getElementById('vidInfoContent');
   var html = '';
   if (realDesc) {
-    html += '<span class="prep-sum">' + esc(realDesc) + '</span>';
-  }
+  html += '<span class="prep-sum">' + escNL(realDesc) + '</span>';
+}
   html += prepHTML(txt);
   if (files.length) {
     html += '<h5>' + L('Material per descarregar', 'Material para descargar') + ' (' + files.length + ')</h5>';
@@ -10557,21 +10570,6 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 <script>
-/* ═══ GJPS · EXPORT NET · la campana no coua a l'HTML exportat ═══ */
-(function () {
-  'use strict';
-  if (window.__gjExportClean) return; window.__gjExportClean = true;
-  if (typeof window.saveAsFile !== 'function') return;
-  var _save = window.saveAsFile;
-  window.saveAsFile = function () {
-    var c = document.getElementById('gjNewsBtn'); if (c && c.parentNode) c.parentNode.removeChild(c);
-    var m = document.getElementById('gjNewsModal'); if (m && m.parentNode) m.parentNode.removeChild(m);
-    try { return _save.apply(this, arguments); }
-    finally { if (window.__gjNewsRemount) { try { window.__gjNewsRemount(); } catch (e) {} } }
-  };
-})();
-</script>
-<script>
 /* GJPS · LAYER V2 · una campana + masterclass, a prova de cometes */
 (function(){
 "use strict";
@@ -10858,27 +10856,6 @@ window.__gjNewsRemount=function(){
   try { if (typeof window.renderApps === "function") window.renderApps(); } catch (e) {}
 };
 if(document.getElementById("langToggle"))mount();else document.addEventListener("DOMContentLoaded",mount);
-
-/* ---- export net: neteja completa del DOM runtime abans de guardar i restauració segura ---- */
-if(typeof window.saveAsFile==="function"&&!window.saveAsFile.__gjClean){
-var _s=window.saveAsFile;
-window.saveAsFile=function(){
-  if(window.__gjExporting)return;
-  window.__gjExporting=true;
-  var prevNoCollect=Boolean(window.__gjNoCollect);
-  window.__gjNoCollect=true;
-  var selectors=["#gjNewsBtn","#gjNewsModal","#gjMetroModal","#gjStreakBadge","#gjGlobalNotes","#gjBackupBar",".gj-dur-pill",".vr.gj-gift"];
-  selectors.forEach(function(sel){rmAll(sel);});
-  try{
-    return _s.apply(this,arguments);
-  }finally{
-    window.__gjNoCollect=prevNoCollect;
-    window.__gjExporting=false;
-    if(typeof window.render==="function"){try{window.render();}catch(e){}}
-    if(window.__gjNewsRemount){try{window.__gjNewsRemount();}catch(e){}}
-  }
-};
-window.saveAsFile.__gjClean=true;}
 
 window.addEventListener("load",paintDot);
 })();
@@ -11516,12 +11493,12 @@ window.addEventListener("load",paintDot);
   var DESC_SEL = '.appcard p[data-ovaid][data-ovak="d"], .appcard p[data-appj][data-appk="d"]';
 
   function escHtml(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
-  }
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"');
+}
 
   function nlToBrHtml(txt) {
     return escHtml(String(txt == null ? '' : txt).replace(/\r\n?/g, '\n')).replace(/\n/g, '<br>');
@@ -11821,8 +11798,9 @@ window.addEventListener("load",paintDot);
   }
 
   window.__gjStyleStreakPopup = styleStreakPopup;
+window.__gjSyncStreakFixed = syncStreakFixed;
 
-  function syncStreakFixed() {
+function syncStreakFixed() {
     var badge = document.getElementById('gjStreakBadge');
     var popup = document.getElementById('gjStreakPopup');
     var allowed = isAllowedDevice();
@@ -11843,13 +11821,26 @@ window.addEventListener("load",paintDot);
     styleStreakPopup();
   }
 
+  function scheduleStreakSync() {
   syncStreakFixed();
-  window.addEventListener('DOMContentLoaded', syncStreakFixed);
-  window.addEventListener('load', syncStreakFixed);
-  window.addEventListener('resize', syncStreakFixed);
-  window.addEventListener('orientationchange', function () {
-    setTimeout(syncStreakFixed, 120);
-  });
+  setTimeout(syncStreakFixed, 80);
+  setTimeout(syncStreakFixed, 300);
+}
+syncStreakFixed();
+window.addEventListener('DOMContentLoaded', scheduleStreakSync);
+window.addEventListener('load', scheduleStreakSync);
+window.addEventListener('pageshow', scheduleStreakSync);
+window.addEventListener('popstate', scheduleStreakSync);
+window.addEventListener('resize', syncStreakFixed);
+window.addEventListener('orientationchange', function () {
+  setTimeout(syncStreakFixed, 120);
+});
+document.addEventListener('fullscreenchange', scheduleStreakSync);
+document.addEventListener('webkitfullscreenchange', scheduleStreakSync);
+var modalEl = document.getElementById('modal');
+if (modalEl && typeof MutationObserver === 'function') {
+  new MutationObserver(scheduleStreakSync).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+}
 
   var target = document.body || document.documentElement;
   if (target && typeof MutationObserver === 'function' && !window.__gjStreakThemeObs) {
