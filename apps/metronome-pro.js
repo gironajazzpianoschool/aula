@@ -1314,5 +1314,8 @@
     };
   }
 
-  try { if (typeof window.render === "function") window.render(); } catch (e) {}
+  try {
+    if (typeof window.renderApps === "function") window.renderApps();
+    else if (typeof window.render === "function") window.render();
+  } catch (e) {}
 })();

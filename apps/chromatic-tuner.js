@@ -775,5 +775,8 @@
     window.render.__gjTunerAppsHook = true;
   }
 
-  try { if (typeof window.renderApps === "function") window.renderApps(); } catch (e) {}
+  try {
+    if (typeof window.renderApps === "function") window.renderApps();
+    else if (typeof window.render === "function") window.render();
+  } catch (e) {}
 })();
