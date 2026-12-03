@@ -10484,14 +10484,75 @@ if(b.getAttribute("data-gnact")==="del"){OV.news.splice(idx,1);body();paintDot()
 var n=OV.news[idx];var ca=prompt("Text en català:",n.ca||"");if(ca===null)return;var es=prompt("Texto en castellano:",n.es||"");if(es===null)return;
 n.ca=ca.trim();n.es=es.trim();body();paintDot();};});
 }
-function openNews(){if(!modal){modal=document.createElement("div");modal.id="gjNewsModal";box=document.createElement("div");box.id="gjNewsBox";modal.appendChild(box);document.body.appendChild(modal);modal.onclick=function(e){if(e.target===modal)closeNews();};document.addEventListener("keydown",function(e){if(e.key==="Escape")closeNews();});}
-body();modal.style.display="flex";
-jSet("gjps_news_read",allEntries().map(function(n){return n.id;}));jSet("gjps_news_vidsnap2",inventoryFor(lang()));paintDot();}
+function openNews(){
+  if(!modal){
+    modal=document.createElement("div");modal.id="gjNewsModal";box=document.createElement("div");box.id="gjNewsBox";
+    modal.appendChild(box);document.body.appendChild(modal);
+    modal.onclick=function(e){if(e.target===modal)closeNews();};
+    document.addEventListener("keydown",function(e){if(e.key==="Escape")closeNews();});
+  }
+  body();modal.style.display="flex";
+  jSet("gjps_news_read",allEntries().map(function(n){return n.id;}));
+  jSet("gjps_news_vidsnap2",inventoryFor(lang()));
+  markAllVidsSeen();
+  paintDot();
+  paintNewVideoBadges();
+}
+
+if (typeof window.render === "function" && !window.render.__gjNewVidBadgeHook) {
+  var _prevRenderForNews = window.render;
+  window.render = function () {
+    var res = _prevRenderForNews.apply(this, arguments);
+    try { paintNewVideoBadges(); paintDot(); } catch (e) {}
+    return res;
+  };
+  window.render.__gjNewVidBadgeHook = true;
+}
 bell.onclick=openNews;
+function seenVidIds(){
+  try { return jGet("gjps_news_seen_vids_" + lang(), []); } catch (e) { return []; }
+}
+function markAllVidsSeen(){
+  try { jSet("gjps_news_seen_vids_" + lang(), inventoryFor(lang())); } catch (e) {}
+}
+function paintNewVideoBadges(){
+  var seen = seenVidIds();
+  var isNewTxt = lang() === "ca" ? "NOU" : "NUEVO";
+  document.querySelectorAll(".vid[data-id], .vid").forEach(function(card){
+    var oldBadge = card.querySelector(".gj-new-vid-tag");
+    if (oldBadge) oldBadge.remove();
+    var vidId = card.getAttribute("data-id") || card.dataset.id || "";
+    if (!vidId) return;
+    if (seen.indexOf(vidId) === -1 && !(window.LS && window.LS.done && window.LS.done[vidId])) {
+      var target = card.querySelector(".stagetag") || card.querySelector(".vr") || card;
+      var tag = document.createElement("span");
+      tag.className = "gj-new-vid-tag";
+      tag.textContent = "✨ " + isNewTxt;
+      tag.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(232,176,75,.18);border:1px solid var(--gold,#e8b04b);color:var(--gold,#e8b04b);vertical-align:middle;";
+      target.appendChild(tag);
+    }
+  });
+}
+
 var __gjNewsToastShown=false;
-function mount(){rmAll("#gjNewsBtn");var anchor=document.getElementById("langToggle");if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(bell,anchor);paintDot();
-if(!__gjNewsToastShown&&unread(allEntries()).length&&window.showToast){__gjNewsToastShown=true;try{showToast("🔔 "+(lang()==="ca"?"Novetat publicada":"Novedad publicada"));}catch(e){}}}
-window.__gjNewsRemount=mount;
+function mount(){
+  rmAll("#gjNewsBtn");
+  var anchor=document.getElementById("langToggle");
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(bell,anchor);
+  if (!Array.isArray(jGet("gjps_news_seen_vids_" + lang(), null))) {
+    markAllVidsSeen();
+  }
+  paintDot();
+  paintNewVideoBadges();
+  if(!__gjNewsToastShown&&unread(allEntries()).length&&window.showToast){
+    __gjNewsToastShown=true;
+    try{showToast("🔔 "+(lang()==="ca"?"Hi ha novetats al curs":"Hay novedades en el curso"));}catch(e){}
+  }
+}
+window.__gjNewsRemount=function(){
+  try { mount(); } catch (e) {}
+  try { if (typeof window.renderApps === "function") window.renderApps(); } catch (e) {}
+};
 if(document.getElementById("langToggle"))mount();else document.addEventListener("DOMContentLoaded",mount);
 
 /* ---- export net: neteja completa del DOM runtime abans de guardar i restauració segura ---- */
@@ -11087,7 +11148,7 @@ window.addEventListener("load",paintDot);
 /* ═══ GJPS · CACHE BUSTER v1 · força recàrrega automàtica segura ═══ */
 (function () {
   'use strict';
-  var CURRENT_VERSION = 'v6.0.5';
+  var CURRENT_VERSION = 'v6.0.6';
 
   try {
     localStorage.setItem('__gj_ls_ok', '1');
@@ -11116,6 +11177,29 @@ window.addEventListener("load",paintDot);
       window.history.replaceState({}, '', url.toString());
     }
   }, 2000);
+
+  function checkRemoteVersion() {
+    try {
+      fetch('index.html?_chk=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (html) {
+          var m = html && html.match(/CURRENT_VERSION\s*=\s*['"]([^'"]+)['"]/);
+          if (m && m[1] && m[1] !== CURRENT_VERSION && !sessionStorage.getItem('__gj_ver_reloaded_' + m[1])) {
+            sessionStorage.setItem('__gj_ver_reloaded_' + m[1], '1');
+            localStorage.setItem('gjps_app_version', m[1]);
+            location.reload();
+          }
+        })
+        .catch(function () {});
+    } catch (e) {}
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkRemoteVersion();
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) checkRemoteVersion();
+  });
 })();
 </script>
 <script>
@@ -11129,7 +11213,7 @@ window.addEventListener("load",paintDot);
 
   function escHtml(s) {
     return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
+      .replace(/&/g, '&')
       .replace(/</g, '<')
       .replace(/>/g, '>')
       .replace(/"/g, '"');
@@ -11310,8 +11394,8 @@ window.addEventListener("load",paintDot);
   repaintCardDescsFromOV();
 })();
 </script>
-<script src="apps/metronome-pro.js"></script>
-<script src="apps/chromatic-tuner.js"></script>
+<script src="apps/metronome-pro.js?v=20261203"></script>
+<script src="apps/chromatic-tuner.js?v=20261203"></script>
 
 <script id="gjStreakStableFix">
 (function () {
