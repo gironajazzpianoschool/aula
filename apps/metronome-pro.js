@@ -231,9 +231,20 @@
     "}"
   ].join(" "), document.head);
 
+  function closeMetroAudio() {
+    try {
+      if (audioCtx && typeof audioCtx.close === "function" && audioCtx.state !== "closed") {
+        audioCtx.close().catch(function () {});
+      }
+    } catch (e) {}
+    audioCtx = null;
+  }
+
   function initAudio() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!audioCtx && Ctx) audioCtx = new Ctx();
+    if ((!audioCtx || audioCtx.state === "closed") && Ctx) {
+      audioCtx = new Ctx();
+    }
     if (audioCtx && audioCtx.state !== "running" && typeof audioCtx.resume === "function") {
       try { return audioCtx.resume(); } catch (e) {}
     }
@@ -1218,6 +1229,7 @@
   function closeMetroPro() {
     closeHelpModal();
     stopMetroPro();
+    closeMetroAudio();
     restorePageTheme();
     if (document.fullscreenElement === mModal && document.exitFullscreen) {
       document.exitFullscreen().catch(function () {});

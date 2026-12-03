@@ -597,6 +597,14 @@
       }
     } catch (e) {}
     micStream = null;
+    analyser = null;
+    timeBuf = null;
+    try {
+      if (audioCtx && typeof audioCtx.close === "function" && audioCtx.state !== "closed") {
+        audioCtx.close().catch(function () {});
+      }
+    } catch (e) {}
+    audioCtx = null;
     try { if (dbFill && dbFill.style) dbFill.style.height = "0%"; } catch (e) {}
     try {
       if (statusTxt) statusTxt.textContent = L("Micròfon aturat", "Micrófono detenido");
@@ -672,20 +680,6 @@
     }
     closeTunerModal();
   };
-  btnClose.addEventListener("click", function (e) {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    closeTunerModal();
-  }, true);
-  btnClose.addEventListener("touchend", function (e) {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    closeTunerModal();
-  }, { passive: false, capture: true });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (helpBackdrop.classList.contains("on")) closeHelp();
