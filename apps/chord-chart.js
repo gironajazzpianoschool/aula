@@ -1,0 +1,2075 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   GJPS · CHORD CHART (apps/chord-chart.js)
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+  if (window.__gjChordChartLoaded) return;
+  window.__gjChordChartLoaded = true;
+
+  var mk = window.mk || function (tag, cls, text, parent) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== null && text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  };
+
+  function getChartLang() {
+    try {
+      if (window.LS && typeof window.LS.lang === "string" && window.LS.lang) {
+        return window.LS.lang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      if (typeof window.lang === "string" && window.lang) {
+        return window.lang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      if (typeof window.curLang === "string" && window.curLang) {
+        return window.curLang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      var lsLang = localStorage.getItem("gjps_lang") || localStorage.getItem("lang") || "";
+      if (lsLang) {
+        return lsLang.toLowerCase().indexOf("es") === 0 ? "es" : "ca";
+      }
+      var htmlLang = (document.documentElement.getAttribute("lang") || document.documentElement.lang || "").toLowerCase();
+      if (htmlLang.indexOf("es") === 0) return "es";
+      var bodyLang = (document.body && (document.body.getAttribute("data-lang") || document.body.lang) || "").toLowerCase();
+      if (bodyLang.indexOf("es") === 0) return "es";
+    } catch (e) {}
+    return "ca";
+  }
+
+  var L = function (ca, es) {
+    var lang = getChartLang();
+    try {
+      if (document.documentElement.lang !== lang) {
+        document.documentElement.lang = lang;
+      }
+    } catch (e) {}
+    return lang === "es" ? es : ca;
+  };
+
+  var STORAGE_KEY_SONGS = "gjps_chord_chart_v2_songs";
+  var STORAGE_KEY_FOLDERS = "gjps_chord_chart_v2_folders";
+  var LEGACY_STORAGE_KEY = "gjps_chord_chart_v1";
+
+  var NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var NOTE_NAMES_FLAT  = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+  var NOTE_TO_PC = {
+    "C": 0, "B#": 0,
+    "C#": 1, "Db": 1,
+    "D": 2,
+    "D#": 3, "Eb": 3,
+    "E": 4, "Fb": 4,
+    "F": 5, "E#": 5,
+    "F#": 6, "Gb": 6,
+    "G": 7,
+    "G#": 8, "Ab": 8,
+    "A": 9,
+    "A#": 10, "Bb": 10,
+    "B": 11, "Cb": 11
+  };
+
+  function preferFlats(rootStr) {
+    return /b/.test(rootStr || "") || /^(F|Bb|Eb|Ab|Db|Gb)$/i.test(rootStr || "");
+  }
+
+  function transposeNoteToken(tok, semitones) {
+    if (!tok) return tok;
+    var m = /^([A-G](?:#|b)?)(.*)$/.exec(tok.trim());
+    if (!m) return tok;
+    var pc = NOTE_TO_PC[m[1]];
+    if (pc === undefined) return tok;
+    var nextPc = ((pc + semitones) % 12 + 12) % 12;
+    var useFlat = semitones < 0 ? true : (semitones > 0 ? false : preferFlats(m[1]));
+    var nextRoot = useFlat ? NOTE_NAMES_FLAT[nextPc] : NOTE_NAMES_SHARP[nextPc];
+    return nextRoot + (m[2] || "");
+  }
+
+  function transposeChordString(chordText, semitones) {
+    var txt = (chordText || "").trim();
+    if (!txt || !semitones) return txt;
+    if (txt === "%" || txt === "NC" || txt === "N.C.") return txt;
+
+    var slashIdx = txt.indexOf("/");
+    if (slashIdx > 0) {
+      var leftPart = txt.slice(0, slashIdx).trim();
+      var bassPart = txt.slice(slashIdx + 1).trim();
+      var nextLeft = transposeChordString(leftPart, semitones);
+      var nextBass = /^[A-G][#b]?$/.test(bassPart) ? transposeNoteToken(bassPart, semitones) : bassPart;
+      return nextLeft + "/" + nextBass;
+    }
+
+    var m = /^([A-G](?:#|b)?)(.*)$/.exec(txt);
+    if (!m) return txt;
+    var pc = NOTE_TO_PC[m[1]];
+    if (pc === undefined) return txt;
+    var nextPc = ((pc + semitones) % 12 + 12) % 12;
+    var useFlat = preferFlats(m[1]);
+    if (semitones < 0) useFlat = true;
+    else if (semitones > 0 && !/b/.test(m[1])) useFlat = false;
+    var nextRoot = useFlat ? NOTE_NAMES_FLAT[nextPc] : NOTE_NAMES_SHARP[nextPc];
+    return nextRoot + (m[2] || "");
+  }
+
+  function makeEmptyBar(beats) {
+    var bCount = beats || 4;
+    var slots = [];
+    for (var i = 0; i < bCount; i++) slots.push("");
+    return {
+      chords: slots,
+      section: "",
+      topText: "",
+      repeatStart: false,
+      repeatEnd: false,
+      doubleBarStart: false,
+      doubleBarEnd: false,
+      repeatTimes: 0,
+      ending: "",
+      coda: false,
+      segno: false,
+      note: "",
+      isPercent: false,
+      lineBreak: false
+    };
+  }
+
+  function cloneObj(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function createDefaultFolders() {
+    return [
+      { id: "folder-jazz", name: "Jazz Standards" },
+      { id: "folder-pop-rock", name: "Pop / Rock" }
+    ];
+  }
+
+  function createSampleSongs() {
+    var s1Bars = [
+      { chords: ["C-7", "", "", ""], section: "A", topText: "", repeatStart: true, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["F7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["BbΔ7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["EbΔ7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: true, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 2, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: true },
+      { chords: ["Aø", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["D7b9", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["G-7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: true, lineBreak: true },
+
+      { chords: ["Aø", "", "", ""], section: "B", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["D7b9", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["G-7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["G7alt", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: true },
+      { chords: ["C-7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["F7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["BbΔ7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["EbΔ7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: true },
+      { chords: ["Aø", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["D7b9", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["G-7", "", "C7alt", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["F-7", "", "Bb7alt", ""], section: "", topText: "To Coda", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: true, segno: false, note: "", isPercent: false, lineBreak: true },
+      { chords: ["A7#9", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["D7b9b13", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["G-7", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: true, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 3, ending: "", coda: false, segno: false, note: "3x", isPercent: true, lineBreak: false }
+    ];
+
+    var s2Bars = [
+      { chords: ["C", "", "Gsus4/B", ""], section: "IN", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["A-7", "", "Gsus4", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["FΔ7", "", "Gsus4", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["C", "", "", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: true },
+      { chords: ["F", "", "G", ""], section: "A", topText: "", repeatStart: true, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["A-7", "", "G", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["F", "", "G", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["C", "", "G", ""], section: "", topText: "", repeatStart: false, repeatEnd: true, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 2, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: true },
+      { chords: ["A-7", "", "F", ""], section: "B", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["C", "", "G", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["A-7", "", "F", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["G", "", "E7b9", ""], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false }
+    ];
+
+    return [
+      {
+        id: "autumn-leaves-std",
+        folderId: "folder-jazz",
+        title: "Autumn Leaves",
+        feel: "Medium Swing",
+        composer: "Bill Evans Cover",
+        timeSig: "4/4",
+        barsPerRow: 4,
+        bars: s1Bars
+      },
+      {
+        id: "dont-look-back-std",
+        folderId: "folder-pop-rock",
+        title: "Don't Look Back In Anger",
+        feel: "Rock",
+        composer: "Oasis",
+        timeSig: "4/4",
+        barsPerRow: 4,
+        bars: s2Bars
+      }
+    ];
+  }
+
+  function loadFoldersFromStorage() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY_FOLDERS);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    var def = createDefaultFolders();
+    saveFoldersToStorage(def);
+    return def;
+  }
+
+  function saveFoldersToStorage(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY_FOLDERS, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function loadSongsFromStorage() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY_SONGS);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+      var legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        var legParsed = JSON.parse(legacy);
+        if (Array.isArray(legParsed) && legParsed.length) {
+          legParsed.forEach(function (s) { if (s.folderId === undefined) s.folderId = ""; });
+          saveSongsToStorage(legParsed);
+          return legParsed;
+        }
+      }
+    } catch (e) {}
+    var def = createSampleSongs();
+    saveSongsToStorage(def);
+    return def;
+  }
+
+  function saveSongsToStorage(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY_SONGS, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  var folders = loadFoldersFromStorage();
+  var songs = loadSongsFromStorage();
+  var selectedFolderFilter = "ALL";
+  var searchQuery = "";
+  var sidebarOpen = true;
+  var isEditMode = false;
+
+  var currentSongId = songs[0] ? songs[0].id : null;
+  var currentSong = cloneObj(songs[0] || {
+    id: "new-chart",
+    folderId: "",
+    title: "New Chord Chart",
+    feel: "Medium Swing",
+    composer: "",
+    timeSig: "4/4",
+    barsPerRow: 4,
+    bars: [makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4)]
+  });
+  var transposeSemi = 0;
+  var selectedBarIdx = 0;
+  var selectedSlotIdx = 0;
+  var keypadMode = "chord";
+
+  function getBeatsPerBar(songObj) {
+    var s = songObj || currentSong;
+    var parts = (s.timeSig || "4/4").split("/");
+    return Math.max(2, Math.min(8, parseInt(parts[0], 10) || 4));
+  }
+
+  function ensureBarSlots(songObj) {
+    var s = songObj || currentSong;
+    var bCount = getBeatsPerBar(s);
+    for (var i = 0; i < s.bars.length; i++) {
+      var bar = s.bars[i];
+      if (!Array.isArray(bar.chords)) bar.chords = [];
+      while (bar.chords.length < bCount) bar.chords.push("");
+      if (bar.chords.length > bCount) bar.chords.length = bCount;
+      if (bar.topText === undefined) bar.topText = "";
+      if (bar.doubleBarStart === undefined) bar.doubleBarStart = false;
+      if (bar.doubleBarEnd === undefined) bar.doubleBarEnd = false;
+    }
+  }
+
+  function getActiveBar() {
+    if (!currentSong.bars.length) {
+      currentSong.bars.push(makeEmptyBar(getBeatsPerBar()));
+    }
+    if (selectedBarIdx < 0) selectedBarIdx = 0;
+    if (selectedBarIdx >= currentSong.bars.length) selectedBarIdx = currentSong.bars.length - 1;
+    return currentSong.bars[selectedBarIdx];
+  }
+
+  function getActiveChordRaw() {
+    var bar = getActiveBar();
+    if (bar.isPercent) return "%";
+    var bCount = getBeatsPerBar();
+    if (selectedSlotIdx < 0) selectedSlotIdx = 0;
+    if (selectedSlotIdx >= bCount) selectedSlotIdx = bCount - 1;
+    return bar.chords[selectedSlotIdx] || "";
+  }
+
+  function setActiveChordFromInput(nextVal) {
+    var bar = getActiveBar();
+    var bCount = getBeatsPerBar();
+    if (selectedSlotIdx < 0) selectedSlotIdx = 0;
+    if (selectedSlotIdx >= bCount) selectedSlotIdx = bCount - 1;
+    var clean = (nextVal || "").trim();
+    if (clean === "%") {
+      bar.isPercent = true;
+      bar.chords = bar.chords.map(function () { return ""; });
+    } else {
+      bar.isPercent = false;
+      bar.chords[selectedSlotIdx] = transposeSemi ? transposeChordString(clean, -transposeSemi) : clean;
+    }
+    renderAll();
+  }
+
+  function persistCurrentSong(silent) {
+    var snapshot = cloneObj(currentSong);
+    var found = false;
+    for (var i = 0; i < songs.length; i++) {
+      if (songs[i].id === snapshot.id) {
+        songs[i] = snapshot;
+        found = true;
+        break;
+      }
+    }
+    if (!found) songs.unshift(snapshot);
+    saveSongsToStorage(songs);
+    renderLibrary();
+    if (!silent && btnSaveSong) {
+      btnSaveSong.textContent = "✓ " + L("Desat", "Guardado");
+      setTimeout(function () {
+        btnSaveSong.textContent = "💾 " + L("Desa", "Guardar");
+      }, 1100);
+    }
+  }
+
+  /* ── EXPORTACIÓ / IMPORTACIÓ JSON ──────────────────────────────────────── */
+  function exportLibraryJson() {
+    if (isEditMode) persistCurrentSong(true);
+    var payload = {
+      app: "GJPS · Chord Chart",
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      folders: folders,
+      songs: songs
+    };
+    var jsonStr = JSON.stringify(payload, null, 2);
+    var blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var stamp = new Date().toISOString().slice(0, 10);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "gjps-chord-charts-" + stamp + ".json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 200);
+  }
+
+  var jsonFileInput = document.createElement("input");
+  jsonFileInput.type = "file";
+  jsonFileInput.accept = ".json,application/json";
+  jsonFileInput.style.display = "none";
+  document.body.appendChild(jsonFileInput);
+
+  jsonFileInput.onchange = function (e) {
+    var file = e && e.target && e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var data = JSON.parse(String(ev.target.result || ""));
+        var impSongs = Array.isArray(data) ? data : (Array.isArray(data.songs) ? data.songs : null);
+        var impFolders = (!Array.isArray(data) && Array.isArray(data.folders)) ? data.folders : [];
+        if (!impSongs || !impSongs.length) {
+          alert(L("El fitxer JSON no conté cap cançó vàlida.", "El archivo JSON no contiene ninguna canción válida."));
+          return;
+        }
+
+        var mergeMode = confirm(L(
+          "Vols AFEGIR aquestes cançons i carpetes a les que ja tens?\n\n• D'acord (Acceptar): Afegeix / fusiona sense esborrar les actuals.\n• Cancel·la: Substitueix tota la biblioteca actual per les del fitxer.",
+          "¿Quieres AÑADIR estas canciones y carpetas a las que ya tienes?\n\n• Aceptar: Añade / fusiona sin borrar las actuales.\n• Cancelar: Sustituye toda la biblioteca actual por las del archivo."
+        ));
+
+        if (!mergeMode) {
+          folders = impFolders.map(function (f, i) {
+            return { id: String(f.id || ("folder-" + Date.now() + "-" + i)), name: String(f.name || L("Carpeta", "Carpeta")) };
+          });
+          songs = impSongs.map(function (s, i) {
+            var copy = cloneObj(s);
+            copy.id = String(copy.id || ("chart-" + Date.now() + "-" + i));
+            copy.folderId = copy.folderId ? String(copy.folderId) : "";
+            copy.bars = Array.isArray(copy.bars) && copy.bars.length ? copy.bars : [makeEmptyBar(4)];
+            ensureBarSlots(copy);
+            return copy;
+          });
+        } else {
+          var existingFolderIds = {};
+          folders.forEach(function (f) { existingFolderIds[f.id] = true; });
+          impFolders.forEach(function (f, i) {
+            var fid = String(f.id || ("folder-" + Date.now() + "-" + i));
+            if (!existingFolderIds[fid]) {
+              folders.push({ id: fid, name: String(f.name || L("Carpeta", "Carpeta")) });
+              existingFolderIds[fid] = true;
+            }
+          });
+
+          var existingSongIds = {};
+          songs.forEach(function (s) { existingSongIds[s.id] = true; });
+          impSongs.forEach(function (s, i) {
+            var copy = cloneObj(s);
+            if (!copy.id || existingSongIds[copy.id]) {
+              copy.id = "chart-" + Date.now() + "-" + i + "-" + Math.floor(Math.random() * 1000);
+            }
+            copy.folderId = copy.folderId ? String(copy.folderId) : "";
+            copy.bars = Array.isArray(copy.bars) && copy.bars.length ? copy.bars : [makeEmptyBar(4)];
+            ensureBarSlots(copy);
+            songs.push(copy);
+            existingSongIds[copy.id] = true;
+          });
+        }
+
+        saveFoldersToStorage(folders);
+        saveSongsToStorage(songs);
+        if (songs[0]) {
+          currentSongId = songs[0].id;
+          currentSong = cloneObj(songs[0]);
+        }
+        transposeSemi = 0;
+        selectedBarIdx = 0;
+        selectedSlotIdx = 0;
+        renderAll();
+        alert(L("Importació completada correctament.", "Importación completada correctamente."));
+      } catch (err) {
+        alert(L("No s'ha pogut llegir el fitxer JSON.", "No se ha podido leer el archivo JSON."));
+      } finally {
+        jsonFileInput.value = "";
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  };
+
+  function syncHostEditModeSuppression(active) {
+    try {
+      document.body.classList.toggle("gjc-host-edit-suppressed", !!active);
+      var selectors = [
+        "[data-edit-mode]",
+        "[data-editing]",
+        "[class*='edit-mode']",
+        "[class*='editMode']",
+        "[id*='editMode']",
+        "[id*='edit-mode']",
+        ".fab",
+        ".fabs",
+        ".float-btns",
+        ".floating-actions",
+        "[class*='fab-']",
+        "[class*='float']"
+      ];
+      document.querySelectorAll(selectors.join(",")).forEach(function (el) {
+        if (el.closest("#gjChordModal") || el.closest(".gjc-help-backdrop")) return;
+        if (active) {
+          if (!el.hasAttribute("data-gjc-prev-display")) {
+            el.setAttribute("data-gjc-prev-display", el.style.display || "");
+          }
+          el.style.setProperty("display", "none", "important");
+        } else if (el.hasAttribute("data-gjc-prev-display")) {
+          var prevD = el.getAttribute("data-gjc-prev-display");
+          el.removeAttribute("data-gjc-prev-display");
+          if (prevD) el.style.display = prevD;
+          else el.style.removeProperty("display");
+        }
+      });
+    } catch (e) {}
+  }
+
+  var oldStyle = document.getElementById("gjChordStyles");
+  if (oldStyle) oldStyle.remove();
+
+  var stEl = mk("style", null, [
+    "#gjChordModal{display:none;position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.88);backdrop-filter:blur(6px);align-items:stretch;justify-content:center;padding:0;overflow:hidden;box-sizing:border-box;}",
+    "#gjChordModal.on{display:flex !important;}",
+    "body.gjc-host-edit-suppressed [data-edit-mode], body.gjc-host-edit-suppressed [data-editing], body.gjc-host-edit-suppressed [class*='edit-mode'], body.gjc-host-edit-suppressed [class*='editMode'], body.gjc-host-edit-suppressed [id*='editMode'], body.gjc-host-edit-suppressed [id*='edit-mode'], body.gjc-host-edit-suppressed .fab, body.gjc-host-edit-suppressed .fabs, body.gjc-host-edit-suppressed [class*='fab-']{display:none !important;}",
+    ".gjc-console{width:100vw;max-width:100vw;height:100dvh;min-height:100dvh;max-height:100dvh;margin:0;background:var(--card);color:var(--ink);border:none;border-radius:0;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;overflow:hidden;}",
+    ".gjc-top{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--hair-2);flex:0 0 auto;min-width:0;flex-wrap:wrap;}",
+    ".gjc-brand{flex:1 1 auto;min-width:150px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px;overflow:hidden;}",
+    ".gjc-brand-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-mode-badge{font-size:10px;padding:2px 8px;border-radius:999px;font-weight:800;letter-spacing:.06em;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);}",
+    ".gjc-mode-badge.edit{border-color:var(--gold);color:var(--gold);background:rgba(232,176,75,.12);}",
+    ".gjc-btn-icon{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:14px;display:grid;place-items:center;cursor:pointer;flex:0 0 34px;transition:border-color .15s,color .15s;}",
+    ".gjc-btn-icon:hover{border-color:var(--gold);color:var(--gold);}",
+    ".gjc-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:5px 9px;flex:0 0 auto;}",
+    ".gjc-pill{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:9px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .12s;white-space:nowrap;}",
+    ".gjc-pill:hover{border-color:var(--gold);}",
+    ".gjc-pill.on{background:var(--gold);border-color:transparent;color:#111;font-weight:800;}",
+    ".gjc-pill.pdf{background:rgba(232,176,75,.16);border-color:var(--gold);color:var(--gold);font-weight:800;}",
+    ".gjc-pill.pdf:hover{background:var(--gold);color:#111;}",
+    ".gjc-pill.danger:hover{border-color:#ff5c5c;color:#ff5c5c;background:rgba(255,92,92,.12);}",
+    ".gjc-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:700;cursor:pointer;max-width:190px;}",
+    ".gjc-inp{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;min-width:0;}",
+    ".gjc-inp:focus{outline:none;border-color:var(--gold);}",
+
+    ".gjc-workspace{flex:1 1 0;min-height:0;display:flex;gap:12px;overflow:hidden;}",
+    ".gjc-sidebar{width:255px;min-width:220px;max-width:285px;flex:0 0 255px;background:var(--bg);border:1px solid var(--hair-2);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;z-index:5;}",
+    ".gjc-sidebar.hidden{display:none !important;}",
+    ".gjc-sb-head{display:flex;align-items:center;justify-content:space-between;gap:6px;}",
+    ".gjc-sb-title{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}",
+    ".gjc-sb-search{width:100%;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:5px 8px;font-size:11.5px;}",
+    ".gjc-sb-folders{display:flex;flex-direction:column;gap:3px;max-height:165px;overflow-y:auto;padding-bottom:6px;border-bottom:1px solid var(--hair-2);}",
+    ".gjc-folder-row{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid transparent;transition:all .1s;}",
+    ".gjc-folder-row:hover{background:var(--card);border-color:var(--hair-2);}",
+    ".gjc-folder-row.active{background:rgba(232,176,75,.15);border-color:var(--gold);color:var(--gold);}",
+    ".gjc-folder-name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-folder-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto;}",
+    ".gjc-mini-btn{border:none;background:transparent;color:inherit;opacity:.72;cursor:pointer;font-size:11px;padding:2px 4px;border-radius:4px;}",
+    ".gjc-mini-btn:hover{opacity:1;background:rgba(255,255,255,.08);}",
+    ".gjc-sb-songs{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;}",
+    ".gjc-song-item{padding:7px 9px;border-radius:9px;background:var(--card);border:1px solid var(--hair-2);cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:border-color .12s;}",
+    ".gjc-song-item:hover{border-color:var(--gold);}",
+    ".gjc-song-item.active{border-color:var(--gold);background:rgba(232,176,75,.1);}",
+    ".gjc-song-row1{display:flex;align-items:center;justify-content:space-between;gap:6px;}",
+    ".gjc-song-name{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-song-meta{font-size:10.5px;opacity:.72;display:flex;align-items:center;justify-content:space-between;gap:4px;}",
+    ".gjc-song-folder-tag{font-size:10px;padding:1px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--hair-2);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+
+    ".gjc-main{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative;}",
+    ".gjc-body{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;}",
+    ".gjc-body.editing-pad{padding-bottom:175px;}",
+
+    ".gjc-sheet{background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:14px 18px 18px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;}",
+    "html[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
+    "html[data-theme='blue'] .gjc-sheet{background:#0c1524;color:#eef4ff;border-color:#263b5e;}",
+    ".gjc-sheet-head{display:flex;flex-direction:column;gap:3px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:7px;}",
+    ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:26px;}",
+    ".gjc-sheet-title{font-size:clamp(19px,2.1vw,25px);font-weight:800;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12.5px;font-weight:600;opacity:.9;}",
+    ".gjc-sheet-feel{font-style:italic;}",
+    ".gjc-sheet-comp{text-align:right;}",
+
+    ".gjc-systems{display:flex;flex-direction:column;gap:12px;}",
+    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:16px;}",
+    ".gjc-bar{position:relative;min-height:56px;padding:6px 5px 6px;border-left:2px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
+    ".gjc-bar.editable{cursor:pointer;}",
+    ".gjc-bar:last-child{border-right:2px solid currentColor;}",
+
+    ".gjc-bar.dbl-start{border-left:none;padding-left:8px;}",
+    ".gjc-bar.dbl-start::before{content:'';position:absolute;top:0;left:0;bottom:0;border-left:2px solid currentColor;pointer-events:none;}",
+    ".gjc-bar.dbl-start::after{content:'';position:absolute;top:0;left:4px;bottom:0;border-left:2px solid currentColor;pointer-events:none;}",
+    ".gjc-bar.dbl-end{border-right:none;padding-right:8px;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines{position:absolute;top:0;right:0;bottom:0;width:6px;pointer-events:none;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines::before{content:'';position:absolute;top:0;right:4px;bottom:0;border-right:2px solid currentColor;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines::after{content:'';position:absolute;top:0;right:0;bottom:0;border-right:2px solid currentColor;}",
+
+    ".gjc-bar.rep-start{border-left:4px double currentColor;}",
+    ".gjc-bar.rep-start::before, .gjc-bar.rep-start::after{display:none;}",
+    ".gjc-bar.rep-end:last-child{border-right:4px double currentColor;}",
+    ".gjc-bar.rep-end:not(:last-child)::after{content:'';position:absolute;top:0;right:2px;bottom:0;border-right:2px solid currentColor;}",
+
+    ".gjc-bar.selected{background:rgba(232,176,75,.11);box-shadow:inset 0 0 0 1.5px rgba(232,176,75,.75);border-radius:4px;}",
+
+    ".gjc-sec-box{position:absolute;top:-15px;left:-1px;background:#d32f2f;color:#ffffff;font-size:11px;font-weight:900;line-height:1;padding:2px 6px;border-radius:3px;letter-spacing:.03em;z-index:2;white-space:nowrap;}",
+    ".gjc-top-text{position:absolute;top:-15px;left:28px;right:24px;font-size:10.5px;font-weight:800;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;opacity:.95;}",
+
+    ".gjc-ts-stack{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:900;line-height:.95;opacity:.85;}",
+    ".gjc-bar.has-ts .gjc-bar-slots{padding-left:16px;}",
+
+    ".gjc-ending{position:absolute;top:-13px;left:22px;font-size:10px;font-weight:800;border-top:2px solid currentColor;border-left:2px solid currentColor;padding:0 5px 1px 3px;line-height:1.1;}",
+
+    ".gjc-coda{position:absolute;top:-19px;right:3px;width:18px;height:18px;border:1.8px solid currentColor;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;z-index:3;background:inherit;}",
+    ".gjc-coda::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1.6px;background:currentColor;transform:translateX(-50%);}",
+    ".gjc-coda::after{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:1.6px;background:currentColor;transform:translateY(-50%);}",
+
+    ".gjc-bar-note{position:absolute;bottom:-13px;right:4px;font-size:10px;font-weight:700;opacity:.82;}",
+
+    ".gjc-bar-slots{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;gap:2px;width:100%;min-height:34px;}",
+    ".gjc-slot{min-width:0;min-height:32px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:clamp(10px,1.15vw,15.5px);font-weight:700;letter-spacing:-.025em;padding:1px 1px;user-select:none;text-align:center;white-space:nowrap;word-break:normal;overflow-wrap:normal;overflow:hidden;text-overflow:clip;}",
+    ".gjc-slot.active-slot{background:rgba(76,201,240,.22);outline:1.5px solid #4cc9f0;}",
+    ".gjc-slot.empty-slot::after{content:'·';opacity:.25;font-size:14px;}",
+    ".gjc-sheet.view-only .gjc-slot.empty-slot::after{display:none !important;}",
+    ".gjc-percent{width:100%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;opacity:.92;}",
+    ".gjc-rep-badge{position:absolute;bottom:-13px;left:4px;font-size:10px;font-weight:800;opacity:.85;}",
+
+    ".gjc-editor-dock{position:fixed;bottom:10px;right:14px;left:281px;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483646;box-shadow:0 -8px 28px rgba(0,0,0,.65);}",
+    ".gjc-editor-dock.no-sidebar{left:14px;}",
+    ".gjc-dock-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
+    ".gjc-chord-box{flex:1 1 160px;min-width:130px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
+    ".gjc-chord-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);}",
+    ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:800;outline:none;}",
+    ".gjc-keys-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;}",
+    ".gjc-key{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 3px;font-size:12px;font-weight:800;cursor:pointer;text-align:center;user-select:none;transition:all .1s;white-space:nowrap;}",
+    ".gjc-key:hover{border-color:var(--gold);color:var(--gold);}",
+    ".gjc-key.acc{color:var(--gold);}",
+    ".gjc-key.act{background:rgba(76,201,240,.15);border-color:rgba(76,201,240,.5);}",
+    ".gjc-key.danger{border-color:rgba(255,92,92,.45);color:#ff7b7b;}",
+    ".gjc-key.next{background:var(--gold);color:#111;border-color:transparent;font-weight:900;}",
+    "html[data-theme='sepia'] .gjc-key.next,html[data-theme='blue'] .gjc-key.next{color:#fff;}",
+
+    ".gjc-help-backdrop{display:none;position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;}",
+    ".gjc-help-backdrop.on{display:flex !important;}",
+    ".gjc-help-box{width:min(720px,94vw);max-height:90dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;}",
+
+    ".gjc-sheet.fit-view{padding:14px 18px 18px;gap:12px;}",
+    ".gjc-sheet.fit-view .gjc-systems{gap:10px;}",
+    ".gjc-sheet.fit-view .gjc-system{padding-top:15px;}",
+    ".gjc-sheet.fit-view .gjc-bar{min-height:54px;padding:6px 5px 6px;}",
+    ".gjc-sheet.fit-view .gjc-slot{min-height:30px;font-size:clamp(11px,1.3vw,16.5px);white-space:nowrap;overflow:hidden;text-overflow:clip;}",
+
+    "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
+    "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
+    "  .gjc-workspace{flex-direction:column !important;gap:8px !important;}",
+    "  .gjc-sidebar{width:100% !important;min-width:0 !important;max-width:none !important;flex:0 0 auto !important;max-height:20dvh !important;}",
+    "  .gjc-main{flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;}",
+    "  .gjc-body{flex:1 1 0 !important;min-height:70px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;}",
+    "  .gjc-body.editing-pad{padding-bottom:210px !important;}",
+    "  .gjc-editor-dock{left:10px !important;right:10px !important;bottom:10px !important;}",
+    "  .gjc-sheet{padding:12px 10px 16px !important;border-radius:12px !important;}",
+    "  .gjc-keys-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important;}",
+    "}",
+    "@media screen and (max-width:640px){",
+    "  .gjc-system{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px 0 !important;}",
+    "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
+    "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
+    "}"
+  ].join(" "), document.head);
+  stEl.id = "gjChordStyles";
+
+  var oldModal = document.getElementById("gjChordModal");
+  if (oldModal) oldModal.remove();
+
+  var modal = mk("div", null, null, document.body);
+  modal.id = "gjChordModal";
+
+  var consoleEl = mk("div", "gjc-console", null, modal);
+
+  /* ── TOP BAR ─────────────────────────────────────────────────────────────── */
+  var topBar = mk("div", "gjc-top", null, consoleEl);
+  var brandEl = mk("div", "gjc-brand", null, topBar);
+  var brandTitleEl = mk("span", "gjc-brand-title", "🎼 GJPS · CHORD CHART", brandEl);
+  var modeBadgeEl = mk("span", "gjc-mode-badge", "", brandEl);
+
+  var btnToggleLib = mk("button", "gjc-pill on", "📁 " + L("Biblioteca", "Biblioteca"), topBar);
+  btnToggleLib.type = "button";
+
+  var btnToggleEdit = mk("button", "gjc-pill", "✏️ " + L("Edita", "Editar"), topBar);
+  btnToggleEdit.type = "button";
+
+  var btnPdfTop = mk("button", "gjc-pill pdf", "📄 " + L("Exporta PDF", "Exportar PDF"), topBar);
+  btnPdfTop.type = "button";
+
+  var btnExportFolderPdf = mk("button", "gjc-pill pdf", "📚📄 " + L("PDF Carpeta", "PDF Carpeta"), topBar);
+  btnExportFolderPdf.type = "button";
+
+  var btnExportJson = mk("button", "gjc-pill", "⬇ JSON", topBar);
+  btnExportJson.type = "button";
+
+  var btnImportJson = mk("button", "gjc-pill", "⬆ JSON", topBar);
+  btnImportJson.type = "button";
+
+  var __savedTheme = null;
+  var __themes = [
+    { val: "dark",  icon: "🌙", ca: "Fosc",     es: "Oscuro" },
+    { val: "blue",  icon: "💧", ca: "Blau nit", es: "Azul noche" },
+    { val: "sepia", icon: "☀️", ca: "Beix",     es: "Beige" }
+  ];
+
+  function currentThemeVal() {
+    if (window.GJPSTheme && typeof window.GJPSTheme.get === "function") {
+      return window.GJPSTheme.get() || "dark";
+    }
+    return document.documentElement.getAttribute("data-theme") || "dark";
+  }
+
+  function applyChartTheme(val) {
+    if (window.GJPSTheme && typeof window.GJPSTheme.set === "function") {
+      window.GJPSTheme.set(val);
+    } else {
+      document.documentElement.setAttribute("data-theme", val);
+    }
+    if (window.GJPSTheme && typeof window.GJPSTheme.refresh === "function") {
+      try { window.GJPSTheme.refresh(); } catch (e) {}
+    }
+    updateThemeBtn();
+    renderAll();
+  }
+
+  var btnHelp = mk("button", "gjc-btn-icon", "i", topBar);
+  btnHelp.type = "button";
+  btnHelp.style.fontStyle = "italic";
+  btnHelp.style.fontWeight = "800";
+
+  var btnTheme = mk("button", "gjc-btn-icon", "", topBar);
+  btnTheme.type = "button";
+
+  var btnClose = mk("button", "gjc-btn-icon", "✕", topBar);
+  btnClose.type = "button";
+
+  function updateThemeBtn() {
+    var cur = currentThemeVal();
+    var item = __themes[0];
+    for (var i = 0; i < __themes.length; i++) {
+      if (__themes[i].val === cur) { item = __themes[i]; break; }
+    }
+    btnTheme.textContent = item.icon;
+    btnTheme.title = L(item.ca, item.es);
+  }
+  updateThemeBtn();
+
+  btnTheme.onclick = function () {
+    var cur = currentThemeVal();
+    var idx = 0;
+    for (var i = 0; i < __themes.length; i++) {
+      if (__themes[i].val === cur) { idx = i; break; }
+    }
+    var next = __themes[(idx + 1) % __themes.length];
+    applyChartTheme(next.val);
+  };
+
+  /* ── TOOLBAR (VISUALITZACIÓ + EDICIÓ) ────────────────────────────────────── */
+  var toolbar = mk("div", "gjc-toolbar", null, consoleEl);
+
+  var btnTransDown = mk("button", "gjc-pill", "♭ -1", toolbar); btnTransDown.type = "button";
+  var transBadge = mk("span", "gjc-pill", "0 st", toolbar);
+  var btnTransUp = mk("button", "gjc-pill", "♯ +1", toolbar); btnTransUp.type = "button";
+  var btnTransReset = mk("button", "gjc-pill", "↺ 0", toolbar); btnTransReset.type = "button";
+
+  btnTransDown.onclick = function () {
+    transposeSemi = Math.max(-11, transposeSemi - 1);
+    renderAll();
+  };
+  btnTransUp.onclick = function () {
+    transposeSemi = Math.min(11, transposeSemi + 1);
+    renderAll();
+  };
+  btnTransReset.onclick = function () {
+    transposeSemi = 0;
+    renderAll();
+  };
+
+  var editControlsWrap = mk("div", null, null, toolbar);
+  editControlsWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+
+  var btnSaveSong = mk("button", "gjc-pill on", "💾 " + L("Desa", "Guardar"), editControlsWrap); btnSaveSong.type = "button";
+
+  var selAssignFolder = mk("select", "gjc-sel", null, editControlsWrap);
+  selAssignFolder.title = L("Carpeta de la cançó", "Carpeta de la canción");
+  selAssignFolder.onchange = function () {
+    currentSong.folderId = this.value;
+    persistCurrentSong(true);
+  };
+
+  var inpTitle = mk("input", "gjc-inp", null, editControlsWrap);
+  inpTitle.style.width = "140px";
+  inpTitle.placeholder = L("Títol...", "Título...");
+  inpTitle.oninput = function () { currentSong.title = this.value; renderHeaderOnly(); };
+
+  var inpFeel = mk("input", "gjc-inp", null, editControlsWrap);
+  inpFeel.style.width = "105px";
+  inpFeel.placeholder = L("Estil...", "Estilo...");
+  inpFeel.oninput = function () { currentSong.feel = this.value; renderHeaderOnly(); };
+
+  var inpComposer = mk("input", "gjc-inp", null, editControlsWrap);
+  inpComposer.style.width = "115px";
+  inpComposer.placeholder = L("Autor...", "Autor...");
+  inpComposer.oninput = function () { currentSong.composer = this.value; renderHeaderOnly(); };
+
+  var selTimeSig = mk("select", "gjc-sel", null, editControlsWrap);
+  ["4/4", "3/4", "2/4", "6/8"].forEach(function (ts) {
+    var o = mk("option", null, ts, selTimeSig);
+    o.value = ts;
+  });
+  selTimeSig.onchange = function () {
+    currentSong.timeSig = this.value;
+    ensureBarSlots();
+    selectedSlotIdx = 0;
+    renderAll();
+  };
+
+  var selCols = mk("select", "gjc-sel", null, editControlsWrap);
+  [4, 2].forEach(function (c) {
+    var o = mk("option", null, c + " " + L("comp./fila", "comp./fila"), selCols);
+    o.value = String(c);
+  });
+  selCols.onchange = function () {
+    currentSong.barsPerRow = parseInt(this.value, 10) || 4;
+    renderAll();
+  };
+
+  var btnAddBar = mk("button", "gjc-pill", "+ " + L("Compàs", "Compás"), editControlsWrap); btnAddBar.type = "button";
+  var btnDelBar = mk("button", "gjc-pill danger", "🗑 " + L("Esborra compàs", "Borrar compás"), editControlsWrap); btnDelBar.type = "button";
+
+  /* ── WORKSPACE: SIDEBAR (CARPETES + LLISTAT) + FULLA D'ACORDS ────────────── */
+  var workspaceEl = mk("div", "gjc-workspace", null, consoleEl);
+
+  var sidebarEl = mk("aside", "gjc-sidebar", null, workspaceEl);
+  var sbHead = mk("div", "gjc-sb-head", null, sidebarEl);
+  var sbTitle = mk("span", "gjc-sb-title", L("Carpetes i Cançons", "Carpetas y Canciones"), sbHead);
+
+  var sbActions = mk("div", null, null, sbHead);
+  sbActions.style.cssText = "display:flex;gap:4px;";
+  var btnNewFolder = mk("button", "gjc-pill", "+ 📁", sbActions);
+  btnNewFolder.type = "button";
+  btnNewFolder.title = L("Nova carpeta", "Nueva carpeta");
+
+  var btnNewSong = mk("button", "gjc-pill on", "+ 🎵", sbActions);
+  btnNewSong.type = "button";
+  btnNewSong.title = L("Nova cançó", "Nueva canción");
+
+  var inpSearch = mk("input", "gjc-sb-search", null, sidebarEl);
+  inpSearch.placeholder = "🔍 " + L("Cerca cançó o autor...", "Buscar canción o autor...");
+  inpSearch.oninput = function () {
+    searchQuery = (this.value || "").toLowerCase().trim();
+    renderLibrary();
+  };
+
+  var sbFoldersHost = mk("div", "gjc-sb-folders", null, sidebarEl);
+
+  var sbFolderTools = mk("div", null, null, sidebarEl);
+  sbFolderTools.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:4px;";
+  var sbSongCountEl = mk("span", null, "", sbFolderTools);
+  sbSongCountEl.style.cssText = "font-size:11px;font-weight:700;opacity:.75;";
+
+  var sbSongsHost = mk("div", "gjc-sb-songs", null, sidebarEl);
+
+  var mainEl = mk("div", "gjc-main", null, workspaceEl);
+  var bodyEl = mk("div", "gjc-body", null, mainEl);
+  var sheetEl = mk("div", "gjc-sheet view-only", null, bodyEl);
+  var sheetHeadEl = mk("div", "gjc-sheet-head", null, sheetEl);
+  var sheetTitleRow = mk("div", "gjc-sheet-title-row", null, sheetHeadEl);
+  var sheetTitleEl = mk("h2", "gjc-sheet-title", "", sheetTitleRow);
+  var sheetSubEl = mk("div", "gjc-sheet-sub", null, sheetHeadEl);
+  var sheetFeelEl = mk("span", "gjc-sheet-feel", "", sheetSubEl);
+  var sheetCompEl = mk("span", "gjc-sheet-comp", "", sheetSubEl);
+  var systemsHost = mk("div", "gjc-systems", null, sheetEl);
+
+  /* ── EDITOR DOCK (SEMPRE EN CAPA SUPERIOR FIXA A BAIX EN MODE EDICIÓ) ────── */
+  var dockEl = mk("div", "gjc-editor-dock", null, document.body);
+  dockEl.style.display = "none";
+  var dockTop = mk("div", "gjc-dock-top", null, dockEl);
+
+  var btnPrev = mk("button", "gjc-pill", "◀", dockTop); btnPrev.type = "button";
+  var btnNextSlot = mk("button", "gjc-pill", "▶", dockTop); btnNextSlot.type = "button";
+
+  var chordBox = mk("div", "gjc-chord-box", null, dockTop);
+  var chordLblEl = mk("span", "gjc-chord-lbl", L("ACORD", "ACORDE"), chordBox);
+  var chordInp = mk("input", "gjc-chord-inp", null, chordBox);
+  chordInp.placeholder = "C-7, F#Δ7, G7b9, Bb-7b5, C/E...";
+  chordInp.oninput = function () {
+    setActiveChordFromInput(this.value);
+  };
+
+  var topTextBox = mk("div", "gjc-chord-box", null, dockTop);
+  topTextBox.style.cssText = "flex:1 1 150px;min-width:120px;";
+  var topTextLbl = mk("span", "gjc-chord-lbl", L("TEXT A SOBRE", "TEXTO ENCIMA"), topTextBox);
+  var topTextInp = mk("input", "gjc-chord-inp", null, topTextBox);
+  topTextInp.style.fontSize = "12.5px";
+  topTextInp.placeholder = L("Ex: D.C. al Coda, Solo...", "Ej: D.C. al Coda, Solo...");
+  topTextInp.oninput = function () {
+    var b = getActiveBar();
+    b.topText = this.value;
+    renderSystemsInto(systemsHost, currentSong, isEditMode, transposeSemi);
+  };
+
+  var btnClearChord = mk("button", "gjc-pill", "✕", dockTop); btnClearChord.type = "button";
+  var btnModeChord = mk("button", "gjc-pill on", L("Acords", "Acordes"), dockTop); btnModeChord.type = "button";
+  var btnModeSymbol = mk("button", "gjc-pill", L("Símbols / Compàs", "Símbolos / Compás"), dockTop); btnModeSymbol.type = "button";
+
+  var keysGrid = mk("div", "gjc-keys-grid", null, dockEl);
+
+  /* ── AJUDA MODAL ─────────────────────────────────────────────────────────── */
+  var helpBackdrop = mk("div", "gjc-help-backdrop", null, document.body);
+  var helpBox = mk("div", "gjc-help-box", null, helpBackdrop);
+  var helpTop = mk("div", null, null, helpBox);
+  helpTop.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;";
+  var helpTitle = mk("strong", null, "", helpTop);
+  helpTitle.style.cssText = "color:var(--gold);font-size:14px;";
+  var btnHelpClose = mk("button", "gjc-btn-icon", "✕", helpTop); btnHelpClose.type = "button";
+  var helpBodyTxt = mk("div", null, null, helpBox);
+  helpBodyTxt.style.cssText = "font-size:12.5px;line-height:1.48;display:flex;flex-direction:column;gap:8px;";
+
+  function closeHelp() {
+    helpBackdrop.classList.remove("on");
+    helpBackdrop.style.display = "none";
+  }
+  btnHelpClose.onclick = closeHelp;
+  helpBackdrop.onclick = function (e) { if (e.target === helpBackdrop) closeHelp(); };
+  btnHelp.onclick = function () {
+    helpTitle.textContent = "ℹ " + L("Instruccions · Chord Chart", "Instrucciones · Chord Chart");
+    helpBodyTxt.innerHTML = "";
+    mk("p", null, L(
+      "• Les cançons i carpetes es desen al navegador del dispositiu. Pots exportar o importar tot el repertori en format JSON amb els botons ⬇ JSON i ⬆ JSON.",
+      "• Las canciones y carpetas se guardan en el navegador del dispositivo. Puedes exportar o importar todo el repertorio en formato JSON con los botones ⬇ JSON y ⬆ JSON."
+    ), helpBodyTxt);
+    mk("p", null, L(
+      "• Mode Edició (✏️ Edita): pots escriure acords directament amb el teclat del PC o el panell inferior, afegir dobles línies d'inici/final, repeticions, seccions, Coda i text a sobre del compàs.",
+      "• Modo Edición (✏️ Editar): puedes escribir acordes directamente con el teclado del PC o el panel inferior, añadir dobles líneas de inicio/final, repeticiones, secciones, Coda y texto encima del compás."
+    ), helpBodyTxt);
+    helpBackdrop.style.display = "flex";
+    helpBackdrop.classList.add("on");
+  };
+
+  function syncChartLang() {
+    brandTitleEl.textContent = "🎼 GJPS · CHORD CHART";
+    btnHelp.title = L("Instruccions", "Instrucciones");
+    btnToggleLib.textContent = "📁 " + L("Biblioteca", "Biblioteca");
+    btnPdfTop.textContent = "📄 " + L("Exporta PDF", "Exportar PDF");
+    btnExportFolderPdf.textContent = "📚📄 " + L("PDF Carpeta", "PDF Carpeta");
+    btnExportJson.title = L("Exporta cançons i carpetes a JSON", "Exportar canciones y carpetas a JSON");
+    btnImportJson.title = L("Importa cançons i carpetes des d'un JSON", "Importar canciones y carpetas desde un JSON");
+    btnSaveSong.textContent = "💾 " + L("Desa", "Guardar");
+    btnAddBar.textContent = "+ " + L("Compàs", "Compás");
+    btnDelBar.textContent = "🗑 " + L("Esborra compàs", "Borrar compás");
+    chordLblEl.textContent = L("ACORD", "ACORDE");
+    topTextLbl.textContent = L("TEXT A SOBRE", "TEXTO ENCIMA");
+    topTextInp.placeholder = L("Ex: D.C. al Coda, Solo...", "Ej: D.C. al Coda, Solo...");
+    btnModeChord.textContent = L("Acords", "Acordes");
+    btnModeSymbol.textContent = L("Símbols / Compàs", "Símbolos / Compás");
+    sbTitle.textContent = L("Carpetes i Cançons", "Carpetas y Canciones");
+    inpSearch.placeholder = "🔍 " + L("Cerca cançó o autor...", "Buscar canción o autor...");
+    updateThemeBtn();
+  }
+
+  /* ── KEYPAD (MENORS AMB "-") ────────────────────────────────────────────── */
+  var CHORD_KEYS = [
+    { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
+    { t: "b", cls: "acc" }, { t: "#", cls: "acc" }, { t: "-", cls: "acc" }, { t: "Δ7", cls: "acc" },
+    { t: "7", cls: "acc" }, { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
+    { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" }, { t: "/", cls: "acc" },
+    { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "b13", cls: "acc" },
+    { t: "%", cls: "act", kind: "percent" },
+    { t: "⌫", cls: "act", kind: "backspace" },
+    { t: "◀", cls: "act", kind: "prev" },
+    { t: "▶", cls: "act", kind: "nextSlot" },
+    { t: "Next ▶", cls: "next", kind: "nextBar" }
+  ];
+
+  function paintKeypad() {
+    keysGrid.innerHTML = "";
+    if (keypadMode === "chord") {
+      CHORD_KEYS.forEach(function (k) {
+        var b = mk("button", "gjc-key " + (k.cls || ""), k.t, keysGrid);
+        b.type = "button";
+        b.onclick = function () {
+          var bar = getActiveBar();
+          if (k.kind === "percent") {
+            bar.isPercent = !bar.isPercent;
+            renderAll();
+            return;
+          }
+          if (k.kind === "backspace") {
+            var cur = getActiveChordRaw();
+            setActiveChordFromInput(cur.slice(0, -1));
+            return;
+          }
+          if (k.kind === "prev") {
+            moveSlot(-1);
+            return;
+          }
+          if (k.kind === "nextSlot") {
+            moveSlot(1);
+            return;
+          }
+          if (k.kind === "nextBar") {
+            moveBar(1, true);
+            return;
+          }
+          var curVal = getActiveChordRaw();
+          setActiveChordFromInput(curVal + k.t);
+        };
+      });
+    } else {
+      var symKeys = [
+        { lbl: "Sec: IN", action: function () { toggleSection("IN"); } },
+        { lbl: "Sec: A", action: function () { toggleSection("A"); } },
+        { lbl: "Sec: B", action: function () { toggleSection("B"); } },
+        { lbl: "Sec: C", action: function () { toggleSection("C"); } },
+        { lbl: "Sec: SOLO", action: function () { toggleSection("SOLO"); } },
+        { lbl: "Sec: CODA", action: function () { toggleSection("CODA"); } },
+        { lbl: "|| Doble inici", action: function () {
+          var b = getActiveBar();
+          b.doubleBarStart = !b.doubleBarStart;
+          if (b.doubleBarStart) b.repeatStart = false;
+          renderAll();
+        } },
+        { lbl: "Doble fi ||", action: function () {
+          var b = getActiveBar();
+          b.doubleBarEnd = !b.doubleBarEnd;
+          if (b.doubleBarEnd) { b.repeatEnd = false; b.repeatTimes = 0; }
+          renderAll();
+        } },
+        { lbl: "|: Rep. inici", action: function () {
+          var b = getActiveBar();
+          b.repeatStart = !b.repeatStart;
+          if (b.repeatStart) b.doubleBarStart = false;
+          renderAll();
+        } },
+        { lbl: ":| Rep. fi", action: function () {
+          var b = getActiveBar();
+          b.repeatEnd = !b.repeatEnd;
+          if (b.repeatEnd) { b.doubleBarEnd = false; if (!b.repeatTimes) b.repeatTimes = 2; }
+          renderAll();
+        } },
+        { lbl: "2x / 3x / 4x", action: function () {
+          var b = getActiveBar();
+          var cycle = [0, 2, 3, 4];
+          var idx = cycle.indexOf(b.repeatTimes || 0);
+          b.repeatTimes = cycle[(idx + 1) % cycle.length];
+          if (b.repeatTimes > 0) { b.repeatEnd = true; b.doubleBarEnd = false; }
+          renderAll();
+        } },
+        { lbl: "Casella 1. / 2.", action: function () {
+          var b = getActiveBar();
+          b.ending = b.ending === "" ? "1." : (b.ending === "1." ? "2." : "");
+          renderAll();
+        } },
+        { lbl: "⊕ Coda", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
+        { lbl: "% Compàs", action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
+        { lbl: "↵ Salt fila", action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
+        { lbl: "+ Compàs", action: function () { addBarAfterSelected(); } },
+        { lbl: "🗑 Esborra", cls: "danger", action: function () { deleteSelectedBar(); } },
+        { lbl: "Next ▶", cls: "next", action: function () { moveBar(1, true); } }
+      ];
+      symKeys.forEach(function (sk) {
+        var btn = mk("button", "gjc-key " + (sk.cls || "act"), sk.lbl, keysGrid);
+        btn.type = "button";
+        btn.onclick = sk.action;
+      });
+    }
+  }
+
+  function toggleSection(secName) {
+    var b = getActiveBar();
+    b.section = (b.section === secName) ? "" : secName;
+    renderAll();
+  }
+
+  function moveSlot(delta) {
+    var bCount = getBeatsPerBar();
+    var nextSlot = selectedSlotIdx + delta;
+    if (nextSlot < 0) {
+      if (selectedBarIdx > 0) {
+        selectedBarIdx--;
+        selectedSlotIdx = bCount - 1;
+      } else {
+        selectedSlotIdx = 0;
+      }
+    } else if (nextSlot >= bCount) {
+      if (selectedBarIdx < currentSong.bars.length - 1) {
+        selectedBarIdx++;
+        selectedSlotIdx = 0;
+      } else {
+        addBarAfterSelected();
+        selectedSlotIdx = 0;
+      }
+    } else {
+      selectedSlotIdx = nextSlot;
+    }
+    renderAll();
+  }
+
+  function moveBar(delta, createIfEnd) {
+    var target = selectedBarIdx + delta;
+    if (target < 0) {
+      selectedBarIdx = 0;
+    } else if (target >= currentSong.bars.length) {
+      if (createIfEnd) {
+        addBarAfterSelected();
+      } else {
+        selectedBarIdx = currentSong.bars.length - 1;
+      }
+    } else {
+      selectedBarIdx = target;
+    }
+    selectedSlotIdx = 0;
+    renderAll();
+  }
+
+  function addBarAfterSelected() {
+    var bCount = getBeatsPerBar();
+    var newBar = makeEmptyBar(bCount);
+    var insertPos = Math.min(currentSong.bars.length, selectedBarIdx + 1);
+    currentSong.bars.splice(insertPos, 0, newBar);
+    selectedBarIdx = insertPos;
+    selectedSlotIdx = 0;
+    renderAll();
+  }
+
+  function deleteSelectedBar() {
+    if (currentSong.bars.length <= 1) {
+      currentSong.bars[0] = makeEmptyBar(getBeatsPerBar());
+      selectedBarIdx = 0;
+      selectedSlotIdx = 0;
+      renderAll();
+      return;
+    }
+    currentSong.bars.splice(selectedBarIdx, 1);
+    if (selectedBarIdx >= currentSong.bars.length) {
+      selectedBarIdx = currentSong.bars.length - 1;
+    }
+    selectedSlotIdx = 0;
+    renderAll();
+  }
+
+  /* ── RENDERITZAT DE LA FULLA D'ACORDS ────────────────────────────────────── */
+  function buildSystemsFromBars(bars, colsPerRow) {
+    var systems = [];
+    var curSys = [];
+    for (var i = 0; i < bars.length; i++) {
+      var bar = bars[i];
+      curSys.push({ bar: bar, index: i });
+      if (curSys.length >= colsPerRow || bar.lineBreak) {
+        systems.push(curSys);
+        curSys = [];
+      }
+    }
+    if (curSys.length) systems.push(curSys);
+    return systems;
+  }
+
+  function renderSystemsInto(targetHost, songObj, interactive, semitonesOffset) {
+    targetHost.innerHTML = "";
+    ensureBarSlots(songObj);
+    var cols = parseInt(songObj.barsPerRow, 10) || 4;
+    var systems = buildSystemsFromBars(songObj.bars, cols);
+    var tsParts = (songObj.timeSig || "4/4").split("/");
+    var tsTop = tsParts[0] || "4";
+    var tsBot = tsParts[1] || "4";
+
+    systems.forEach(function (sysBars) {
+      var sysEl = mk("div", "gjc-system", null, targetHost);
+      sysEl.style.setProperty("--cols", String(cols));
+
+      sysBars.forEach(function (entry) {
+        var bar = entry.bar;
+        var bIdx = entry.index;
+        var isSelBar = interactive && (bIdx === selectedBarIdx);
+        var cls = "gjc-bar" +
+          (interactive ? " editable" : "") +
+          (bar.doubleBarStart && !bar.repeatStart ? " dbl-start" : "") +
+          (bar.doubleBarEnd && !bar.repeatEnd ? " dbl-end" : "") +
+          (bar.repeatStart ? " rep-start" : "") +
+          (bar.repeatEnd ? " rep-end" : "") +
+          (isSelBar ? " selected" : "") +
+          (bIdx === 0 ? " has-ts" : "");
+
+        var barEl = mk("div", cls, null, sysEl);
+        if (bar.doubleBarEnd && !bar.repeatEnd) {
+          mk("span", "gjc-dbl-end-lines", "", barEl);
+        }
+        if (interactive) {
+          barEl.onclick = function () {
+            selectedBarIdx = bIdx;
+            renderAll();
+          };
+        }
+
+        if (bar.section) {
+          mk("span", "gjc-sec-box", bar.section, barEl);
+        }
+
+        if (bar.topText) {
+          var topTxtEl = mk("span", "gjc-top-text", bar.topText, barEl);
+          if (!bar.section) topTxtEl.style.left = "4px";
+        }
+
+        if (bIdx === 0) {
+          var tsStack = mk("span", "gjc-ts-stack", null, barEl);
+          mk("span", null, tsTop, tsStack);
+          mk("span", null, tsBot, tsStack);
+        }
+
+        if (bar.ending) {
+          mk("span", "gjc-ending", bar.ending, barEl);
+        }
+
+        if (bar.coda) {
+          mk("span", "gjc-coda", "", barEl);
+        }
+
+        if (bar.isPercent) {
+          mk("div", "gjc-percent", "%", barEl);
+        } else {
+          var slotsRow = mk("div", "gjc-bar-slots", null, barEl);
+          bar.chords.forEach(function (rawChord, sIdx) {
+            var shownChord = transposeChordString(rawChord, semitonesOffset);
+            var isActiveSlot = interactive && isSelBar && (sIdx === selectedSlotIdx);
+            var slotCls = "gjc-slot" +
+              (isActiveSlot ? " active-slot" : "") +
+              (!shownChord ? " empty-slot" : "");
+            var slotEl = mk("div", slotCls, shownChord || "", slotsRow);
+            if (interactive) {
+              slotEl.onclick = function (e) {
+                if (e) e.stopPropagation();
+                selectedBarIdx = bIdx;
+                selectedSlotIdx = sIdx;
+                renderAll();
+              };
+            }
+          });
+        }
+
+        if (bar.repeatTimes && bar.repeatTimes > 0) {
+          mk("span", "gjc-rep-badge", bar.repeatTimes + "x", barEl);
+        }
+
+        if (bar.note) {
+          mk("span", "gjc-bar-note", bar.note, barEl);
+        }
+      });
+    });
+
+    if (!systems.length) {
+      mk("div", null, L("Cap compàs", "Sin compases"), targetHost);
+    }
+  }
+
+  /* ── EXPORTACIÓ PDF AÏLLADA (SEMPRE FONS BLANC, LLETRES NEGRES I SECCIONS VERMELLES) ── */
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "\x26amp;")
+      .replace(/</g, "\x26lt;")
+      .replace(/>/g, "\x26gt;")
+      .replace(/"/g, "\x26quot;");
+  }
+
+  function buildPrintablePageHtml(songObj, semitonesOffset) {
+    var copy = cloneObj(songObj);
+    ensureBarSlots(copy);
+    var systems = buildSystemsFromBars(copy.bars, 4);
+    var tsParts = (copy.timeSig || "4/4").split("/");
+    var tsTop = escapeHtml(tsParts[0] || "4");
+    var tsBot = escapeHtml(tsParts[1] || "4");
+    var semTxt = semitonesOffset === 0 ? "" : (" (" + (semitonesOffset > 0 ? "+" : "") + semitonesOffset + " st)");
+    var titleHtml = escapeHtml((copy.title || L("Sense títol", "Sin título")) + semTxt);
+    var feelHtml = copy.feel ? escapeHtml("(" + copy.feel + ")") : "";
+    var compHtml = escapeHtml(copy.composer || "");
+
+    var systemsHtml = systems.map(function (sysBars) {
+      var barsHtml = sysBars.map(function (entry, colIdx) {
+        var bar = entry.bar;
+        var bIdx = entry.index;
+        var isLastInRow = (colIdx === sysBars.length - 1);
+
+        var classes = ["bar"];
+        if (bar.doubleBarStart && !bar.repeatStart) classes.push("dbl-start");
+        if (bar.doubleBarEnd && !bar.repeatEnd) classes.push("dbl-end");
+        if (bar.repeatStart) classes.push("rep-start");
+        if (bar.repeatEnd && isLastInRow) classes.push("rep-end");
+        if (bar.repeatEnd && !isLastInRow) classes.push("rep-end-mid");
+        if (bIdx === 0) classes.push("has-ts");
+
+        var inner = "";
+        if (bar.doubleBarEnd && !bar.repeatEnd) {
+          inner += '<span class="dbl-end-lines"></span>';
+        }
+        if (bar.section) {
+          inner += '<span class="sec-box">' + escapeHtml(bar.section) + "</span>";
+        }
+        if (bar.topText) {
+          var leftStyle = bar.section ? "" : ' style="left:4px;"';
+          inner += '<span class="top-text"' + leftStyle + '>' + escapeHtml(bar.topText) + "</span>";
+        }
+        if (bIdx === 0) {
+          inner += '<span class="ts-stack"><span>' + tsTop + "</span><span>" + tsBot + "</span></span>";
+        }
+        if (bar.ending) {
+          inner += '<span class="ending">' + escapeHtml(bar.ending) + "</span>";
+        }
+        if (bar.coda) {
+          inner += '<span class="coda"></span>';
+        }
+        if (bar.isPercent) {
+          inner += '<div class="percent">%</div>';
+        } else {
+          var slotsHtml = bar.chords.map(function (rawChord) {
+            var shown = transposeChordString(rawChord, semitonesOffset);
+            return '<div class="slot">' + escapeHtml(shown) + "</div>";
+          }).join("");
+          inner += '<div class="bar-slots">' + slotsHtml + "</div>";
+        }
+        if (bar.repeatTimes && bar.repeatTimes > 0) {
+          inner += '<span class="rep-badge">' + escapeHtml(bar.repeatTimes + "x") + "</span>";
+        }
+        if (bar.note) {
+          inner += '<span class="bar-note">' + escapeHtml(bar.note) + "</span>";
+        }
+
+        return '<div class="' + classes.join(" ") + '">' + inner + "</div>";
+      }).join("");
+
+      return '<div class="system">' + barsHtml + "</div>";
+    }).join("");
+
+    return [
+      '<section class="print-page">',
+      '  <header class="sheet-head">',
+      '    <h1 class="sheet-title">' + titleHtml + "</h1>",
+      '    <div class="sheet-sub">',
+      '      <span class="sheet-feel">' + feelHtml + "</span>",
+      '      <span class="sheet-comp">' + compHtml + "</span>",
+      "    </div>",
+      "  </header>",
+      '  <div class="systems">' + systemsHtml + "</div>",
+      "</section>"
+    ].join("\n");
+  }
+
+  function triggerFullPagePdfExport(songList, useCurrentTranspose) {
+    if (!songList || !songList.length) return;
+
+    var pagesHtml = songList.map(function (s) {
+      var offset = (useCurrentTranspose && s.id === currentSong.id) ? transposeSemi : 0;
+      return buildPrintablePageHtml(s, offset);
+    }).join("\n");
+
+    var docHtml = [
+      "<!DOCTYPE html>",
+      "<html>",
+      "<head>",
+      '<meta charset="utf-8">',
+      "<title>" + escapeHtml(songList.length === 1 ? (songList[0].title || "Chord Chart") : "Chord Charts") + "</title>",
+      "<style>",
+      "  @page { size: A4 portrait; margin: 0; }",
+      "  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }",
+      "  html, body {",
+      "    margin: 0 !important;",
+      "    padding: 0 !important;",
+      "    width: 100% !important;",
+      "    background: #ffffff !important;",
+      "    color: #000000 !important;",
+      "    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;",
+      "  }",
+      "  .print-page {",
+      "    width: 100%;",
+      "    min-height: 297mm;",
+      "    padding: 10mm 12mm;",
+      "    background: #ffffff !important;",
+      "    color: #000000 !important;",
+      "    page-break-after: always;",
+      "    break-after: page;",
+      "  }",
+      "  .print-page:last-child {",
+      "    page-break-after: auto;",
+      "    break-after: auto;",
+      "  }",
+      "  .sheet-head {",
+      "    border-bottom: 1.5px solid #000000;",
+      "    padding-bottom: 6px;",
+      "    margin-bottom: 10px;",
+      "  }",
+      "  .sheet-title {",
+      "    margin: 0 0 4px 0;",
+      "    text-align: center;",
+      "    font-size: 20pt;",
+      "    font-weight: 800;",
+      "    color: #000000 !important;",
+      "  }",
+      "  .sheet-sub {",
+      "    display: flex;",
+      "    justify-content: space-between;",
+      "    font-size: 10.5pt;",
+      "    font-weight: 600;",
+      "    color: #000000 !important;",
+      "  }",
+      "  .sheet-feel { font-style: italic; }",
+      "  .systems { display: flex; flex-direction: column; gap: 12px; }",
+      "  .system {",
+      "    display: grid;",
+      "    grid-template-columns: repeat(4, minmax(0, 1fr));",
+      "    width: 100%;",
+      "    padding-top: 16px;",
+      "    break-inside: avoid;",
+      "    page-break-inside: avoid;",
+      "  }",
+      "  .bar {",
+      "    position: relative;",
+      "    min-height: 18mm;",
+      "    padding: 5px 5px;",
+      "    border-left: 1.5px solid #000000;",
+      "    display: flex;",
+      "    flex-direction: column;",
+      "    justify-content: center;",
+      "    background: #ffffff !important;",
+      "    overflow: visible;",
+      "  }",
+      "  .bar:last-child { border-right: 1.5px solid #000000; }",
+      "  .bar.dbl-start { border-left: none; padding-left: 8px; }",
+      "  .bar.dbl-start::before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; border-left: 1.5px solid #000000; }",
+      "  .bar.dbl-start::after { content: ''; position: absolute; top: 0; left: 3.5px; bottom: 0; border-left: 1.5px solid #000000; }",
+      "  .bar.dbl-end { border-right: none; padding-right: 8px; }",
+      "  .bar.dbl-end .dbl-end-lines { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; }",
+      "  .bar.dbl-end .dbl-end-lines::before { content: ''; position: absolute; top: 0; right: 3.5px; bottom: 0; border-right: 1.5px solid #000000; }",
+      "  .bar.dbl-end .dbl-end-lines::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; border-right: 1.5px solid #000000; }",
+      "  .bar.rep-start { border-left: 4px double #000000; }",
+      "  .bar.rep-end { border-right: 4px double #000000; }",
+      "  .bar.rep-end-mid::after {",
+      "    content: '';",
+      "    position: absolute;",
+      "    top: 0; right: 2px; bottom: 0;",
+      "    border-right: 1.5px solid #000000;",
+      "  }",
+      "  .sec-box {",
+      "    position: absolute;",
+      "    top: -15px;",
+      "    left: -1.5px;",
+      "    background: #d32f2f !important;",
+      "    color: #ffffff !important;",
+      "    font-size: 9.5pt;",
+      "    font-weight: 900;",
+      "    line-height: 1;",
+      "    padding: 2px 6px;",
+      "    border-radius: 3px;",
+      "    white-space: nowrap;",
+      "  }",
+      "  .top-text {",
+      "    position: absolute;",
+      "    top: -15px;",
+      "    left: 28px;",
+      "    right: 22px;",
+      "    font-size: 8.5pt;",
+      "    font-weight: 800;",
+      "    font-style: italic;",
+      "    white-space: nowrap;",
+      "    overflow: hidden;",
+      "    text-overflow: ellipsis;",
+      "  }",
+      "  .ts-stack {",
+      "    position: absolute;",
+      "    left: 4px;",
+      "    top: 50%;",
+      "    transform: translateY(-50%);",
+      "    display: flex;",
+      "    flex-direction: column;",
+      "    align-items: center;",
+      "    font-size: 10pt;",
+      "    font-weight: 900;",
+      "    line-height: 0.95;",
+      "  }",
+      "  .bar.has-ts .bar-slots { padding-left: 15px; }",
+      "  .ending {",
+      "    position: absolute;",
+      "    top: -13px;",
+      "    left: 22px;",
+      "    font-size: 8.5pt;",
+      "    font-weight: 800;",
+      "    border-top: 1.5px solid #000000;",
+      "    border-left: 1.5px solid #000000;",
+      "    padding: 0 5px 1px 3px;",
+      "  }",
+      "  .coda {",
+      "    position: absolute;",
+      "    top: -19px;",
+      "    right: 3px;",
+      "    width: 15px;",
+      "    height: 15px;",
+      "    border: 1.5px solid #000000;",
+      "    border-radius: 50%;",
+      "  }",
+      "  .coda::before {",
+      "    content: '';",
+      "    position: absolute;",
+      "    left: 50%; top: -3px; bottom: -3px;",
+      "    width: 1.4px; background: #000000;",
+      "    transform: translateX(-50%);",
+      "  }",
+      "  .coda::after {",
+      "    content: '';",
+      "    position: absolute;",
+      "    top: 50%; left: -3px; right: -3px;",
+      "    height: 1.4px; background: #000000;",
+      "    transform: translateY(-50%);",
+      "  }",
+      "  .bar-slots {",
+      "    display: grid;",
+      "    grid-auto-flow: column;",
+      "    grid-auto-columns: minmax(0, 1fr);",
+      "    align-items: center;",
+      "    gap: 2px;",
+      "    width: 100%;",
+      "  }",
+      "  .slot {",
+      "    min-width: 0;",
+      "    text-align: center;",
+      "    font-size: 9.5pt;",
+      "    font-weight: 700;",
+      "    letter-spacing: -0.02em;",
+      "    white-space: nowrap;",
+      "    word-break: normal;",
+      "    overflow: hidden;",
+      "    text-overflow: clip;",
+      "  }",
+      "  .percent {",
+      "    width: 100%;",
+      "    text-align: center;",
+      "    font-size: 16pt;",
+      "    font-weight: 800;",
+      "  }",
+      "  .rep-badge {",
+      "    position: absolute;",
+      "    bottom: -13px;",
+      "    left: 4px;",
+      "    font-size: 8.5pt;",
+      "    font-weight: 800;",
+      "  }",
+      "  .bar-note {",
+      "    position: absolute;",
+      "    bottom: -13px;",
+      "    right: 4px;",
+      "    font-size: 8.5pt;",
+      "    font-weight: 700;",
+      "  }",
+      "</style>",
+      "</head>",
+      "<body>",
+      pagesHtml,
+      "</body>",
+      "</html>"
+    ].join("\n");
+
+    var oldFrame = document.getElementById("gjChordIsolatedPrintFrame");
+    if (oldFrame) oldFrame.remove();
+
+    var iframe = document.createElement("iframe");
+    iframe.id = "gjChordIsolatedPrintFrame";
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    var frameDoc = iframe.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(docHtml);
+    frameDoc.close();
+
+    setTimeout(function () {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } catch (e) {
+        window.print();
+      }
+      setTimeout(function () {
+        if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 1500);
+    }, 120);
+  }
+
+  function renderHeaderOnly() {
+    var semTxt = transposeSemi === 0 ? "" : (" (" + (transposeSemi > 0 ? "+" : "") + transposeSemi + " st)");
+    sheetTitleEl.textContent = (currentSong.title || L("Sense títol", "Sin título")) + semTxt;
+    sheetFeelEl.textContent = currentSong.feel ? ("(" + currentSong.feel + ")") : "";
+    sheetCompEl.textContent = currentSong.composer || "";
+    transBadge.textContent = (transposeSemi > 0 ? "+" : "") + transposeSemi + " st";
+    transBadge.classList.toggle("on", transposeSemi !== 0);
+  }
+
+  /* ── BIBLIOTECA: CARPETES I LLISTAT DE CANÇONS ───────────────────────────── */
+  function getFolderNameById(fid) {
+    if (!fid) return L("Sense carpeta", "Sin carpeta");
+    for (var i = 0; i < folders.length; i++) {
+      if (folders[i].id === fid) return folders[i].name;
+    }
+    return L("Sense carpeta", "Sin carpeta");
+  }
+
+  function getFilteredSongs() {
+    return songs.filter(function (s) {
+      if (selectedFolderFilter === "UNFILED") {
+        if (s.folderId) return false;
+      } else if (selectedFolderFilter !== "ALL") {
+        if (s.folderId !== selectedFolderFilter) return false;
+      }
+      if (searchQuery) {
+        var hay = ((s.title || "") + " " + (s.composer || "") + " " + (s.feel || "")).toLowerCase();
+        if (hay.indexOf(searchQuery) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function syncFolderSelectors() {
+    selAssignFolder.innerHTML = "";
+    var optNone = mk("option", null, "📂 " + L("Sense carpeta", "Sin carpeta"), selAssignFolder);
+    optNone.value = "";
+    folders.forEach(function (f) {
+      var opt = mk("option", null, "📁 " + f.name, selAssignFolder);
+      opt.value = f.id;
+    });
+    selAssignFolder.value = currentSong.folderId || "";
+  }
+
+  function selectSongById(songId) {
+    var chosen = null;
+    for (var i = 0; i < songs.length; i++) {
+      if (songs[i].id === songId) { chosen = songs[i]; break; }
+    }
+    if (!chosen) return;
+    currentSongId = chosen.id;
+    currentSong = cloneObj(chosen);
+    transposeSemi = 0;
+    selectedBarIdx = 0;
+    selectedSlotIdx = 0;
+    renderAll();
+  }
+
+  function deleteSongById(songId) {
+    if (songs.length <= 1) {
+      alert(L("Ha de quedar com a mínim una cançó a la biblioteca.", "Debe quedar al menos una canción en la biblioteca."));
+      return;
+    }
+    if (!confirm(L("Vols eliminar aquesta cançó?", "¿Quieres eliminar esta canción?"))) return;
+    songs = songs.filter(function (s) { return s.id !== songId; });
+    saveSongsToStorage(songs);
+    if (currentSong.id === songId) {
+      selectSongById(songs[0].id);
+    } else {
+      renderLibrary();
+    }
+  }
+
+  function renderLibrary() {
+    syncFolderSelectors();
+    sbFoldersHost.innerHTML = "";
+
+    function makeFolderItem(id, icon, label, count, customFolderObj) {
+      var row = mk("div", "gjc-folder-row" + (selectedFolderFilter === id ? " active" : ""), null, sbFoldersHost);
+      mk("span", "gjc-folder-name", icon + " " + label + " (" + count + ")", row);
+      row.onclick = function () {
+        selectedFolderFilter = id;
+        renderLibrary();
+        renderAll();
+      };
+
+      if (customFolderObj) {
+        var acts = mk("div", "gjc-folder-actions", null, row);
+        var btnRen = mk("button", "gjc-mini-btn", "✎", acts);
+        btnRen.type = "button";
+        btnRen.title = L("Canvia el nom", "Renombrar");
+        btnRen.onclick = function (e) {
+          e.stopPropagation();
+          var nextName = prompt(L("Nou nom de la carpeta:", "Nuevo nombre de la carpeta:"), customFolderObj.name);
+          if (nextName && nextName.trim()) {
+            customFolderObj.name = nextName.trim();
+            saveFoldersToStorage(folders);
+            renderLibrary();
+          }
+        };
+
+        var btnDelF = mk("button", "gjc-mini-btn", "✕", acts);
+        btnDelF.type = "button";
+        btnDelF.title = L("Elimina carpeta", "Eliminar carpeta");
+        btnDelF.onclick = function (e) {
+          e.stopPropagation();
+          if (!confirm(L("Eliminar la carpeta? Les cançons passaran a 'Sense carpeta'.", "¿Eliminar la carpeta? Las canciones pasarán a 'Sin carpeta'."))) return;
+          songs.forEach(function (s) {
+            if (s.folderId === customFolderObj.id) s.folderId = "";
+          });
+          if (currentSong.folderId === customFolderObj.id) currentSong.folderId = "";
+          folders = folders.filter(function (f) { return f.id !== customFolderObj.id; });
+          if (selectedFolderFilter === customFolderObj.id) selectedFolderFilter = "ALL";
+          saveFoldersToStorage(folders);
+          saveSongsToStorage(songs);
+          renderLibrary();
+        };
+      }
+    }
+
+    var unfiledCount = songs.filter(function (s) { return !s.folderId; }).length;
+    makeFolderItem("ALL", "📚", L("Totes les cançons", "Todas las canciones"), songs.length, null);
+    makeFolderItem("UNFILED", "📂", L("Sense carpeta", "Sin carpeta"), unfiledCount, null);
+
+    folders.forEach(function (f) {
+      var cnt = songs.filter(function (s) { return s.folderId === f.id; }).length;
+      makeFolderItem(f.id, "📁", f.name, cnt, f);
+    });
+
+    var filtered = getFilteredSongs();
+    sbSongCountEl.textContent = filtered.length + " " + L(filtered.length === 1 ? "cançó" : "cançons", filtered.length === 1 ? "canción" : "canciones");
+    btnExportFolderPdf.disabled = filtered.length === 0 || isEditMode;
+    btnExportFolderPdf.style.opacity = (filtered.length === 0 || isEditMode) ? "0.45" : "1";
+
+    sbSongsHost.innerHTML = "";
+    if (!filtered.length) {
+      var emptyMsg = mk("div", null, L("Cap cançó en aquesta carpeta.", "Ninguna canción en esta carpeta."), sbSongsHost);
+      emptyMsg.style.cssText = "font-size:11.5px;opacity:.65;padding:10px 4px;text-align:center;";
+      return;
+    }
+
+    filtered.forEach(function (s) {
+      var isAct = s.id === currentSong.id;
+      var item = mk("div", "gjc-song-item" + (isAct ? " active" : ""), null, sbSongsHost);
+      item.onclick = function () {
+        if (isEditMode && currentSong.id !== s.id) {
+          persistCurrentSong(true);
+        }
+        selectSongById(s.id);
+      };
+
+      var r1 = mk("div", "gjc-song-row1", null, item);
+      mk("span", "gjc-song-name", s.title || L("Sense títol", "Sin título"), r1);
+
+      var itemActs = mk("div", null, null, r1);
+      itemActs.style.cssText = "display:flex;align-items:center;gap:2px;flex:0 0 auto;";
+
+      var btnMove = mk("button", "gjc-mini-btn", "📁", itemActs);
+      btnMove.type = "button";
+      btnMove.title = L("Mou a carpeta", "Mover a carpeta");
+      btnMove.onclick = function (e) {
+        e.stopPropagation();
+        if (!folders.length) {
+          alert(L("Crea primer una carpeta amb '+ 📁'.", "Crea primero una carpeta con '+ 📁'."));
+          return;
+        }
+        var choices = ["0: " + L("Sense carpeta", "Sin carpeta")];
+        folders.forEach(function (f, idx) { choices.push((idx + 1) + ": " + f.name); });
+        var ans = prompt(L("Tria el número de carpeta per a '" + s.title + "':\n", "Elige el número de carpeta para '" + s.title + "':\n") + choices.join("\n"));
+        if (ans === null) return;
+        var num = parseInt(ans, 10);
+        if (num === 0) {
+          s.folderId = "";
+        } else if (num >= 1 && num <= folders.length) {
+          s.folderId = folders[num - 1].id;
+        } else {
+          return;
+        }
+        if (currentSong.id === s.id) currentSong.folderId = s.folderId;
+        saveSongsToStorage(songs);
+        renderLibrary();
+      };
+
+      var btnDelS = mk("button", "gjc-mini-btn", "🗑", itemActs);
+      btnDelS.type = "button";
+      btnDelS.title = L("Elimina cançó", "Eliminar canción");
+      btnDelS.onclick = function (e) {
+        e.stopPropagation();
+        deleteSongById(s.id);
+      };
+
+      var r2 = mk("div", "gjc-song-meta", null, item);
+      mk("span", null, (s.composer || s.feel || "4/4"), r2);
+      mk("span", "gjc-song-folder-tag", getFolderNameById(s.folderId), r2);
+    });
+  }
+
+  /* ── RENDER PRINCIPAL ────────────────────────────────────────────────────── */
+  function renderAll() {
+    renderHeaderOnly();
+
+    var modalOpen = modal.classList.contains("on");
+    syncHostEditModeSuppression(modalOpen || isEditMode);
+
+    modeBadgeEl.textContent = isEditMode ? L("MODE EDICIÓ", "MODO EDICIÓN") : L("VISUALITZACIÓ", "VISUALIZACIÓN");
+    modeBadgeEl.classList.toggle("edit", isEditMode);
+
+    btnToggleEdit.classList.toggle("on", isEditMode);
+    btnToggleEdit.textContent = isEditMode ? ("✓ " + L("Fet", "Listo")) : ("✏️ " + L("Edita", "Editar"));
+
+    btnPdfTop.style.display = isEditMode ? "none" : "inline-flex";
+    btnExportFolderPdf.style.display = isEditMode ? "none" : "inline-flex";
+    btnExportJson.style.display = isEditMode ? "none" : "inline-flex";
+    btnImportJson.style.display = isEditMode ? "none" : "inline-flex";
+
+    editControlsWrap.style.display = isEditMode ? "flex" : "none";
+    bodyEl.classList.toggle("editing-pad", isEditMode);
+
+    var showDock = modalOpen && isEditMode;
+    dockEl.classList.toggle("no-sidebar", !sidebarOpen);
+    dockEl.style.display = showDock ? "flex" : "none";
+    dockEl.style.visibility = showDock ? "visible" : "hidden";
+
+    sheetEl.classList.toggle("view-only", !isEditMode);
+    sheetEl.classList.toggle("fit-view", !isEditMode);
+
+    sidebarEl.classList.toggle("hidden", !sidebarOpen);
+    btnToggleLib.classList.toggle("on", sidebarOpen);
+
+    if (isEditMode) {
+      var actBar = getActiveBar();
+      inpTitle.value = currentSong.title || "";
+      inpFeel.value = currentSong.feel || "";
+      inpComposer.value = currentSong.composer || "";
+      selTimeSig.value = currentSong.timeSig || "4/4";
+      selCols.value = String(currentSong.barsPerRow || 4);
+      selAssignFolder.value = currentSong.folderId || "";
+
+      if (document.activeElement !== topTextInp) {
+        topTextInp.value = actBar.topText || "";
+      }
+
+      var curDisp = getActiveChordRaw();
+      var dispTrans = (curDisp && curDisp !== "%") ? transposeChordString(curDisp, transposeSemi) : curDisp;
+      if (document.activeElement !== chordInp) {
+        chordInp.value = dispTrans || "";
+      }
+
+      btnModeChord.classList.toggle("on", keypadMode === "chord");
+      btnModeSymbol.classList.toggle("on", keypadMode === "symbol");
+      paintKeypad();
+    }
+
+    renderSystemsInto(systemsHost, currentSong, isEditMode, transposeSemi);
+    renderLibrary();
+
+    if (isEditMode) {
+      var activeBarEl = systemsHost.querySelector(".gjc-bar.selected");
+      if (activeBarEl && typeof activeBarEl.scrollIntoView === "function") {
+        activeBarEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+  }
+
+  /* ── ESDEVENIMENTS DE BOTONS I TECLAT PC ─────────────────────────────────── */
+  btnToggleLib.onclick = function () {
+    sidebarOpen = !sidebarOpen;
+    renderAll();
+  };
+
+  btnToggleEdit.onclick = function () {
+    if (isEditMode) {
+      persistCurrentSong(true);
+      isEditMode = false;
+    } else {
+      isEditMode = true;
+    }
+    renderAll();
+  };
+
+  btnExportJson.onclick = exportLibraryJson;
+  btnImportJson.onclick = function () { jsonFileInput.click(); };
+
+  btnNewFolder.onclick = function () {
+    var name = prompt(L("Nom de la nova carpeta:", "Nombre de la nueva carpeta:"));
+    if (!name || !name.trim()) return;
+    var nf = { id: "folder-" + Date.now(), name: name.trim() };
+    folders.push(nf);
+    saveFoldersToStorage(folders);
+    selectedFolderFilter = nf.id;
+    renderLibrary();
+  };
+
+  btnNewSong.onclick = function () {
+    if (isEditMode) persistCurrentSong(true);
+    var id = "chart-" + Date.now();
+    var targetFolder = (selectedFolderFilter !== "ALL" && selectedFolderFilter !== "UNFILED") ? selectedFolderFilter : "";
+    currentSongId = id;
+    currentSong = {
+      id: id,
+      folderId: targetFolder,
+      title: L("Nova cançó", "Nueva canción"),
+      feel: "Medium Swing",
+      composer: "",
+      timeSig: "4/4",
+      barsPerRow: 4,
+      bars: [
+        makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4),
+        makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4)
+      ]
+    };
+    currentSong.bars[0].section = "A";
+    currentSong.bars[3].lineBreak = true;
+    transposeSemi = 0;
+    selectedBarIdx = 0;
+    selectedSlotIdx = 0;
+    isEditMode = true;
+    persistCurrentSong(true);
+    renderAll();
+  };
+
+  btnSaveSong.onclick = function () {
+    persistCurrentSong(false);
+  };
+
+  btnAddBar.onclick = addBarAfterSelected;
+  btnDelBar.onclick = deleteSelectedBar;
+  btnPrev.onclick = function () { moveSlot(-1); };
+  btnNextSlot.onclick = function () { moveSlot(1); };
+  btnClearChord.onclick = function () {
+    var bar = getActiveBar();
+    bar.isPercent = false;
+    setActiveChordFromInput("");
+  };
+
+  btnModeChord.onclick = function () { keypadMode = "chord"; paintKeypad(); };
+  btnModeSymbol.onclick = function () { keypadMode = "symbol"; paintKeypad(); };
+
+  btnPdfTop.onclick = function () {
+    if (isEditMode) return;
+    triggerFullPagePdfExport([currentSong], true);
+  };
+
+  btnExportFolderPdf.onclick = function () {
+    if (isEditMode) return;
+    var listToExport = getFilteredSongs();
+    if (!listToExport.length) return;
+    triggerFullPagePdfExport(listToExport, true);
+  };
+
+  function openChordChart() {
+    __savedTheme = currentThemeVal();
+    isEditMode = false;
+    if (window.innerWidth <= 1180) {
+      sidebarOpen = false;
+    }
+    syncChartLang();
+    modal.classList.add("on");
+    syncHostEditModeSuppression(true);
+    renderAll();
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === "function" && window.innerWidth <= 1180) {
+        screen.orientation.lock("portrait").catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function closeChordChart() {
+    if (isEditMode) {
+      var confirmed = confirm(L(
+        "Esteu en mode edició. Si sortiu sense desar, es perdran els canvis de l'edició. Voleu sortir igualment?",
+        "Estás en modo edición. Si sales sin guardar, se perderán los cambios de la edición. ¿Quieres salir igualmente?"
+      ));
+      if (!confirmed) return;
+      isEditMode = false;
+    }
+    closeHelp();
+    if (__savedTheme) {
+      applyChartTheme(__savedTheme);
+      __savedTheme = null;
+    }
+    modal.classList.remove("on");
+    syncHostEditModeSuppression(false);
+    dockEl.style.display = "none";
+  }
+
+  btnClose.onclick = closeChordChart;
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && helpBackdrop.classList.contains("on")) {
+      closeHelp();
+      return;
+    }
+    if (!modal.classList.contains("on") || !isEditMode || helpBackdrop.classList.contains("on")) {
+      return;
+    }
+    var activeEl = document.activeElement;
+    var isTypingField = activeEl && (
+      activeEl.tagName === "INPUT" ||
+      activeEl.tagName === "TEXTAREA" ||
+      activeEl.tagName === "SELECT" ||
+      activeEl.isContentEditable
+    );
+    if (isTypingField) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    var cols = parseInt(currentSong.barsPerRow, 10) || 4;
+
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      moveSlot(-1);
+      return;
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      moveSlot(1);
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      moveBar(-cols, false);
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      moveBar(cols, false);
+      return;
+    }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      moveSlot(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      moveBar(1, true);
+      return;
+    }
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      var bar = getActiveBar();
+      if (bar.isPercent) {
+        bar.isPercent = false;
+        renderAll();
+      } else {
+        var cur = getActiveChordRaw();
+        setActiveChordFromInput(cur.slice(0, -1));
+      }
+      return;
+    }
+
+    if (e.key && e.key.length === 1) {
+      var ch = e.key;
+      if (/^[a-g]$/i.test(ch)) {
+        e.preventDefault();
+        setActiveChordFromInput(getActiveChordRaw() + ch.toUpperCase());
+      } else if (/^[A-G0-9#b\-/Δøo%]$/.test(ch)) {
+        e.preventDefault();
+        setActiveChordFromInput(getActiveChordRaw() + ch);
+      }
+    }
+  });
+
+  /* ── REGISTRE NATIU DINS D'APPS ─────────────────────────────────────────── */
+  if (Array.isArray(window.APPS) && !window.APPS.some(function (x) { return x.kind === "chordchart"; })) {
+    window.APPS.push({
+      e: "logo",
+      kind: "chordchart",
+      n: { ca: "CHORD CHART", es: "CHORD CHART" },
+      d: {
+        ca: "Editor i visualitzador d'acords estil lead sheet en xifrat americà amb carpetes, seccions, transposició i exportació a PDF.",
+        es: "Editor y visualizador de acordes estilo lead sheet en cifrado americano con carpetas, secciones, transposición y exportación a PDF."
+      }
+    });
+  }
+
+  if (typeof window.renderApps === "function") {
+    var _origRenderApps = window.renderApps;
+    window.renderApps = function () {
+      _origRenderApps.apply(this, arguments);
+      var gridApps = document.querySelector("#appsView .appgrid");
+      if (!gridApps) return;
+      gridApps.querySelectorAll(".appcard[data-appkey]").forEach(function (c) {
+        var key = c.dataset.appkey;
+        var o = (window.OV && window.OV.am && window.OV.am[key]) || {};
+        var idx = parseInt(key, 10);
+        var base = (!isNaN(idx) && window.APPS[idx]) ? window.APPS[idx] : {};
+        var kind = o.kind || base.kind || "app";
+        var btn = c.querySelector(".appgo");
+        if (!btn) return;
+        if (kind === "chordchart") {
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.textContent = (typeof window.t === "function" && window.t().appsOpen) || L("Obre", "Abrir");
+          btn.onclick = function (e) {
+            if (e) e.preventDefault();
+            openChordChart();
+          };
+        }
+      });
+    };
+  }
+
+  syncChartLang();
+  renderAll();
+  try { if (typeof window.render === "function") window.render(); } catch (e) {}
+})();
