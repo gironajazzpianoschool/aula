@@ -401,7 +401,6 @@
     }
   }
 
-  /* ── EXPORTACIÓ / IMPORTACIÓ JSON ──────────────────────────────────────── */
   function exportLibraryJson() {
     if (isEditMode) persistCurrentSong(true);
     var payload = {
@@ -559,7 +558,11 @@
     ".gjc-btn-icon{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:14px;display:grid;place-items:center;cursor:pointer;flex:0 0 34px;transition:border-color .15s,color .15s;}",
     ".gjc-btn-icon:hover{border-color:var(--gold);color:var(--gold);}",
     ".gjc-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:5px 9px;flex:0 0 auto;min-width:0;box-sizing:border-box;}",
-    ".gjc-edit-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%;}",
+
+    /* Camps d'edició: ocults per defecte i visibles només en .editing */
+    ".gjc-edit-controls{display:none;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%;}",
+    ".gjc-console.editing .gjc-edit-controls{display:flex;}",
+
     ".gjc-zoom-wrap{display:none;align-items:center;gap:4px;}",
     ".gjc-pill{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:9px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .12s;white-space:nowrap;}",
     ".gjc-pill:hover{border-color:var(--gold);}",
@@ -596,7 +599,7 @@
 
     ".gjc-main{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative;}",
     ".gjc-body{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}",
-    ".gjc-body.editing-pad{padding-bottom:185px;}",
+    ".gjc-body.editing-pad{padding-bottom:225px;}",
 
     /* El paper d'acords és l'únic que fa zoom i desplaçament */
     ".gjc-sheet{--chord-zoom:1;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
@@ -604,14 +607,14 @@
     "html[data-theme='blue'] .gjc-sheet{background:#0c1524;color:#eef4ff;border-color:#263b5e;}",
     ".gjc-sheet-head{display:flex;flex-direction:column;gap:3px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:7px;min-width:0;}",
     ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:26px;min-width:0;}",
-    ".gjc-sheet-title{font-size:calc(clamp(20px,2.2vw,26px) * var(--chord-zoom, 1));font-weight:800;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
-    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(12.5px * var(--chord-zoom, 1));font-weight:600;opacity:.9;min-width:0;}",
+    ".gjc-sheet-title{font-size:calc(clamp(22px,2.4vw,28px) * var(--chord-zoom, 1));font-weight:800;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
+    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(13px * var(--chord-zoom, 1));font-weight:600;opacity:.9;min-width:0;}",
     ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
     ".gjc-sheet-comp{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
-    ".gjc-systems{display:flex;flex-direction:column;gap:14px;}",
+    ".gjc-systems{display:flex;flex-direction:column;gap:16px;}",
     ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:18px;}",
-    ".gjc-bar{position:relative;min-height:calc(66px * var(--chord-zoom, 1));padding:6px 6px;border-left:2px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
+    ".gjc-bar{position:relative;min-height:calc(74px * var(--chord-zoom, 1));padding:6px 6px;border-left:2px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
     ".gjc-bar.editable{cursor:pointer;}",
     ".gjc-bar:last-child{border-right:2px solid currentColor;}",
 
@@ -639,40 +642,39 @@
     ".gjc-sec-box{position:absolute;top:-16px;left:-1px;background:#d32f2f;color:#ffffff;font-size:11px;font-weight:900;line-height:1;padding:2px 6px;border-radius:3px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
     ".gjc-top-text{position:absolute;top:-16px;left:28px;right:24px;font-size:10.5px;font-weight:800;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;opacity:.95;}",
 
-    ".gjc-ts-stack{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(13px * var(--chord-zoom, 1));font-weight:900;line-height:.92;color:#d32f2f;}",
-    ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(18px * var(--chord-zoom, 1));}",
+    ".gjc-ts-stack{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(14px * var(--chord-zoom, 1));font-weight:900;line-height:.92;color:#d32f2f;}",
+    ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(19px * var(--chord-zoom, 1));}",
 
     ".gjc-ending{position:absolute;top:-14px;left:22px;font-size:10px;font-weight:800;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:0 5px 1px 3px;line-height:1.1;}",
 
-    ".gjc-coda{position:absolute;top:-19px;right:3px;width:18px;height:18px;border:1.8px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;z-index:3;background:inherit;}",
+    ".gjc-coda{position:absolute;top:-19px;right:3px;width:18px;height:18px;border:1.8px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:justify-content:center;align-items:center;font-size:11px;font-weight:900;line-height:1;z-index:3;background:inherit;}",
     ".gjc-coda::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1.6px;background:#d32f2f;transform:translateX(-50%);}",
     ".gjc-coda::after{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:1.6px;background:#d32f2f;transform:translateY(-50%);}",
 
     ".gjc-bar-note{position:absolute;bottom:-13px;right:4px;font-size:10px;font-weight:700;opacity:.82;}",
 
-    /* Tipografia tipus iReal Pro: tònica molt gran i gruixuda + extensions més compactes i baixes */
-    ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(42px * var(--chord-zoom, 1));align-items:center;}",
-    ".gjc-slot{min-width:0;min-height:calc(38px * var(--chord-zoom, 1));display:inline-flex;align-items:baseline;justify-content:flex-start;border-radius:4px;font-size:calc(clamp(20px,2.5vw,31px) * var(--chord-zoom, 1));font-weight:900;line-height:1;letter-spacing:-.035em;padding:1px 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;}",
+    /* Mida gran dels acords a mida normal */
+    ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(46px * var(--chord-zoom, 1));align-items:center;}",
+    ".gjc-slot{min-width:0;min-height:calc(42px * var(--chord-zoom, 1));display:inline-flex;align-items:baseline;justify-content:flex-start;border-radius:4px;font-size:calc(clamp(25px,3.1vw,38px) * var(--chord-zoom, 1));font-weight:900;line-height:1;letter-spacing:-.035em;padding:1px 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;}",
     ".gjc-ch-main{font-size:1em;font-weight:900;line-height:1;}",
     ".gjc-ch-ext{font-size:.58em;font-weight:800;line-height:1;margin-left:1px;letter-spacing:-.02em;transform:translateY(.06em);display:inline-block;}",
     ".gjc-ch-bass{font-size:.76em;font-weight:800;line-height:1;margin-left:1px;}",
 
-    /* Mode estret (ex: per encabir 4 acords en un 4/4) */
-    ".gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(12px,1.4vw,17px) * var(--chord-zoom, 1));letter-spacing:-.05em;padding:1px 0;}",
+    /* Mode estret per encabir 4 acords en un compàs */
+    ".gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(14px,1.65vw,20px) * var(--chord-zoom, 1));letter-spacing:-.05em;padding:1px 0;}",
     ".gjc-bar.narrow-bar .gjc-ch-ext{font-size:.64em;margin-left:0;}",
 
     ".gjc-slot.active-slot{background:rgba(76,201,240,.22);outline:1.5px solid #4cc9f0;}",
     ".gjc-slot.empty-slot{align-items:center;}",
     ".gjc-slot.empty-slot::after{content:'·';opacity:.25;font-size:16px;}",
     ".gjc-sheet.view-only .gjc-slot.empty-slot::after{display:none !important;}",
-    ".gjc-percent{width:100%;display:flex;align-items:center;justify-content:center;font-size:calc(24px * var(--chord-zoom, 1));font-weight:900;opacity:.92;}",
+    ".gjc-percent{width:100%;display:flex;align-items:center;justify-content:center;font-size:calc(28px * var(--chord-zoom, 1));font-weight:900;opacity:.92;}",
     ".gjc-rep-badge{position:absolute;bottom:-14px;left:4px;font-size:11px;font-weight:900;color:#d32f2f;}",
 
-    /* Panell d'edició inferior estàtic: no fa zoom amb el visualViewport */
-    ".gjc-editor-dock{position:fixed;bottom:10px;right:14px;left:281px;transform-origin:bottom left;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483646;box-shadow:0 -8px 28px rgba(0,0,0,.65);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
-    ".gjc-editor-dock.no-sidebar{left:14px;}",
+    /* Panell d'edició inferior: compacte, mai ocupa tota la pantalla ni rep zoom */
+    ".gjc-editor-dock{position:fixed;bottom:8px;left:10px;right:10px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483646;box-shadow:0 -8px 28px rgba(0,0,0,.72);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
     ".gjc-dock-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
-    ".gjc-chord-box{flex:1 1 160px;min-width:130px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
+    ".gjc-chord-box{flex:1 1 150px;min-width:120px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
     ".gjc-chord-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}",
     ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:800;outline:none;}",
     ".gjc-keys-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;}",
@@ -689,11 +691,11 @@
     ".gjc-help-box{width:min(720px,94vw);max-height:90dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;}",
 
     ".gjc-sheet.fit-view{padding:14px 18px 18px;gap:14px;}",
-    ".gjc-sheet.fit-view .gjc-systems{gap:12px;}",
+    ".gjc-sheet.fit-view .gjc-systems{gap:14px;}",
     ".gjc-sheet.fit-view .gjc-system{padding-top:16px;}",
-    ".gjc-sheet.fit-view .gjc-bar{min-height:calc(64px * var(--chord-zoom, 1));padding:6px 6px;}",
-    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(36px * var(--chord-zoom, 1));font-size:calc(clamp(20px,2.5vw,31px) * var(--chord-zoom, 1));}",
-    ".gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(12px,1.4vw,17px) * var(--chord-zoom, 1));}",
+    ".gjc-sheet.fit-view .gjc-bar{min-height:calc(70px * var(--chord-zoom, 1));padding:6px 6px;}",
+    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(40px * var(--chord-zoom, 1));font-size:calc(clamp(25px,3.1vw,38px) * var(--chord-zoom, 1));}",
+    ".gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(14px,1.65vw,20px) * var(--chord-zoom, 1));}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
     "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
@@ -701,28 +703,27 @@
     "  .gjc-sidebar{width:100% !important;min-width:0 !important;max-width:none !important;flex:0 0 auto !important;max-height:20dvh !important;}",
     "  .gjc-main{flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;}",
     "  .gjc-body{flex:1 1 0 !important;min-height:70px !important;overflow:auto !important;-webkit-overflow-scrolling:touch;}",
-    "  .gjc-body.editing-pad{padding-bottom:210px !important;}",
-    "  .gjc-editor-dock{left:10px !important;right:10px !important;bottom:10px !important;}",
+    "  .gjc-body.editing-pad{padding-bottom:225px !important;}",
     "  .gjc-sheet{padding:12px 10px 16px !important;border-radius:12px !important;}",
     "  .gjc-keys-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important;}",
     "}",
     "@media screen and (max-width:640px){",
     "  .gjc-body{padding-right:0 !important;}",
-    "  .gjc-edit-controls{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
+    "  .gjc-console.editing .gjc-edit-controls{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
     "  .gjc-edit-controls .gjc-sel, .gjc-edit-controls .gjc-inp, .gjc-edit-controls .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
     "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
-    "  .gjc-sheet-title{font-size:calc(17px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-sheet-sub{font-size:calc(11px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
-    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(52px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
-    "  .gjc-ts-stack{left:2px !important;font-size:calc(10px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(12px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{font-size:calc(clamp(13px,3.8vw,18px) * var(--chord-zoom, 1)) !important;letter-spacing:-.03em !important;padding:0 1px !important;}",
-    "  .gjc-bar.narrow-bar .gjc-slot, .gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(8.5px,2.4vw,11.5px) * var(--chord-zoom, 1)) !important;letter-spacing:-.05em !important;}",
+    "  .gjc-sheet-title{font-size:calc(19px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-sheet-sub{font-size:calc(12px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
+    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(58px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
+    "  .gjc-ts-stack{left:2px !important;font-size:calc(11px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(13px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{font-size:calc(clamp(16px,4.5vw,22px) * var(--chord-zoom, 1)) !important;letter-spacing:-.03em !important;padding:0 1px !important;}",
+    "  .gjc-bar.narrow-bar .gjc-slot, .gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(10px,2.8vw,13px) * var(--chord-zoom, 1)) !important;letter-spacing:-.05em !important;}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
-    "  .gjc-editor-dock{padding:8px 10px !important;gap:6px !important;}",
-    "  .gjc-chord-inp{font-size:14px !important;}",
-    "  .gjc-key{padding:6px 3px !important;font-size:12px !important;}",
+    "  .gjc-editor-dock{padding:7px 9px !important;gap:5px !important;}",
+    "  .gjc-chord-inp{font-size:13.5px !important;}",
+    "  .gjc-key{padding:5px 3px !important;font-size:11.5px !important;}",
     "}"
   ].join(" "), document.head);
   stEl.id = "gjChordStyles";
@@ -735,7 +736,6 @@
 
   var consoleEl = mk("div", "gjc-console", null, modal);
 
-  /* ── TOP BAR ─────────────────────────────────────────────────────────────── */
   var topBar = mk("div", "gjc-top", null, consoleEl);
   var brandEl = mk("div", "gjc-brand", null, topBar);
   var brandTitleEl = mk("span", "gjc-brand-title", "🎼 GJPS · CHORD CHART", brandEl);
@@ -818,7 +818,6 @@
     applyChartTheme(next.val);
   };
 
-  /* ── TOOLBAR (VISUALITZACIÓ + EDICIÓ) ────────────────────────────────────── */
   var toolbar = mk("div", "gjc-toolbar", null, consoleEl);
 
   var btnTransDown = mk("button", "gjc-pill", "♭ -1", toolbar); btnTransDown.type = "button";
@@ -905,7 +904,6 @@
   var btnAddBar = mk("button", "gjc-pill", "+ " + L("Compàs", "Compás"), editControlsWrap); btnAddBar.type = "button";
   var btnDelBar = mk("button", "gjc-pill danger", "🗑 " + L("Esborra compàs", "Borrar compás"), editControlsWrap); btnDelBar.type = "button";
 
-  /* ── WORKSPACE: SIDEBAR (CARPETES + LLISTAT) + FULLA D'ACORDS ────────────── */
   var workspaceEl = mk("div", "gjc-workspace", null, consoleEl);
 
   var sidebarEl = mk("aside", "gjc-sidebar", null, workspaceEl);
@@ -949,7 +947,6 @@
   var sheetCompEl = mk("span", "gjc-sheet-comp", "", sheetSubEl);
   var systemsHost = mk("div", "gjc-systems", null, sheetEl);
 
-  /* ── EDITOR DOCK (ESTÀTIC RESPECTE AL PINCH-ZOOM DEL NAVEGADOR) ─────────── */
   var dockEl = mk("div", "gjc-editor-dock", null, document.body);
   dockEl.style.display = "none";
   var dockTop = mk("div", "gjc-dock-top", null, dockEl);
@@ -996,7 +993,7 @@
 
   var keysGrid = mk("div", "gjc-keys-grid", null, dockEl);
 
-  /* Manté el panell d'inserció estàtic davant del pinch-zoom del navegador */
+  /* Manté el panell inferior estàtic i de mida constant davant del pinch-zoom */
   function syncDockToVisualViewport() {
     var modalOpen = modal.classList.contains("on");
     var showDock = modalOpen && isEditMode;
@@ -1009,9 +1006,9 @@
     var vv = window.visualViewport;
     if (!vv) {
       dockEl.style.position = "fixed";
-      dockEl.style.left = sidebarOpen ? "281px" : "14px";
-      dockEl.style.right = "14px";
-      dockEl.style.bottom = "10px";
+      dockEl.style.left = (!sidebarOpen || window.innerWidth <= 1180) ? "10px" : "281px";
+      dockEl.style.right = "10px";
+      dockEl.style.bottom = "8px";
       dockEl.style.top = "auto";
       dockEl.style.width = "auto";
       dockEl.style.transform = "none";
@@ -1023,20 +1020,21 @@
     var scale = vv.scale || 1;
     var invScale = 1 / scale;
     var sideOffset = (!sidebarOpen || window.innerWidth <= 1180) ? 10 : 281;
-    var padX = (window.innerWidth <= 1180) ? 10 : 14;
-    var cssViewportW = vv.width * scale;
-    var availCssW = Math.max(240, cssViewportW - sideOffset - padX);
+    var padX = 10;
 
+    /* vv.width ja és l'amplada en píxels del visual viewport actual */
+    var visibleW = Math.max(240, vv.width - (sideOffset + padX) * invScale);
     dockEl.style.position = "fixed";
     dockEl.style.top = "0px";
     dockEl.style.left = "0px";
     dockEl.style.right = "auto";
     dockEl.style.bottom = "auto";
-    dockEl.style.width = availCssW + "px";
+    dockEl.style.width = (visibleW * scale).toFixed(2) + "px";
+    dockEl.style.maxHeight = Math.round(vv.height * 0.44 * scale) + "px";
 
-    var dockH = dockEl.offsetHeight || 150;
+    var dockH = dockEl.offsetHeight || 160;
     var targetX = vv.offsetLeft + (sideOffset / scale);
-    var targetY = vv.offsetTop + vv.height - (dockH + 10) * invScale;
+    var targetY = vv.offsetTop + vv.height - (dockH + 8) * invScale;
 
     dockEl.style.transform = "translate3d(" + targetX.toFixed(2) + "px, " + Math.max(0, targetY).toFixed(2) + "px, 0) scale(" + invScale.toFixed(4) + ")";
     dockEl.style.display = "flex";
@@ -1048,7 +1046,6 @@
     window.visualViewport.addEventListener("scroll", syncDockToVisualViewport);
   }
 
-  /* ── AJUDA MODAL ─────────────────────────────────────────────────────────── */
   var helpBackdrop = mk("div", "gjc-help-backdrop", null, document.body);
   var helpBox = mk("div", "gjc-help-box", null, helpBackdrop);
   var helpTop = mk("div", null, null, helpBox);
@@ -1106,7 +1103,6 @@
     updateThemeBtn();
   }
 
-  /* ── KEYPAD (MENORS AMB "-") ────────────────────────────────────────────── */
   var CHORD_KEYS = [
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
     { t: "b", cls: "acc" }, { t: "#", cls: "acc" }, { t: "-", cls: "acc" }, { t: "Δ7", cls: "acc" },
@@ -1288,7 +1284,6 @@
     renderAll();
   }
 
-  /* ── RENDERITZAT DE LA FULLA D'ACORDS ────────────────────────────────────── */
   function buildSystemsFromBars(bars, colsPerRow) {
     var systems = [];
     var curSys = [];
@@ -1493,7 +1488,6 @@
     }
   }
 
-  /* ── GENERADOR NATIU DE FITXERS .PDF REALS (COMPATIBLE IPAD DRIVE / MAIL / DESKTOP) ── */
   function toPdfWinAnsiBytes(str) {
     var s = String(str || "")
       .replace(/Δ/g, "Maj")
@@ -1764,7 +1758,6 @@
     transBadge.classList.toggle("on", transposeSemi !== 0);
   }
 
-  /* ── BIBLIOTECA: CARPETES I LLISTAT DE CANÇONS ───────────────────────────── */
   function getFolderNameById(fid) {
     if (!fid) return L("Sense carpeta", "Sin carpeta");
     for (var i = 0; i < folders.length; i++) {
@@ -1952,13 +1945,13 @@
     });
   }
 
-  /* ── RENDER PRINCIPAL ────────────────────────────────────────────────────── */
   function renderAll() {
     renderHeaderOnly();
 
     var modalOpen = modal.classList.contains("on");
     syncHostEditModeSuppression(modalOpen || isEditMode);
 
+    consoleEl.classList.toggle("editing", isEditMode);
     modeBadgeEl.textContent = isEditMode ? L("MODE EDICIÓ", "MODO EDICIÓN") : L("VISUALITZACIÓ", "VISUALIZACIÓN");
     modeBadgeEl.classList.toggle("edit", isEditMode);
 
@@ -1977,7 +1970,7 @@
     zoomBadge.textContent = Math.round(effectiveZoom * 100) + "%";
     zoomBadge.classList.toggle("on", showMobileZoom && effectiveZoom !== 1);
 
-    editControlsWrap.style.display = isEditMode ? "flex" : "none";
+    editControlsWrap.style.display = isEditMode ? "" : "none";
     bodyEl.classList.toggle("editing-pad", isEditMode);
 
     dockEl.classList.toggle("no-sidebar", !sidebarOpen);
@@ -2026,7 +2019,6 @@
     }
   }
 
-  /* ── ESDEVENIMENTS DE BOTONS I TECLAT PC ─────────────────────────────────── */
   btnToggleLib.onclick = function () {
     sidebarOpen = !sidebarOpen;
     renderAll();
@@ -2231,7 +2223,6 @@
     }
   });
 
-  /* ── REGISTRE NATIU DINS D'APPS ─────────────────────────────────────────── */
   if (Array.isArray(window.APPS) && !window.APPS.some(function (x) { return x.kind === "chordchart"; })) {
     window.APPS.push({
       e: "logo",
