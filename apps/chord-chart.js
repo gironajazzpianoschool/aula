@@ -264,6 +264,7 @@
   var searchQuery = "";
   var sidebarOpen = true;
   var isEditMode = false;
+  var mobileEditZoom = 1; // Només s'aplica als acords en mode edició a smartphone
 
   var currentSongId = songs[0] ? songs[0].id : null;
   var currentSong = cloneObj(songs[0] || {
@@ -280,6 +281,10 @@
   var selectedBarIdx = 0;
   var selectedSlotIdx = 0;
   var keypadMode = "chord";
+
+  function isSmartphoneViewport() {
+    return window.innerWidth <= 640;
+  }
 
   function getBeatsPerBar(songObj) {
     var s = songObj || currentSong;
@@ -513,7 +518,9 @@
     ".gjc-mode-badge.edit{border-color:var(--gold);color:var(--gold);background:rgba(232,176,75,.12);}",
     ".gjc-btn-icon{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);font-size:14px;display:grid;place-items:center;cursor:pointer;flex:0 0 34px;transition:border-color .15s,color .15s;}",
     ".gjc-btn-icon:hover{border-color:var(--gold);color:var(--gold);}",
-    ".gjc-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:5px 9px;flex:0 0 auto;}",
+    ".gjc-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:5px 9px;flex:0 0 auto;min-width:0;box-sizing:border-box;}",
+    ".gjc-edit-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%;}",
+    ".gjc-zoom-wrap{display:none;align-items:center;gap:4px;}",
     ".gjc-pill{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:9px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .12s;white-space:nowrap;}",
     ".gjc-pill:hover{border-color:var(--gold);}",
     ".gjc-pill.on{background:var(--gold);border-color:transparent;color:#111;font-weight:800;}",
@@ -548,18 +555,18 @@
     ".gjc-song-folder-tag{font-size:10px;padding:1px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--hair-2);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
     ".gjc-main{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative;}",
-    ".gjc-body{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;}",
+    ".gjc-body{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;}",
     ".gjc-body.editing-pad{padding-bottom:175px;}",
 
-    ".gjc-sheet{background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:14px 18px 18px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;}",
+    ".gjc-sheet{--chord-zoom:1;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:14px 18px 18px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;max-width:100%;}",
     "html[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
     "html[data-theme='blue'] .gjc-sheet{background:#0c1524;color:#eef4ff;border-color:#263b5e;}",
-    ".gjc-sheet-head{display:flex;flex-direction:column;gap:3px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:7px;}",
-    ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:26px;}",
-    ".gjc-sheet-title{font-size:clamp(19px,2.1vw,25px);font-weight:800;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
-    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12.5px;font-weight:600;opacity:.9;}",
-    ".gjc-sheet-feel{font-style:italic;}",
-    ".gjc-sheet-comp{text-align:right;}",
+    ".gjc-sheet-head{display:flex;flex-direction:column;gap:3px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:7px;min-width:0;}",
+    ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:26px;min-width:0;}",
+    ".gjc-sheet-title{font-size:clamp(19px,2.1vw,25px);font-weight:800;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
+    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12.5px;font-weight:600;opacity:.9;min-width:0;}",
+    ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-sheet-comp{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
     ".gjc-systems{display:flex;flex-direction:column;gap:12px;}",
     ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:16px;}",
@@ -604,7 +611,8 @@
     ".gjc-percent{width:100%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;opacity:.92;}",
     ".gjc-rep-badge{position:absolute;bottom:-13px;left:4px;font-size:10px;font-weight:800;opacity:.85;}",
 
-    ".gjc-editor-dock{position:fixed;bottom:10px;right:14px;left:281px;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483646;box-shadow:0 -8px 28px rgba(0,0,0,.65);}",
+    /* Panell d'edició inferior estàndard (no s'amplia ni es fa zoom) */
+    ".gjc-editor-dock{position:fixed;bottom:10px;right:14px;left:281px;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483646;box-shadow:0 -8px 28px rgba(0,0,0,.65);box-sizing:border-box;font-size:12px;}",
     ".gjc-editor-dock.no-sidebar{left:14px;}",
     ".gjc-dock-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
     ".gjc-chord-box{flex:1 1 160px;min-width:130px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
@@ -642,15 +650,20 @@
     "}",
     "@media screen and (max-width:640px){",
     "  .gjc-body{padding-right:0 !important;}",
-    "  .gjc-sheet{padding:10px 4px 14px !important;}",
-    "  .gjc-sheet.fit-view{padding:10px 4px 14px !important;}",
-    "  .gjc-bar{min-height:46px !important;padding:4px 2px !important;}",
-    "  .gjc-sheet.fit-view .gjc-bar{min-height:46px !important;padding:4px 2px !important;}",
-    "  .gjc-ts-stack{left:1.5px !important;font-size:9px !important;}",
-    "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:10px !important;}",
-    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{font-size:clamp(7px,2.35vw,10.5px) !important;letter-spacing:-.05em !important;padding:0 !important;}",
+    "  .gjc-edit-controls{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
+    "  .gjc-edit-controls .gjc-sel, .gjc-edit-controls .gjc-inp, .gjc-edit-controls .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
+    "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 4px 14px !important;}",
+    "  .gjc-sheet-title{font-size:17px !important;}",
+    "  .gjc-sheet-sub{font-size:11px !important;gap:6px !important;}",
+    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(44px * var(--chord-zoom, 1)) !important;padding:4px 2px !important;}",
+    "  .gjc-ts-stack{left:1.5px !important;font-size:calc(9px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(10px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{font-size:calc(clamp(7px,2.35vw,10.5px) * var(--chord-zoom, 1)) !important;letter-spacing:-.05em !important;padding:0 !important;}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
+    "  .gjc-editor-dock{padding:8px 10px !important;gap:6px !important;}",
+    "  .gjc-chord-inp{font-size:14px !important;}",
+    "  .gjc-key{padding:6px 3px !important;font-size:12px !important;}",
     "}"
   ].join(" "), document.head);
   stEl.id = "gjChordStyles";
@@ -767,8 +780,25 @@
     renderAll();
   };
 
-  var editControlsWrap = mk("div", null, null, toolbar);
-  editControlsWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+  var zoomWrap = mk("div", "gjc-zoom-wrap", null, toolbar);
+  var btnZoomOut = mk("button", "gjc-pill", "🔍-", zoomWrap); btnZoomOut.type = "button";
+  var zoomBadge = mk("span", "gjc-pill", "100%", zoomWrap);
+  var btnZoomIn = mk("button", "gjc-pill", "🔍+", zoomWrap); btnZoomIn.type = "button";
+
+  btnZoomOut.onclick = function () {
+    mobileEditZoom = Math.max(0.85, Math.round((mobileEditZoom - 0.1) * 100) / 100);
+    renderAll();
+  };
+  btnZoomIn.onclick = function () {
+    mobileEditZoom = Math.min(1.35, Math.round((mobileEditZoom + 0.1) * 100) / 100);
+    renderAll();
+  };
+  zoomBadge.onclick = function () {
+    mobileEditZoom = 1;
+    renderAll();
+  };
+
+  var editControlsWrap = mk("div", "gjc-edit-controls", null, toolbar);
 
   var btnSaveSong = mk("button", "gjc-pill on", "💾 " + L("Desa", "Guardar"), editControlsWrap); btnSaveSong.type = "button";
 
@@ -780,17 +810,14 @@
   };
 
   var inpTitle = mk("input", "gjc-inp", null, editControlsWrap);
-  inpTitle.style.width = "140px";
   inpTitle.placeholder = L("Títol...", "Título...");
   inpTitle.oninput = function () { currentSong.title = this.value; renderHeaderOnly(); };
 
   var inpFeel = mk("input", "gjc-inp", null, editControlsWrap);
-  inpFeel.style.width = "105px";
   inpFeel.placeholder = L("Estil...", "Estilo...");
   inpFeel.oninput = function () { currentSong.feel = this.value; renderHeaderOnly(); };
 
   var inpComposer = mk("input", "gjc-inp", null, editControlsWrap);
-  inpComposer.style.width = "115px";
   inpComposer.placeholder = L("Autor...", "Autor...");
   inpComposer.oninput = function () { currentSong.composer = this.value; renderHeaderOnly(); };
 
@@ -1788,6 +1815,13 @@
     btnExportJson.style.display = isEditMode ? "none" : "inline-flex";
     btnImportJson.style.display = isEditMode ? "none" : "inline-flex";
 
+    var showMobileZoom = isEditMode && isSmartphoneViewport();
+    zoomWrap.style.display = showMobileZoom ? "inline-flex" : "none";
+    var effectiveZoom = showMobileZoom ? mobileEditZoom : 1;
+    sheetEl.style.setProperty("--chord-zoom", String(effectiveZoom));
+    zoomBadge.textContent = Math.round(effectiveZoom * 100) + "%";
+    zoomBadge.classList.toggle("on", showMobileZoom && effectiveZoom !== 1);
+
     editControlsWrap.style.display = isEditMode ? "flex" : "none";
     bodyEl.classList.toggle("editing-pad", isEditMode);
 
@@ -1923,9 +1957,14 @@
     triggerFullPagePdfExport(listToExport, true);
   };
 
+  window.addEventListener("resize", function () {
+    if (modal.classList.contains("on")) renderAll();
+  });
+
   function openChordChart() {
     __savedTheme = currentThemeVal();
     isEditMode = false;
+    mobileEditZoom = 1;
     if (window.innerWidth <= 1180) {
       sidebarOpen = false;
     }
