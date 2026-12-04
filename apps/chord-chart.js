@@ -299,6 +299,8 @@
   var searchQuery = "";
   var sidebarOpen = true;
   var isEditMode = false;
+  var paperOnlyMode = false;
+  var wakeLockSentinel = null;
   var mobileEditZoom = 1;
   var narrowInsertMode = false;
 
@@ -321,6 +323,70 @@
   function isSmartphoneViewport() {
     return window.innerWidth <= 640;
   }
+
+  function requestScreenWakeLock() {
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+        navigator.wakeLock.request("screen").then(function (sentinel) {
+          wakeLockSentinel = sentinel;
+          sentinel.addEventListener("release", function () {
+            wakeLockSentinel = null;
+          });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function releaseScreenWakeLock() {
+    try {
+      if (wakeLockSentinel && typeof wakeLockSentinel.release === "function") {
+        wakeLockSentinel.release().catch(function () {});
+      }
+    } catch (e) {}
+    wakeLockSentinel = null;
+  }
+
+  function enterPaperFullscreen() {
+    paperOnlyMode = true;
+    if (isEditMode) {
+      persistCurrentSong(true);
+      isEditMode = false;
+    }
+    requestScreenWakeLock();
+    try {
+      if (!document.fullscreenElement && modal.requestFullscreen) {
+        modal.requestFullscreen().catch(function () {});
+      }
+    } catch (e) {}
+    renderAll();
+  }
+
+  function exitPaperFullscreen() {
+    paperOnlyMode = false;
+    releaseScreenWakeLock();
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(function () {});
+      }
+    } catch (e) {}
+    renderAll();
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && paperOnlyMode && modal.classList.contains("on")) {
+      requestScreenWakeLock();
+    } else if (document.visibilityState === "hidden") {
+      releaseScreenWakeLock();
+    }
+  });
+
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && paperOnlyMode) {
+      paperOnlyMode = false;
+      releaseScreenWakeLock();
+      renderAll();
+    }
+  });
 
   function getBeatsPerBar(songObj) {
     var s = songObj || currentSong;
@@ -526,7 +592,7 @@
         "[class*='float']"
       ];
       document.querySelectorAll(selectors.join(",")).forEach(function (el) {
-        if (el.closest("#gjChordModal") || el.closest(".gjc-help-backdrop")) return;
+        if (el.closest("#gjChordModal") || el.closest(".gjc-help-backdrop") || el.classList.contains("gjc-editor-dock")) return;
         if (active) {
           if (!el.hasAttribute("data-gjc-prev-display")) {
             el.setAttribute("data-gjc-prev-display", el.style.display || "");
@@ -550,6 +616,11 @@
     "#gjChordModal.on{display:flex !important;}",
     "body.gjc-host-edit-suppressed [data-edit-mode], body.gjc-host-edit-suppressed [data-editing], body.gjc-host-edit-suppressed [class*='edit-mode'], body.gjc-host-edit-suppressed [class*='editMode'], body.gjc-host-edit-suppressed [id*='editMode'], body.gjc-host-edit-suppressed [id*='edit-mode'], body.gjc-host-edit-suppressed .fab, body.gjc-host-edit-suppressed .fabs, body.gjc-host-edit-suppressed [class*='fab-']{display:none !important;}",
     ".gjc-console{width:100vw;max-width:100vw;height:100dvh;min-height:100dvh;max-height:100dvh;margin:0;background:var(--card);color:var(--ink);border:none;border-radius:0;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;overflow:hidden;}",
+    ".gjc-console.paper-only{padding:6px 8px 8px !important;gap:0 !important;background:#0b0c10;}",
+    ".gjc-console.paper-only .gjc-top, .gjc-console.paper-only .gjc-toolbar, .gjc-console.paper-only .gjc-sidebar{display:none !important;}",
+    ".gjc-console.paper-only .gjc-body{padding-right:0 !important;padding-bottom:0 !important;}",
+    ".gjc-console.paper-only .gjc-sheet{border-radius:10px !important;}",
+    ".gjc-exit-paper-btn{position:fixed;top:10px;right:12px;z-index:2147483647;background:rgba(20,22,28,.82);color:#f5f6fa;border:1.5px solid var(--gold);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);}",
     ".gjc-top{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--hair-2);flex:0 0 auto;min-width:0;flex-wrap:wrap;}",
     ".gjc-brand{flex:1 1 auto;min-width:150px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px;overflow:hidden;}",
     ".gjc-brand-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
@@ -559,7 +630,6 @@
     ".gjc-btn-icon:hover{border-color:var(--gold);color:var(--gold);}",
     ".gjc-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:5px 9px;flex:0 0 auto;min-width:0;box-sizing:border-box;}",
 
-    /* Camps d'edició: ocults per defecte i visibles només en .editing */
     ".gjc-edit-controls{display:none;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%;}",
     ".gjc-console.editing .gjc-edit-controls{display:flex;}",
 
@@ -599,80 +669,80 @@
 
     ".gjc-main{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative;}",
     ".gjc-body{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}",
-    ".gjc-body.editing-pad{padding-bottom:225px;}",
+    ".gjc-body.editing-pad{padding-bottom:235px;}",
 
-    /* El paper d'acords és l'únic que fa zoom i desplaçament */
-    ".gjc-sheet{--chord-zoom:1;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
+    ".gjc-sheet{--chord-zoom:1;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:16px 20px 20px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
     "html[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
     "html[data-theme='blue'] .gjc-sheet{background:#0c1524;color:#eef4ff;border-color:#263b5e;}",
     ".gjc-sheet-head{display:flex;flex-direction:column;gap:3px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:7px;min-width:0;}",
-    ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:26px;min-width:0;}",
-    ".gjc-sheet-title{font-size:calc(clamp(22px,2.4vw,28px) * var(--chord-zoom, 1));font-weight:800;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
-    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(13px * var(--chord-zoom, 1));font-weight:600;opacity:.9;min-width:0;}",
+    ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:28px;min-width:0;}",
+    ".gjc-sheet-title{font-size:calc(clamp(24px,2.6vw,32px) * var(--chord-zoom, 1));font-weight:800;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
+    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(14px * var(--chord-zoom, 1));font-weight:600;opacity:.92;min-width:0;}",
     ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
     ".gjc-sheet-comp{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
-    ".gjc-systems{display:flex;flex-direction:column;gap:16px;}",
-    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:18px;}",
-    ".gjc-bar{position:relative;min-height:calc(74px * var(--chord-zoom, 1));padding:6px 6px;border-left:2px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
+    ".gjc-systems{display:flex;flex-direction:column;gap:18px;}",
+    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:20px;}",
+    ".gjc-bar{position:relative;min-height:calc(84px * var(--chord-zoom, 1));padding:7px 8px;border-left:2.2px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
     ".gjc-bar.editable{cursor:pointer;}",
-    ".gjc-bar:last-child{border-right:2px solid currentColor;}",
+    ".gjc-bar:last-child{border-right:2.2px solid currentColor;}",
 
-    /* Línies dobles i repeticions en vermell (#d32f2f) */
-    ".gjc-bar.dbl-start{border-left:none;padding-left:10px;}",
-    ".gjc-bar.dbl-start::before{content:'';position:absolute;top:0;left:0;bottom:0;border-left:2.2px solid #d32f2f;pointer-events:none;z-index:2;}",
-    ".gjc-bar.dbl-start::after{content:'';position:absolute;top:0;left:4.5px;bottom:0;border-left:2.2px solid #d32f2f;pointer-events:none;z-index:2;}",
-    ".gjc-bar.dbl-end{border-right:none;padding-right:10px;}",
+    ".gjc-bar.dbl-start{border-left:none;padding-left:11px;}",
+    ".gjc-bar.dbl-start::before{content:'';position:absolute;top:0;left:0;bottom:0;border-left:2.4px solid #d32f2f;pointer-events:none;z-index:2;}",
+    ".gjc-bar.dbl-start::after{content:'';position:absolute;top:0;left:4.8px;bottom:0;border-left:2.4px solid #d32f2f;pointer-events:none;z-index:2;}",
+    ".gjc-bar.dbl-end{border-right:none;padding-right:11px;}",
     ".gjc-bar.dbl-end .gjc-dbl-end-lines{position:absolute;top:0;right:0;bottom:0;width:8px;pointer-events:none;z-index:2;}",
-    ".gjc-bar.dbl-end .gjc-dbl-end-lines::before{content:'';position:absolute;top:0;right:4.5px;bottom:0;border-right:2.2px solid #d32f2f;}",
-    ".gjc-bar.dbl-end .gjc-dbl-end-lines::after{content:'';position:absolute;top:0;right:0;bottom:0;border-right:2.2px solid #d32f2f;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines::before{content:'';position:absolute;top:0;right:4.8px;bottom:0;border-right:2.4px solid #d32f2f;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines::after{content:'';position:absolute;top:0;right:0;bottom:0;border-right:2.4px solid #d32f2f;}",
 
-    ".gjc-bar.rep-start{border-left:4px double #d32f2f;padding-left:12px;}",
+    ".gjc-bar.rep-start{border-left:4px double #d32f2f;padding-left:13px;}",
     ".gjc-bar.rep-start::before, .gjc-bar.rep-start::after{display:none;}",
     ".gjc-bar.rep-start .gjc-rep-dots-start{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2;}",
-    ".gjc-bar.rep-start .gjc-rep-dots-start span{width:4px;height:4px;border-radius:50%;background:#d32f2f;}",
+    ".gjc-bar.rep-start .gjc-rep-dots-start span{width:4.5px;height:4.5px;border-radius:50%;background:#d32f2f;}",
 
-    ".gjc-bar.rep-end:last-child{border-right:4px double #d32f2f;padding-right:12px;}",
+    ".gjc-bar.rep-end:last-child{border-right:4px double #d32f2f;padding-right:13px;}",
     ".gjc-bar.rep-end:not(:last-child)::after{content:'';position:absolute;top:0;right:2px;bottom:0;border-right:4px double #d32f2f;pointer-events:none;z-index:2;}",
     ".gjc-bar.rep-end .gjc-rep-dots-end{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2;}",
-    ".gjc-bar.rep-end .gjc-rep-dots-end span{width:4px;height:4px;border-radius:50%;background:#d32f2f;}",
+    ".gjc-bar.rep-end .gjc-rep-dots-end span{width:4.5px;height:4.5px;border-radius:50%;background:#d32f2f;}",
 
-    ".gjc-bar.selected{background:rgba(232,176,75,.11);box-shadow:inset 0 0 0 1.5px rgba(232,176,75,.75);border-radius:4px;}",
+    ".gjc-bar.selected{background:rgba(232,176,75,.12);box-shadow:inset 0 0 0 1.5px rgba(232,176,75,.8);border-radius:4px;}",
 
-    ".gjc-sec-box{position:absolute;top:-16px;left:-1px;background:#d32f2f;color:#ffffff;font-size:11px;font-weight:900;line-height:1;padding:2px 6px;border-radius:3px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
-    ".gjc-top-text{position:absolute;top:-16px;left:28px;right:24px;font-size:10.5px;font-weight:800;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;opacity:.95;}",
+    ".gjc-sec-box{position:absolute;top:-17px;left:-1px;background:#d32f2f;color:#ffffff;font-size:12px;font-weight:900;line-height:1;padding:2.5px 7px;border-radius:3px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
+    ".gjc-top-text{position:absolute;top:-17px;left:32px;right:24px;font-size:11.5px;font-weight:800;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;opacity:.95;}",
 
-    ".gjc-ts-stack{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(14px * var(--chord-zoom, 1));font-weight:900;line-height:.92;color:#d32f2f;}",
-    ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(19px * var(--chord-zoom, 1));}",
+    /* Mètrica de compàs més gran i clara */
+    ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(19px * var(--chord-zoom, 1));font-weight:900;line-height:.94;color:#d32f2f;}",
+    ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(25px * var(--chord-zoom, 1));}",
 
-    ".gjc-ending{position:absolute;top:-14px;left:22px;font-size:10px;font-weight:800;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:0 5px 1px 3px;line-height:1.1;}",
+    /* Caselles de repetició (1., 2., 3., 4.) */
+    ".gjc-ending{position:absolute;top:-16px;left:24px;right:2px;font-size:calc(12.5px * var(--chord-zoom, 1));font-weight:900;color:#d32f2f;border-top:2.2px solid #d32f2f;border-left:2.2px solid #d32f2f;padding:1px 6px 1px 4px;line-height:1.1;z-index:3;}",
 
-    ".gjc-coda{position:absolute;top:-19px;right:3px;width:18px;height:18px;border:1.8px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:justify-content:center;align-items:center;font-size:11px;font-weight:900;line-height:1;z-index:3;background:inherit;}",
-    ".gjc-coda::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1.6px;background:#d32f2f;transform:translateX(-50%);}",
-    ".gjc-coda::after{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:1.6px;background:#d32f2f;transform:translateY(-50%);}",
+    ".gjc-coda{position:absolute;top:-20px;right:3px;width:19px;height:19px;border:1.9px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;line-height:1;z-index:3;background:inherit;}",
+    ".gjc-coda::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1.7px;background:#d32f2f;transform:translateX(-50%);}",
+    ".gjc-coda::after{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:1.7px;background:#d32f2f;transform:translateY(-50%);}",
 
-    ".gjc-bar-note{position:absolute;bottom:-13px;right:4px;font-size:10px;font-weight:700;opacity:.82;}",
+    ".gjc-bar-note{position:absolute;bottom:-14px;right:5px;font-size:11px;font-weight:700;opacity:.85;}",
 
     /* Mida gran dels acords a mida normal */
-    ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(46px * var(--chord-zoom, 1));align-items:center;}",
-    ".gjc-slot{min-width:0;min-height:calc(42px * var(--chord-zoom, 1));display:inline-flex;align-items:baseline;justify-content:flex-start;border-radius:4px;font-size:calc(clamp(25px,3.1vw,38px) * var(--chord-zoom, 1));font-weight:900;line-height:1;letter-spacing:-.035em;padding:1px 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;}",
+    ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(52px * var(--chord-zoom, 1));align-items:center;}",
+    ".gjc-slot{min-width:0;min-height:calc(48px * var(--chord-zoom, 1));display:inline-flex;align-items:baseline;justify-content:flex-start;border-radius:4px;font-size:calc(clamp(30px,3.8vw,48px) * var(--chord-zoom, 1));font-weight:900;line-height:1;letter-spacing:-.035em;padding:1px 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;}",
     ".gjc-ch-main{font-size:1em;font-weight:900;line-height:1;}",
     ".gjc-ch-ext{font-size:.58em;font-weight:800;line-height:1;margin-left:1px;letter-spacing:-.02em;transform:translateY(.06em);display:inline-block;}",
     ".gjc-ch-bass{font-size:.76em;font-weight:800;line-height:1;margin-left:1px;}",
 
-    /* Mode estret per encabir 4 acords en un compàs */
-    ".gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(14px,1.65vw,20px) * var(--chord-zoom, 1));letter-spacing:-.05em;padding:1px 0;}",
+    ".gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(16px,1.9vw,23px) * var(--chord-zoom, 1));letter-spacing:-.045em;padding:1px 0;}",
     ".gjc-bar.narrow-bar .gjc-ch-ext{font-size:.64em;margin-left:0;}",
 
     ".gjc-slot.active-slot{background:rgba(76,201,240,.22);outline:1.5px solid #4cc9f0;}",
     ".gjc-slot.empty-slot{align-items:center;}",
     ".gjc-slot.empty-slot::after{content:'·';opacity:.25;font-size:16px;}",
     ".gjc-sheet.view-only .gjc-slot.empty-slot::after{display:none !important;}",
-    ".gjc-percent{width:100%;display:flex;align-items:center;justify-content:center;font-size:calc(28px * var(--chord-zoom, 1));font-weight:900;opacity:.92;}",
-    ".gjc-rep-badge{position:absolute;bottom:-14px;left:4px;font-size:11px;font-weight:900;color:#d32f2f;}",
+    ".gjc-percent{width:100%;display:flex;align-items:center;justify-content:center;font-size:calc(32px * var(--chord-zoom, 1));font-weight:900;opacity:.92;}",
+    ".gjc-rep-badge{position:absolute;bottom:-15px;left:5px;font-size:12px;font-weight:900;color:#d32f2f;}",
 
-    /* Panell d'edició inferior: compacte, mai ocupa tota la pantalla ni rep zoom */
-    ".gjc-editor-dock{position:fixed;bottom:8px;left:10px;right:10px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483646;box-shadow:0 -8px 28px rgba(0,0,0,.72);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
+    /* Panell d'edició inferior: fixat i visible en mode edició */
+    ".gjc-editor-dock{position:fixed;bottom:10px;left:281px;right:14px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483647;box-shadow:0 -8px 28px rgba(0,0,0,.78);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
+    ".gjc-editor-dock.no-sidebar{left:14px;}",
     ".gjc-dock-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
     ".gjc-chord-box{flex:1 1 150px;min-width:120px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
     ".gjc-chord-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}",
@@ -690,12 +760,12 @@
     ".gjc-help-backdrop.on{display:flex !important;}",
     ".gjc-help-box{width:min(720px,94vw);max-height:90dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;}",
 
-    ".gjc-sheet.fit-view{padding:14px 18px 18px;gap:14px;}",
-    ".gjc-sheet.fit-view .gjc-systems{gap:14px;}",
-    ".gjc-sheet.fit-view .gjc-system{padding-top:16px;}",
-    ".gjc-sheet.fit-view .gjc-bar{min-height:calc(70px * var(--chord-zoom, 1));padding:6px 6px;}",
-    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(40px * var(--chord-zoom, 1));font-size:calc(clamp(25px,3.1vw,38px) * var(--chord-zoom, 1));}",
-    ".gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(14px,1.65vw,20px) * var(--chord-zoom, 1));}",
+    ".gjc-sheet.fit-view{padding:16px 20px 20px;gap:16px;}",
+    ".gjc-sheet.fit-view .gjc-systems{gap:16px;}",
+    ".gjc-sheet.fit-view .gjc-system{padding-top:18px;}",
+    ".gjc-sheet.fit-view .gjc-bar{min-height:calc(80px * var(--chord-zoom, 1));padding:7px 8px;}",
+    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(46px * var(--chord-zoom, 1));font-size:calc(clamp(30px,3.8vw,48px) * var(--chord-zoom, 1));}",
+    ".gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(16px,1.9vw,23px) * var(--chord-zoom, 1));}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
     "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
@@ -703,7 +773,7 @@
     "  .gjc-sidebar{width:100% !important;min-width:0 !important;max-width:none !important;flex:0 0 auto !important;max-height:20dvh !important;}",
     "  .gjc-main{flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;}",
     "  .gjc-body{flex:1 1 0 !important;min-height:70px !important;overflow:auto !important;-webkit-overflow-scrolling:touch;}",
-    "  .gjc-body.editing-pad{padding-bottom:225px !important;}",
+    "  .gjc-body.editing-pad{padding-bottom:235px !important;}",
     "  .gjc-sheet{padding:12px 10px 16px !important;border-radius:12px !important;}",
     "  .gjc-keys-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important;}",
     "}",
@@ -712,13 +782,13 @@
     "  .gjc-console.editing .gjc-edit-controls{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
     "  .gjc-edit-controls .gjc-sel, .gjc-edit-controls .gjc-inp, .gjc-edit-controls .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
     "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
-    "  .gjc-sheet-title{font-size:calc(19px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-sheet-sub{font-size:calc(12px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
-    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(58px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
-    "  .gjc-ts-stack{left:2px !important;font-size:calc(11px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(13px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{font-size:calc(clamp(16px,4.5vw,22px) * var(--chord-zoom, 1)) !important;letter-spacing:-.03em !important;padding:0 1px !important;}",
-    "  .gjc-bar.narrow-bar .gjc-slot, .gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(10px,2.8vw,13px) * var(--chord-zoom, 1)) !important;letter-spacing:-.05em !important;}",
+    "  .gjc-sheet-title{font-size:calc(20px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-sheet-sub{font-size:calc(12.5px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
+    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(62px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
+    "  .gjc-ts-stack{left:2px !important;font-size:calc(14px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(17px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{font-size:calc(clamp(19px,5.2vw,26px) * var(--chord-zoom, 1)) !important;letter-spacing:-.03em !important;padding:0 1px !important;}",
+    "  .gjc-bar.narrow-bar .gjc-slot, .gjc-sheet.fit-view .gjc-bar.narrow-bar .gjc-slot{font-size:calc(clamp(11px,3vw,14px) * var(--chord-zoom, 1)) !important;letter-spacing:-.05em !important;}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
     "  .gjc-editor-dock{padding:7px 9px !important;gap:5px !important;}",
@@ -736,6 +806,11 @@
 
   var consoleEl = mk("div", "gjc-console", null, modal);
 
+  var btnExitPaper = mk("button", "gjc-exit-paper-btn", "✕ " + L("Surt de pantalla", "Salir de pantalla"), document.body);
+  btnExitPaper.type = "button";
+  btnExitPaper.style.display = "none";
+  btnExitPaper.onclick = exitPaperFullscreen;
+
   var topBar = mk("div", "gjc-top", null, consoleEl);
   var brandEl = mk("div", "gjc-brand", null, topBar);
   var brandTitleEl = mk("span", "gjc-brand-title", "🎼 GJPS · CHORD CHART", brandEl);
@@ -746,6 +821,9 @@
 
   var btnToggleEdit = mk("button", "gjc-pill", "✏️ " + L("Edita", "Editar"), topBar);
   btnToggleEdit.type = "button";
+
+  var btnPaperScreen = mk("button", "gjc-pill", "⛶ " + L("Pantalla", "Pantalla"), topBar);
+  btnPaperScreen.type = "button";
 
   var btnPdfTop = mk("button", "gjc-pill pdf", "📄 " + L("Exporta PDF", "Exportar PDF"), topBar);
   btnPdfTop.type = "button";
@@ -993,52 +1071,47 @@
 
   var keysGrid = mk("div", "gjc-keys-grid", null, dockEl);
 
-  /* Manté el panell inferior estàtic i de mida constant davant del pinch-zoom */
   function syncDockToVisualViewport() {
     var modalOpen = modal.classList.contains("on");
-    var showDock = modalOpen && isEditMode;
+    var showDock = modalOpen && isEditMode && !paperOnlyMode;
     if (!showDock) {
       dockEl.style.display = "none";
       dockEl.style.visibility = "hidden";
       return;
     }
 
+    var sideOffset = (!sidebarOpen || window.innerWidth <= 1180) ? 14 : 281;
+    var padRight = 14;
     var vv = window.visualViewport;
-    if (!vv) {
-      dockEl.style.position = "fixed";
-      dockEl.style.left = (!sidebarOpen || window.innerWidth <= 1180) ? "10px" : "281px";
-      dockEl.style.right = "10px";
-      dockEl.style.bottom = "8px";
-      dockEl.style.top = "auto";
-      dockEl.style.width = "auto";
+    var scale = (vv && vv.scale) ? vv.scale : 1;
+
+    dockEl.style.position = "fixed";
+    dockEl.style.left = sideOffset + "px";
+    dockEl.style.right = padRight + "px";
+    dockEl.style.bottom = "10px";
+    dockEl.style.top = "auto";
+    dockEl.style.width = "auto";
+    dockEl.style.maxHeight = "42dvh";
+
+    if (vv && scale > 1.02) {
+      var invScale = 1 / scale;
+      var visibleW = Math.max(240, vv.width - (sideOffset + padRight) * invScale);
+      dockEl.style.left = "0px";
+      dockEl.style.right = "auto";
+      dockEl.style.bottom = "auto";
+      dockEl.style.width = (visibleW * scale).toFixed(2) + "px";
+      dockEl.style.maxHeight = Math.round(vv.height * 0.44 * scale) + "px";
+      dockEl.style.display = "flex";
+      dockEl.style.visibility = "visible";
+      var dockH = dockEl.offsetHeight || 160;
+      var targetX = vv.offsetLeft + (sideOffset / scale);
+      var targetY = vv.offsetTop + vv.height - (dockH + 8) * invScale;
+      dockEl.style.transform = "translate3d(" + targetX.toFixed(2) + "px, " + Math.max(0, targetY).toFixed(2) + "px, 0) scale(" + invScale.toFixed(4) + ")";
+    } else {
       dockEl.style.transform = "none";
       dockEl.style.display = "flex";
       dockEl.style.visibility = "visible";
-      return;
     }
-
-    var scale = vv.scale || 1;
-    var invScale = 1 / scale;
-    var sideOffset = (!sidebarOpen || window.innerWidth <= 1180) ? 10 : 281;
-    var padX = 10;
-
-    /* vv.width ja és l'amplada en píxels del visual viewport actual */
-    var visibleW = Math.max(240, vv.width - (sideOffset + padX) * invScale);
-    dockEl.style.position = "fixed";
-    dockEl.style.top = "0px";
-    dockEl.style.left = "0px";
-    dockEl.style.right = "auto";
-    dockEl.style.bottom = "auto";
-    dockEl.style.width = (visibleW * scale).toFixed(2) + "px";
-    dockEl.style.maxHeight = Math.round(vv.height * 0.44 * scale) + "px";
-
-    var dockH = dockEl.offsetHeight || 160;
-    var targetX = vv.offsetLeft + (sideOffset / scale);
-    var targetY = vv.offsetTop + vv.height - (dockH + 8) * invScale;
-
-    dockEl.style.transform = "translate3d(" + targetX.toFixed(2) + "px, " + Math.max(0, targetY).toFixed(2) + "px, 0) scale(" + invScale.toFixed(4) + ")";
-    dockEl.style.display = "flex";
-    dockEl.style.visibility = "visible";
   }
 
   if (window.visualViewport) {
@@ -1070,12 +1143,12 @@
       "• Las canciones y carpetas se guardan en el navegador del dispositivo. Puedes exportar o importar todo el repertorio en formato JSON con los botones ⬇ JSON y ⬆ JSON."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Mode Edició (✏️ Edita): els acords es mostren en mida gran estil iReal Pro; si vols encabir 4 acords en un compàs, activa '↔ Estret'. Les línies dobles i repeticions es marquen en vermell.",
-      "• Modo Edición (✏️ Editar): los acordes se muestran en tamaño grande estilo iReal Pro; si quieres poner 4 acordes en un compás, activa '↔ Estrecho'. Las líneas dobles y repeticiones se marcan en rojo."
+      "• Mode Edició (✏️ Edita): els acords es mostren en mida gran; si vols encabir 4 acords en un compàs, activa '↔ Estret'. A 'Símbols / Compàs' pots posar 1a, 2a, 3a o 4a sortida, repeticions i línies dobles.",
+      "• Modo Edición (✏️ Editar): los acordes se muestran en tamaño grande; si quieres poner 4 acordes en un compás, activa '↔ Estrecho'. En 'Símbolos / Compás' puedes poner 1.ª, 2.ª, 3.ª o 4.ª casilla, repeticiones y líneas dobles."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Exportació PDF (📄 Exporta PDF / 📚📄 PDF Carpeta): genera un fitxer .pdf real que a l'iPad pots desar directament a Google Drive, Fitxers o enviar per Mail.",
-      "• Exportación PDF (📄 Exportar PDF / 📚📄 PDF Carpeta): genera un archivo .pdf real que en el iPad puedes guardar directamente en Google Drive, Archivos o enviar por Mail."
+      "• Botó ⛶ Pantalla: amaga barres i menús per mostrar només el paper dels acords a pantalla completa i bloqueja l'apagada/estalvi de pantalla mentre toques.",
+      "• Botón ⛶ Pantalla: oculta barras y menús para mostrar solo el papel de los acordes a pantalla completa y bloquea el apagado/ahorro de pantalla mientras tocas."
     ), helpBodyTxt);
     helpBackdrop.style.display = "flex";
     helpBackdrop.classList.add("on");
@@ -1085,6 +1158,8 @@
     brandTitleEl.textContent = "🎼 GJPS · CHORD CHART";
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnToggleLib.textContent = "📁 " + L("Biblioteca", "Biblioteca");
+    btnPaperScreen.textContent = "⛶ " + L("Pantalla", "Pantalla");
+    btnExitPaper.textContent = "✕ " + L("Surt de pantalla", "Salir de pantalla");
     btnPdfTop.textContent = "📄 " + L("Exporta PDF", "Exportar PDF");
     btnExportFolderPdf.textContent = "📚📄 " + L("PDF Carpeta", "PDF Carpeta");
     btnExportJson.title = L("Exporta cançons i carpetes a JSON", "Exportar canciones y carpetas a JSON");
@@ -1158,6 +1233,13 @@
         { lbl: "Sec: C", action: function () { toggleSection("C"); } },
         { lbl: "Sec: SOLO", action: function () { toggleSection("SOLO"); } },
         { lbl: "Sec: CODA", action: function () { toggleSection("CODA"); } },
+        { lbl: "Casella 1. 2. 3. 4.", action: function () {
+          var b = getActiveBar();
+          var cycle = ["", "1.", "2.", "3.", "4."];
+          var idx = cycle.indexOf(b.ending || "");
+          b.ending = cycle[(idx + 1) % cycle.length];
+          renderAll();
+        } },
         { lbl: "|| Doble inici", action: function () {
           var b = getActiveBar();
           b.doubleBarStart = !b.doubleBarStart;
@@ -1191,11 +1273,6 @@
           renderAll();
         } },
         { lbl: "↔ Compàs estret", action: function () { var b = getActiveBar(); b.narrow = !b.narrow; renderAll(); } },
-        { lbl: "Casella 1. / 2.", action: function () {
-          var b = getActiveBar();
-          b.ending = b.ending === "" ? "1." : (b.ending === "1." ? "2." : "");
-          renderAll();
-        } },
         { lbl: "⊕ Coda", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
         { lbl: "% Compàs", action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
         { lbl: "↵ Salt fila", action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
@@ -1409,7 +1486,8 @@
         }
 
         if (bar.ending) {
-          mk("span", "gjc-ending", bar.ending, barEl);
+          var endEl = mk("span", "gjc-ending", bar.ending, barEl);
+          if (bar.section) endEl.style.left = "30px";
         }
 
         if (bar.coda) {
@@ -1612,8 +1690,9 @@
           }
 
           if (bar.ending) {
-            addOp("0.83 0.18 0.18 RG 1.1 w " + (xLeft + 18).toFixed(2) + " " + (curYTop + 2).toFixed(2) + " m " + (xLeft + 18).toFixed(2) + " " + (curYTop + 12).toFixed(2) + " l " + (xLeft + 42).toFixed(2) + " " + (curYTop + 12).toFixed(2) + " l S\n");
-            drawText("F2", 8.5, xLeft + 21, curYTop + 4, bar.ending, "0.83 0.18 0.18");
+            var endX = bar.section ? (xLeft + 24) : (xLeft + 6);
+            addOp("0.83 0.18 0.18 RG 1.1 w " + endX.toFixed(2) + " " + (curYTop + 2).toFixed(2) + " m " + endX.toFixed(2) + " " + (curYTop + 12).toFixed(2) + " l " + (endX + 28).toFixed(2) + " " + (curYTop + 12).toFixed(2) + " l S\n");
+            drawText("F2", 8.5, endX + 3, curYTop + 4, bar.ending, "0.83 0.18 0.18");
           }
 
           if (bar.coda) {
@@ -1622,9 +1701,9 @@
 
           var padLeft = 8;
           if (bIdx === 0) {
-            drawText("F2", 10.5, xLeft + 6, yBottom + rowHeight * 0.56, tsTop, "0.83 0.18 0.18");
-            drawText("F2", 10.5, xLeft + 6, yBottom + rowHeight * 0.26, tsBot, "0.83 0.18 0.18");
-            padLeft = 18;
+            drawText("F2", 11.5, xLeft + 6, yBottom + rowHeight * 0.56, tsTop, "0.83 0.18 0.18");
+            drawText("F2", 11.5, xLeft + 6, yBottom + rowHeight * 0.26, tsBot, "0.83 0.18 0.18");
+            padLeft = 20;
           }
 
           if (bar.isPercent) {
@@ -1633,7 +1712,7 @@
             var spans = computeChordSpans(bar.chords, semOffset);
             var innerW = colW - padLeft - 6;
             var beatW = innerW / bCount;
-            var fontSize = bar.narrow ? 11.5 : 17.5;
+            var fontSize = bar.narrow ? 12 : 18.5;
             spans.forEach(function (sp) {
               if (!sp.text) return;
               var cx = xLeft + padLeft + (sp.startCol - 1) * beatW;
@@ -1949,40 +2028,44 @@
     renderHeaderOnly();
 
     var modalOpen = modal.classList.contains("on");
-    syncHostEditModeSuppression(modalOpen || isEditMode);
+    syncHostEditModeSuppression(modalOpen || isEditMode || paperOnlyMode);
 
-    consoleEl.classList.toggle("editing", isEditMode);
+    consoleEl.classList.toggle("editing", isEditMode && !paperOnlyMode);
+    consoleEl.classList.toggle("paper-only", !!(modalOpen && paperOnlyMode));
+    btnExitPaper.style.display = (modalOpen && paperOnlyMode) ? "inline-flex" : "none";
+
     modeBadgeEl.textContent = isEditMode ? L("MODE EDICIÓ", "MODO EDICIÓN") : L("VISUALITZACIÓ", "VISUALIZACIÓN");
     modeBadgeEl.classList.toggle("edit", isEditMode);
 
     btnToggleEdit.classList.toggle("on", isEditMode);
     btnToggleEdit.textContent = isEditMode ? ("✓ " + L("Fet", "Listo")) : ("✏️ " + L("Edita", "Editar"));
+    btnPaperScreen.classList.toggle("on", !!paperOnlyMode);
 
     btnPdfTop.style.display = isEditMode ? "none" : "inline-flex";
     btnExportFolderPdf.style.display = isEditMode ? "none" : "inline-flex";
     btnExportJson.style.display = isEditMode ? "none" : "inline-flex";
     btnImportJson.style.display = isEditMode ? "none" : "inline-flex";
 
-    var showMobileZoom = isEditMode && isSmartphoneViewport();
+    var showMobileZoom = isEditMode && !paperOnlyMode && isSmartphoneViewport();
     zoomWrap.style.display = showMobileZoom ? "inline-flex" : "none";
     var effectiveZoom = showMobileZoom ? mobileEditZoom : 1;
     sheetEl.style.setProperty("--chord-zoom", String(effectiveZoom));
     zoomBadge.textContent = Math.round(effectiveZoom * 100) + "%";
     zoomBadge.classList.toggle("on", showMobileZoom && effectiveZoom !== 1);
 
-    editControlsWrap.style.display = isEditMode ? "" : "none";
-    bodyEl.classList.toggle("editing-pad", isEditMode);
+    editControlsWrap.style.display = (isEditMode && !paperOnlyMode) ? "" : "none";
+    bodyEl.classList.toggle("editing-pad", isEditMode && !paperOnlyMode);
 
     dockEl.classList.toggle("no-sidebar", !sidebarOpen);
     syncDockToVisualViewport();
 
-    sheetEl.classList.toggle("view-only", !isEditMode);
-    sheetEl.classList.toggle("fit-view", !isEditMode);
+    sheetEl.classList.toggle("view-only", !isEditMode || paperOnlyMode);
+    sheetEl.classList.toggle("fit-view", !isEditMode || paperOnlyMode);
 
-    sidebarEl.classList.toggle("hidden", !sidebarOpen);
+    sidebarEl.classList.toggle("hidden", !sidebarOpen || paperOnlyMode);
     btnToggleLib.classList.toggle("on", sidebarOpen);
 
-    if (isEditMode) {
+    if (isEditMode && !paperOnlyMode) {
       var actBar = getActiveBar();
       btnNarrowMode.classList.toggle("on", !!(narrowInsertMode || actBar.narrow));
       inpTitle.value = currentSong.title || "";
@@ -2008,10 +2091,10 @@
       syncDockToVisualViewport();
     }
 
-    renderSystemsInto(systemsHost, currentSong, isEditMode, transposeSemi);
+    renderSystemsInto(systemsHost, currentSong, isEditMode && !paperOnlyMode, transposeSemi);
     renderLibrary();
 
-    if (isEditMode) {
+    if (isEditMode && !paperOnlyMode) {
       var activeBarEl = systemsHost.querySelector(".gjc-bar.selected");
       if (activeBarEl && typeof activeBarEl.scrollIntoView === "function") {
         activeBarEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -2025,6 +2108,7 @@
   };
 
   btnToggleEdit.onclick = function () {
+    if (paperOnlyMode) paperOnlyMode = false;
     if (isEditMode) {
       persistCurrentSong(true);
       isEditMode = false;
@@ -2032,6 +2116,11 @@
       isEditMode = true;
     }
     renderAll();
+  };
+
+  btnPaperScreen.onclick = function () {
+    if (paperOnlyMode) exitPaperFullscreen();
+    else enterPaperFullscreen();
   };
 
   btnExportJson.onclick = exportLibraryJson;
@@ -2111,6 +2200,7 @@
   function openChordChart() {
     __savedTheme = currentThemeVal();
     isEditMode = false;
+    paperOnlyMode = false;
     mobileEditZoom = 1;
     narrowInsertMode = false;
     if (window.innerWidth <= 1180) {
@@ -2136,6 +2226,13 @@
       if (!confirmed) return;
       isEditMode = false;
     }
+    paperOnlyMode = false;
+    releaseScreenWakeLock();
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(function () {});
+      }
+    } catch (e) {}
     closeHelp();
     if (__savedTheme) {
       applyChartTheme(__savedTheme);
@@ -2144,16 +2241,22 @@
     modal.classList.remove("on");
     syncHostEditModeSuppression(false);
     dockEl.style.display = "none";
+    btnExitPaper.style.display = "none";
   }
 
   btnClose.onclick = closeChordChart;
 
   document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && paperOnlyMode) {
+      e.preventDefault();
+      exitPaperFullscreen();
+      return;
+    }
     if (e.key === "Escape" && helpBackdrop.classList.contains("on")) {
       closeHelp();
       return;
     }
-    if (!modal.classList.contains("on") || !isEditMode || helpBackdrop.classList.contains("on")) {
+    if (!modal.classList.contains("on") || !isEditMode || paperOnlyMode || helpBackdrop.classList.contains("on")) {
       return;
     }
     var activeEl = document.activeElement;
