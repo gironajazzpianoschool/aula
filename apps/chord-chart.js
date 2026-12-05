@@ -14,6 +14,8 @@
     return el;
   };
 
+  var MAX_ROWS_ALLOWED = 11;
+
   function getChartLang() {
     try {
       if (window.LS && typeof window.LS.lang === "string" && window.LS.lang) {
@@ -575,6 +577,13 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function normalizeSongFields(songObj) {
+    if (!songObj) return songObj;
+    if (songObj.composer2 === undefined) songObj.composer2 = "";
+    if (songObj.tempo === undefined) songObj.tempo = "";
+    return songObj;
+  }
+
   function createDefaultFolders() {
     return [
       { id: "folder-jazz", name: "Jazz Standards" },
@@ -600,7 +609,9 @@
         folderId: "folder-jazz",
         title: "Autumn Leaves",
         feel: "Medium Swing",
+        tempo: "120",
         composer: "Bill Evans Cover",
+        composer2: "",
         timeSig: "4/4",
         barsPerRow: 4,
         bars: s1Bars
@@ -632,13 +643,19 @@
       var raw = localStorage.getItem(STORAGE_KEY_SONGS);
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+        if (Array.isArray(parsed) && parsed.length) {
+          parsed.forEach(normalizeSongFields);
+          return parsed;
+        }
       }
       var legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (legacy) {
         var legParsed = JSON.parse(legacy);
         if (Array.isArray(legParsed) && legParsed.length) {
-          legParsed.forEach(function (s) { if (s.folderId === undefined) s.folderId = ""; });
+          legParsed.forEach(function (s) {
+            if (s.folderId === undefined) s.folderId = "";
+            normalizeSongFields(s);
+          });
           saveSongsToStorage(legParsed);
           return legParsed;
         }
@@ -667,16 +684,18 @@
   var mobileEditZoom = 1;
 
   var currentSongId = songs[0] ? songs[0].id : null;
-  var currentSong = cloneObj(songs[0] || {
+  var currentSong = normalizeSongFields(cloneObj(songs[0] || {
     id: "new-chart",
     folderId: "",
     title: "New Chord Chart",
     feel: "Medium Swing",
+    tempo: "",
     composer: "",
+    composer2: "",
     timeSig: "4/4",
     barsPerRow: 4,
     bars: [makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4), makeEmptyBar(4)]
-  });
+  }));
   var transposeSemi = 0;
   var selectedBarIdx = 0;
   var selectedSlotIdx = 0;
@@ -759,6 +778,7 @@
 
   function ensureBarSlots(songObj) {
     var s = songObj || currentSong;
+    normalizeSongFields(s);
     var bCount = getBeatsPerBar(s);
     for (var i = 0; i < s.bars.length; i++) {
       var bar = s.bars[i];
@@ -1043,6 +1063,7 @@
     ".gjc-pill.danger:hover{border-color:#ff5c5c;color:#fff;background:#d32f2f;}",
     ".gjc-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:700;cursor:pointer;max-width:190px;}",
     ".gjc-inp{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;min-width:0;}",
+    ".gjc-inp.tempo-inp{width:84px;flex:0 0 84px;}",
     ".gjc-inp:focus{outline:none;border-color:var(--gold);}",
 
     ".gjc-workspace{flex:1 1 0;min-height:0;display:flex;gap:12px;overflow:hidden;}",
@@ -1072,26 +1093,31 @@
     ".gjc-body{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}",
     ".gjc-body.editing-pad{padding-bottom:360px;scroll-padding-bottom:360px;}",
 
-    ".gjc-sheet{--chord-zoom:1;--std-font:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:20px 24px 24px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box;font-family:var(--std-font);width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
+    ".gjc-sheet{--chord-zoom:1;--sheet-scale:1;--std-font:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:calc(18px * var(--sheet-scale,1)) calc(22px * var(--sheet-scale,1)) calc(20px * var(--sheet-scale,1));display:flex;flex-direction:column;gap:calc(15px * var(--sheet-scale,1));box-sizing:border-box;font-family:var(--std-font);width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
     "[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
     "[data-theme='blue'] .gjc-sheet{background:#0e1d36;color:#eef5ff;border-color:#2b4978;}",
-    ".gjc-sheet-head{display:flex;flex-direction:column;gap:6px;border-bottom:1.2px solid rgba(140,150,170,.32);padding-bottom:10px;min-width:0;}",
-    ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:30px;min-width:0;}",
-    ".gjc-sheet-title{font-family:var(--std-font);font-size:calc(clamp(24px,2.6vw,32px) * var(--chord-zoom, 1));font-weight:700;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
-    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:14px;font-family:var(--std-font);font-size:calc(17.5px * var(--chord-zoom, 1));font-weight:600;opacity:.96;min-width:0;}",
-    ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
-    ".gjc-sheet-comp{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-sheet-head{display:flex;flex-direction:column;gap:5px;border-bottom:1.2px solid rgba(140,150,170,.32);padding-bottom:8px;min-width:0;}",
+    ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:28px;min-width:0;}",
+    ".gjc-sheet-title{font-family:var(--std-font);font-size:calc(clamp(23px,2.4vw,30px) * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:700;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
+    ".gjc-sheet-sub{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;font-family:var(--std-font);font-size:calc(13.5px * var(--chord-zoom, 1) * var(--sheet-scale, 1));line-height:1.28;min-width:0;}",
+    ".gjc-sheet-left-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}",
+    ".gjc-sheet-feel{font-style:italic;font-weight:500;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-sheet-tempo{display:inline-flex;align-items:center;gap:4px;font-weight:600;opacity:.92;white-space:nowrap;}",
+    ".gjc-tempo-note{font-style:normal;font-size:1.05em;line-height:1;}",
+    ".gjc-sheet-comp-stack{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;min-width:0;}",
+    ".gjc-sheet-comp{font-weight:600;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-sheet-comp2{font-weight:500;font-style:italic;opacity:.82;font-size:.94em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
-    ".gjc-systems{display:flex;flex-direction:column;gap:24px;padding-left:calc(30px * var(--chord-zoom, 1));}",
-    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:30px;scroll-margin-bottom:320px;}",
+    ".gjc-systems{display:flex;flex-direction:column;gap:calc(18px * var(--sheet-scale, 1));padding-left:calc(28px * var(--chord-zoom, 1) * var(--sheet-scale, 1));}",
+    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:calc(24px * var(--sheet-scale, 1));scroll-margin-bottom:320px;}",
 
-    ".gjc-system.section-sep{margin-top:8px;padding-top:36px;border-top:2px dashed rgba(229,57,53,.52);}",
-    ".gjc-sec-break-tag{position:absolute;top:-12px;left:0;background:rgba(229,57,53,.14);color:#ef5350;border:1px solid rgba(229,57,53,.55);border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.3;pointer-events:none;z-index:4;}",
+    ".gjc-system.section-sep{margin-top:calc(5px * var(--sheet-scale, 1));padding-top:calc(28px * var(--sheet-scale, 1));border-top:2px dashed rgba(229,57,53,.52);}",
+    ".gjc-sec-break-tag{position:absolute;top:-11px;left:0;background:rgba(229,57,53,.14);color:#ef5350;border:1px solid rgba(229,57,53,.55);border-radius:999px;padding:1px 8px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.25;pointer-events:none;z-index:4;}",
 
-    ".gjc-meter-gutter{position:absolute;left:calc(-30px * var(--chord-zoom, 1));top:30px;bottom:0;width:calc(24px * var(--chord-zoom, 1));display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--std-font);font-size:calc(21px * var(--chord-zoom, 1));font-weight:800;line-height:.95;color:#e53935;pointer-events:none;z-index:3;}",
-    ".gjc-system.section-sep .gjc-meter-gutter{top:36px;}",
+    ".gjc-meter-gutter{position:absolute;left:calc(-28px * var(--chord-zoom, 1) * var(--sheet-scale, 1));top:calc(24px * var(--sheet-scale, 1));bottom:0;width:calc(22px * var(--chord-zoom, 1) * var(--sheet-scale, 1));display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--std-font);font-size:calc(19px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:800;line-height:.95;color:#e53935;pointer-events:none;z-index:3;}",
+    ".gjc-system.section-sep .gjc-meter-gutter{top:calc(28px * var(--sheet-scale, 1));}",
 
-    ".gjc-bar{position:relative;min-height:calc(96px * var(--chord-zoom, 1));padding:7px 8px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;scroll-margin-bottom:320px;}",
+    ".gjc-bar{position:relative;min-height:calc(78px * var(--chord-zoom, 1) * var(--sheet-scale, 1));padding:calc(5px * var(--sheet-scale, 1)) 7px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;scroll-margin-bottom:320px;}",
     ".gjc-bar.editable{cursor:pointer;}",
     ".gjc-bar:last-child{border-right:1.8px solid currentColor;}",
 
@@ -1119,27 +1145,27 @@
 
     ".gjc-bar.selected{background:rgba(232,176,75,.11);box-shadow:inset 0 0 0 1.6px rgba(232,176,75,.85);border-radius:4px;}",
 
-    ".gjc-sec-box{position:absolute;top:-26px;left:-1px;background:#d32f2f;color:#ffffff;font-family:var(--std-font);font-size:calc(15.5px * var(--chord-zoom, 1));font-weight:800;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
+    ".gjc-sec-box{position:absolute;top:calc(-22px * var(--sheet-scale,1));left:-1px;background:#d32f2f;color:#ffffff;font-family:var(--std-font);font-size:calc(14px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:800;line-height:1.05;padding:2.5px 8px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
 
-    ".gjc-top-text{position:absolute;top:-25px;left:6px;right:6px;font-family:var(--std-font);font-size:calc(16.5px * var(--chord-zoom, 1));font-weight:700;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.15;}",
+    ".gjc-top-text{position:absolute;top:calc(-21px * var(--sheet-scale,1));left:6px;right:6px;font-family:var(--std-font);font-size:calc(14.5px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:700;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.15;}",
     ".gjc-top-text.col-white{color:#f5f6fa;}",
     "[data-theme='sepia'] .gjc-top-text.col-white{color:#1d1914;}",
     ".gjc-top-text.col-red{color:#e53935;}",
     ".gjc-top-text.align-left{text-align:left;}",
     ".gjc-top-text.align-right{text-align:right;}",
 
-    ".gjc-ending{position:absolute;top:-23px;left:2px;right:2px;font-family:var(--std-font);font-size:calc(15px * var(--chord-zoom, 1));font-weight:800;color:#e53935;border-top:2px solid #e53935;border-left:2px solid #e53935;padding:1px 7px 1px 5px;line-height:1.15;z-index:3;}",
+    ".gjc-ending{position:absolute;top:calc(-20px * var(--sheet-scale,1));left:2px;right:2px;font-family:var(--std-font);font-size:calc(13.5px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:800;color:#e53935;border-top:2px solid #e53935;border-left:2px solid #e53935;padding:1px 6px 1px 5px;line-height:1.15;z-index:3;}",
 
-    ".gjc-coda{position:absolute;top:-27px;right:4px;width:24px;height:24px;color:#e53935;display:inline-flex;align-items:center;justify-content:center;z-index:3;background:inherit;border-radius:50%;}",
-    ".gjc-coda-svg{width:24px;height:24px;display:block;}",
+    ".gjc-coda{position:absolute;top:calc(-23px * var(--sheet-scale,1));right:4px;width:22px;height:22px;color:#e53935;display:inline-flex;align-items:center;justify-content:center;z-index:3;background:inherit;border-radius:50%;}",
+    ".gjc-coda-svg{width:22px;height:22px;display:block;}",
 
-    ".gjc-segno{position:absolute;top:-27px;left:4px;height:23px;color:#e53935;display:inline-flex;align-items:center;justify-content:center;z-index:3;}",
-    ".gjc-segno-svg{width:28px;height:22px;display:block;}",
+    ".gjc-segno{position:absolute;top:calc(-23px * var(--sheet-scale,1));left:4px;height:21px;color:#e53935;display:inline-flex;align-items:center;justify-content:center;z-index:3;}",
+    ".gjc-segno-svg{width:26px;height:20px;display:block;}",
 
-    ".gjc-bar-note{position:absolute;bottom:-17px;right:6px;font-family:var(--std-font);font-size:calc(14.5px * var(--chord-zoom, 1));font-weight:600;opacity:.92;}",
+    ".gjc-bar-note{position:absolute;bottom:-15px;right:6px;font-family:var(--std-font);font-size:calc(13px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:600;opacity:.92;}",
 
-    ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(58px * var(--chord-zoom, 1));align-items:center;align-content:center;column-gap:4px;}",
-    ".gjc-slot{min-width:0;min-height:calc(52px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-family:var(--std-font);font-size:calc(clamp(23px,2.7vw,33px) * var(--chord-zoom, 1));font-weight:700;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
+    ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(48px * var(--chord-zoom, 1) * var(--sheet-scale, 1));align-items:center;align-content:center;column-gap:4px;}",
+    ".gjc-slot{min-width:0;min-height:calc(44px * var(--chord-zoom, 1) * var(--sheet-scale, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-family:var(--std-font);font-size:calc(clamp(21px,2.4vw,30px) * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:700;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
     ".gjc-ch-wrap{display:inline-flex;align-items:center;transform-origin:left center;line-height:1;}",
     ".gjc-ch-single{display:inline-flex;align-items:center;line-height:1;gap:0;}",
     ".gjc-ch-root{font-family:var(--std-font);font-size:1em;font-weight:700;line-height:1;display:inline-flex;align-items:center;}",
@@ -1182,9 +1208,9 @@
     ".gjc-slot.active-slot{background:rgba(76,201,240,.22);outline:1.5px solid #4cc9f0;}",
     ".gjc-slot.empty-slot::after{content:'·';opacity:.32;font-size:16px;line-height:1;}",
     ".gjc-sheet.view-only .gjc-slot.empty-slot::after{display:none !important;}",
-    ".gjc-percent{width:100%;height:calc(54px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:center;opacity:.95;}",
-    ".gjc-pct-svg{width:calc(36px * var(--chord-zoom, 1));height:calc(32px * var(--chord-zoom, 1));display:block;}",
-    ".gjc-rep-badge{position:absolute;bottom:-16px;left:5px;font-family:var(--std-font);font-size:13.5px;font-weight:700;color:#d32f2f;}",
+    ".gjc-percent{width:100%;height:calc(46px * var(--chord-zoom, 1) * var(--sheet-scale, 1));display:flex;align-items:center;justify-content:center;opacity:.95;}",
+    ".gjc-pct-svg{width:calc(34px * var(--chord-zoom, 1) * var(--sheet-scale, 1));height:calc(30px * var(--chord-zoom, 1) * var(--sheet-scale, 1));display:block;}",
+    ".gjc-rep-badge{position:absolute;bottom:-15px;left:5px;font-family:var(--std-font);font-size:calc(12.5px * var(--sheet-scale, 1));font-weight:700;color:#d32f2f;}",
 
     ".gjc-editor-dock{position:fixed;bottom:10px;left:281px;right:14px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483647;box-shadow:0 -8px 28px rgba(0,0,0,.78);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
     ".gjc-editor-dock.no-sidebar{left:14px;}",
@@ -1198,7 +1224,8 @@
     ".gjc-key:hover{border-color:var(--gold);color:var(--gold);}",
     ".gjc-key.acc{color:var(--gold);}",
     ".gjc-key.act{background:rgba(76,201,240,.15);border-color:rgba(76,201,240,.5);}",
-    ".gjc-key.danger{border-color:rgba(255,92,92,.45);color:#ff7b7b;}",
+    ".gjc-key.danger{border-color:rgba(255,92,92,.55);color:#ff7b7b;background:rgba(255,92,92,.08);}",
+    ".gjc-key.danger:hover{border-color:#ff5c5c;color:#fff;background:#d32f2f;}",
     ".gjc-key.next{background:var(--gold);color:#111;border-color:transparent;font-weight:800;}",
     "[data-theme='sepia'] .gjc-key.next,[data-theme='blue'] .gjc-key.next{color:#fff;}",
 
@@ -1206,23 +1233,21 @@
     ".gjc-help-backdrop.on{display:flex !important;}",
     ".gjc-help-box{width:min(720px,94vw);max-height:90dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--gold);border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;}",
 
-    ".gjc-sheet.fit-view{padding:20px 24px 24px;gap:20px;}",
-    ".gjc-sheet.fit-view .gjc-systems{gap:22px;}",
-    ".gjc-sheet.fit-view .gjc-system{padding-top:28px;}",
-    ".gjc-sheet.fit-view .gjc-system.section-sep{padding-top:34px;}",
-    ".gjc-sheet.fit-view .gjc-bar{min-height:calc(92px * var(--chord-zoom, 1));padding:7px 8px;}",
-    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(52px * var(--chord-zoom, 1));font-size:calc(clamp(23px,2.7vw,33px) * var(--chord-zoom, 1));}",
-
     "#gjcPrintHost{display:none;}",
-    ".gjc-print-page{width:100%;min-height:96vh;background:#ffffff;color:#111111;padding:22px 28px 34px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;break-after:page;font-family:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;}",
-    ".gjc-print-page:last-child{page-break-after:auto;break-after:auto;}",
-    ".gjc-print-page .gjc-sheet{background:#ffffff !important;color:#111111 !important;border:none !important;padding:0 !important;width:100% !important;min-width:100% !important;}",
-    ".gjc-print-page .gjc-top-text.col-white{color:#111111 !important;}",
-    ".gjc-print-footer{margin-top:24px;padding-top:10px;border-top:1px solid #d0d5dd;text-align:center;font-size:11px;font-weight:600;color:#555555;}",
 
     "@media print{",
-    "  body > *:not(#gjcPrintHost){display:none !important;}",
-    "  #gjcPrintHost{display:block !important;position:static !important;width:100% !important;background:#ffffff !important;}",
+    "  @page{size:A4 portrait;margin:8mm 10mm;}",
+    "  html, body{background:#ffffff !important;color:#111111 !important;margin:0 !important;padding:0 !important;width:100% !important;min-height:100% !important;overflow:visible !important;}",
+    "  body > *:not(#gjcPrintHost){display:none !important;visibility:hidden !important;}",
+    "  #gjcPrintHost{display:block !important;visibility:visible !important;position:static !important;width:100% !important;min-height:100% !important;background:#ffffff !important;color:#111111 !important;z-index:2147483647;overflow:visible !important;}",
+    "  .gjc-print-page{width:100%;min-height:calc(297mm - 16mm);background:#ffffff !important;color:#111111 !important;padding:0 0 6px 0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;page-break-inside:avoid;break-inside:avoid;font-family:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;overflow:visible;}",
+    "  .gjc-print-page .gjc-sheet{background:#ffffff !important;color:#111111 !important;border:none !important;border-radius:0 !important;padding:0 !important;width:100% !important;min-width:100% !important;box-shadow:none !important;}",
+    "  .gjc-print-page .gjc-sheet-head{border-bottom:1.2px solid #222222 !important;}",
+    "  .gjc-print-page .gjc-bar{border-left-color:#111111 !important;}",
+    "  .gjc-print-page .gjc-bar:last-child{border-right-color:#111111 !important;}",
+    "  .gjc-print-page .gjc-top-text.col-white{color:#111111 !important;}",
+    "  .gjc-print-page .gjc-slot.empty-slot::after{display:none !important;}",
+    "  .gjc-print-footer{margin-top:auto;padding-top:10px;text-align:center;font-size:10px;font-weight:600;color:#444444 !important;flex:0 0 auto;display:block !important;visibility:visible !important;}",
     "}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
@@ -1240,15 +1265,15 @@
     "  .gjc-body.editing-pad{padding-bottom:370px !important;scroll-padding-bottom:370px !important;}",
     "  .gjc-meta-drawer.open{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
     "  .gjc-meta-drawer .gjc-sel, .gjc-meta-drawer .gjc-inp, .gjc-meta-drawer .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
-    "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
-    "  .gjc-sheet-title{font-size:calc(21px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-sheet-sub{font-size:calc(15.5px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
-    "  .gjc-systems{padding-left:calc(24px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-meter-gutter{left:calc(-24px * var(--chord-zoom, 1)) !important;width:calc(20px * var(--chord-zoom, 1)) !important;font-size:calc(17px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(72px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
-    "  .gjc-sec-box{top:-21px !important;font-size:calc(13.5px * var(--chord-zoom, 1)) !important;padding:2px 7px !important;}",
-    "  .gjc-top-text{top:-21px !important;font-size:calc(14.5px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{min-height:calc(44px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(17px,4.2vw,22px) * var(--chord-zoom, 1)) !important;padding:0 1px !important;}",
+    "  .gjc-sheet{padding:10px 6px 14px !important;}",
+    "  .gjc-sheet-title{font-size:calc(20px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;}",
+    "  .gjc-sheet-sub{font-size:calc(12.5px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;gap:6px !important;}",
+    "  .gjc-systems{padding-left:calc(22px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;}",
+    "  .gjc-meter-gutter{left:calc(-22px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;width:calc(18px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;font-size:calc(16px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;}",
+    "  .gjc-bar{min-height:calc(68px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;padding:4px 3px !important;}",
+    "  .gjc-sec-box{top:calc(-20px * var(--sheet-scale, 1)) !important;font-size:calc(12.5px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;padding:2px 6px !important;}",
+    "  .gjc-top-text{top:calc(-20px * var(--sheet-scale, 1)) !important;font-size:calc(13px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;}",
+    "  .gjc-slot{min-height:calc(40px * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;font-size:calc(clamp(16px,3.9vw,21px) * var(--chord-zoom, 1) * var(--sheet-scale, 1)) !important;padding:0 1px !important;}",
     "  .gjc-slot.narrow-slot .gjc-ch-wrap{transform:scaleX(0.68);}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
@@ -1437,9 +1462,17 @@
   inpFeel.placeholder = L("Estil...", "Estilo...");
   inpFeel.oninput = function () { currentSong.feel = this.value; renderHeaderOnly(); };
 
+  var inpTempo = mk("input", "gjc-inp tempo-inp", null, metaDrawer);
+  inpTempo.placeholder = L("♩=120", "♩=120");
+  inpTempo.oninput = function () { currentSong.tempo = this.value; renderHeaderOnly(); };
+
   var inpComposer = mk("input", "gjc-inp", null, metaDrawer);
-  inpComposer.placeholder = L("Autor...", "Autor...");
+  inpComposer.placeholder = L("Autor (línia 1)...", "Autor (línea 1)...");
   inpComposer.oninput = function () { currentSong.composer = this.value; renderHeaderOnly(); };
+
+  var inpComposer2 = mk("input", "gjc-inp", null, metaDrawer);
+  inpComposer2.placeholder = L("Arranjament / línia 2...", "Arreglo / línea 2...");
+  inpComposer2.oninput = function () { currentSong.composer2 = this.value; renderHeaderOnly(); };
 
   var selTimeSig = mk("select", "gjc-sel", null, metaDrawer);
   ["4/4", "3/4", "2/4", "6/8"].forEach(function (ts) {
@@ -1505,8 +1538,15 @@
   var sheetTitleRow = mk("div", "gjc-sheet-title-row", null, sheetHeadEl);
   var sheetTitleEl = mk("h2", "gjc-sheet-title", "", sheetTitleRow);
   var sheetSubEl = mk("div", "gjc-sheet-sub", null, sheetHeadEl);
-  var sheetFeelEl = mk("span", "gjc-sheet-feel", "", sheetSubEl);
-  var sheetCompEl = mk("span", "gjc-sheet-comp", "", sheetSubEl);
+
+  var sheetLeftMeta = mk("div", "gjc-sheet-left-meta", null, sheetSubEl);
+  var sheetFeelEl = mk("span", "gjc-sheet-feel", "", sheetLeftMeta);
+  var sheetTempoEl = mk("span", "gjc-sheet-tempo", "", sheetLeftMeta);
+
+  var sheetCompStack = mk("div", "gjc-sheet-comp-stack", null, sheetSubEl);
+  var sheetCompEl = mk("span", "gjc-sheet-comp", "", sheetCompStack);
+  var sheetComp2El = mk("span", "gjc-sheet-comp2", "", sheetCompStack);
+
   var systemsHost = mk("div", "gjc-systems", null, sheetEl);
 
   var dockEl = mk("div", "gjc-editor-dock", null, document.body);
@@ -1529,12 +1569,8 @@
   var livePrevEl = mk("span", "gjc-live-prev", "", dockTop);
   livePrevEl.title = L("Previsualització del xifrat", "Vista previa del cifrado");
 
-  var btnNarrowPair = mk("button", "gjc-pill", "↔ " + L("Estret (parella)", "Estrecho (pareja)"), dockTop);
+  var btnNarrowPair = mk("button", "gjc-pill", "", dockTop);
   btnNarrowPair.type = "button";
-  btnNarrowPair.title = L(
-    "Aplica amplada estreta (mateixa altura) a la parella de temps actual (1-2 o 3-4)",
-    "Aplica ancho estrecho (misma altura) a la pareja de tiempos actual (1-2 o 3-4)"
-  );
   btnNarrowPair.onclick = toggleNarrowPairForActiveSlot;
 
   var topTextBox = mk("div", "gjc-chord-box", null, dockTop);
@@ -1549,7 +1585,7 @@
     renderSystemsInto(systemsHost, currentSong, isEditMode, transposeSemi);
   };
 
-  var btnTopTextColor = mk("button", "gjc-pill", "⚪ " + L("Blanc", "Blanco"), dockTop);
+  var btnTopTextColor = mk("button", "gjc-pill", "", dockTop);
   btnTopTextColor.type = "button";
   btnTopTextColor.title = L("Commuta color del text a sobre (blanc / vermell)", "Alterna color del texto encima (blanco / rojo)");
   btnTopTextColor.onclick = function () {
@@ -1558,7 +1594,7 @@
     renderAll();
   };
 
-  var btnTopTextAlign = mk("button", "gjc-pill", "⬅ " + L("Inici", "Inicio"), dockTop);
+  var btnTopTextAlign = mk("button", "gjc-pill", "", dockTop);
   btnTopTextAlign.type = "button";
   btnTopTextAlign.title = L("Commuta alineació del text a sobre (inici / final de compàs)", "Alterna alineación del texto encima (inicio / final de compás)");
   btnTopTextAlign.onclick = function () {
@@ -1626,11 +1662,11 @@
         : (window.innerHeight - 250);
       var barRect = activeBarEl.getBoundingClientRect();
       var bodyRect = bodyEl.getBoundingClientRect();
-      var safeBottom = Math.min(dockTopY - 24, bodyRect.bottom - 16);
+      var safeBottom = Math.min(dockTopY - 28, bodyRect.bottom - 16);
       if (barRect.bottom > safeBottom) {
         bodyEl.scrollTop += (barRect.bottom - safeBottom);
-      } else if (barRect.top < bodyRect.top + 28) {
-        bodyEl.scrollTop -= (bodyRect.top + 28 - barRect.top);
+      } else if (barRect.top < bodyRect.top + 32) {
+        bodyEl.scrollTop -= (bodyRect.top + 32 - barRect.top);
       }
     } catch (e) {
       if (typeof activeBarEl.scrollIntoView === "function") {
@@ -1641,6 +1677,7 @@
 
   function scheduleScrollSelectedBarAboveDock() {
     requestAnimationFrame(function () {
+      syncDockToVisualViewport();
       scrollSelectedBarAboveDock();
       requestAnimationFrame(function () {
         scrollSelectedBarAboveDock();
@@ -1673,16 +1710,16 @@
     helpTitle.textContent = "ℹ " + L("Instruccions · Chord Chart", "Instrucciones · Chord Chart");
     helpBodyTxt.innerHTML = "";
     mk("p", null, L(
-      "• Eliminar compassos: selecciona un compàs i fes clic a '🗑 Esborra' (a la barra superior en mode edició, o dins de 'Dades' / 'Símbols / Compàs').",
-      "• Eliminar compases: selecciona un compás y haz clic en '🗑 Borrar' (en la barra superior en modo edición, o dentro de 'Datos' / 'Símbolos / Compás')."
+      "• Una sola pàgina (màxim " + MAX_ROWS_ALLOWED + " files) i escalat automàtic: el full es redueix lleugerament si hi ha més files per mantenir-ho tot en un sol DIN A4 amb el peu de l'escola.",
+      "• Una sola página (máximo " + MAX_ROWS_ALLOWED + " filas) y escalado automático: la hoja se reduce ligeramente si hay más filas para mantenerlo todo en un solo DIN A4 con el pie de la escuela."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Intro / Separador de secció: a 'Símbols / Compàs', fes servir 'Intro' per marcar una separació visual clara entre seccions.",
-      "• Intro / Separador de sección: en 'Símbolos / Compás', usa 'Intro' para marcar una separación visual clara entre secciones."
+      "• Autor en 2 línies i velocitat: pots indicar l'autor, un arranjament o nota a la segona línia, i la velocitat (si es deixa buida, no apareix en imprimir).",
+      "• Autor en 2 líneas y velocidad: puedes indicar el autor, un arreglo o nota en la segunda línea, y la velocidad (si se deja vacía, no aparece al imprimir)."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Sortides de repetició: el botó 'Casella 1. 2. n.' alterna entre 1a, 2a i sortida n. genèrica.",
-      "• Casillas de repetición: el botón 'Casilla 1. 2. n.' alterna entre 1a, 2a y casilla n. genérica."
+      "• Eliminar compassos: fes clic a '🗑 Esborra' (tant en Acords com en Símbols / Compàs o a la barra superior).",
+      "• Eliminar compases: haz clic en '🗑 Borrar' (tanto en Acordes como en Símbolos / Compás o en la barra superior)."
     ), helpBodyTxt);
     helpBackdrop.style.display = "flex";
     helpBackdrop.classList.add("on");
@@ -1702,10 +1739,19 @@
     btnExportJson.title = L("Exporta cançons i carpetes a JSON", "Exportar canciones y carpetas a JSON");
     btnImportJson.title = L("Importa cançons i carpetes des d'un JSON", "Importar canciones y carpetas desde un JSON");
     btnSaveSong.textContent = "💾 " + L("Desa", "Guardar");
+    inpTitle.placeholder = L("Títol...", "Título...");
+    inpFeel.placeholder = L("Estil...", "Estilo...");
+    inpTempo.placeholder = L("Velocitat (ex: 120)...", "Velocidad (ej: 120)...");
+    inpComposer.placeholder = L("Autor (línia 1)...", "Autor (línea 1)...");
+    inpComposer2.placeholder = L("Arranjament / línia 2...", "Arreglo / línea 2...");
     btnAddBar.textContent = "+ " + L("Compàs", "Compás");
     btnDelBar.textContent = "🗑 " + L("Esborra compàs", "Borrar compás");
     chordLblEl.textContent = L("ACORD", "ACORDE");
     btnNarrowPair.textContent = "↔ " + L("Estret (parella)", "Estrecho (pareja)");
+    btnNarrowPair.title = L(
+      "Aplica amplada estreta a la parella de temps actual (1-2 o 3-4)",
+      "Aplica ancho estrecho a la pareja de tiempos actual (1-2 o 3-4)"
+    );
     topTextLbl.textContent = L("TEXT A SOBRE", "TEXTO ENCIMA");
     topTextInp.placeholder = L("Ex: D.C. al Coda, Solo...", "Ej: D.C. al Coda, Solo...");
     btnModeChord.textContent = L("Acords", "Acordes");
@@ -1724,17 +1770,24 @@
     { t: "sus2", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" },
     { t: "/", cls: "acc" }, { t: "Poli", cls: "act", kind: "poly" },
     { t: "%", cls: "act", kind: "percent" }, { t: "⌫", cls: "act", kind: "backspace" },
-    { t: "◀", cls: "act", kind: "prev" }, { t: "▶", cls: "act", kind: "nextSlot" }, { t: "Next ▶", cls: "next", kind: "nextBar" }
+    { t: "◀", cls: "act", kind: "prev" }, { t: "▶", cls: "act", kind: "nextSlot" },
+    { lbl: "🗑 " + L("Esborra", "Borrar"), cls: "danger", kind: "deleteBar" },
+    { t: "Next ▶", cls: "next", kind: "nextBar" }
   ];
 
   function paintKeypad() {
     keysGrid.innerHTML = "";
     if (keypadMode === "chord") {
       CHORD_KEYS.forEach(function (k) {
-        var b = mk("button", "gjc-key " + (k.cls || ""), k.t, keysGrid);
+        var label = k.kind === "deleteBar" ? ("🗑 " + L("Esborra", "Borrar")) : k.t;
+        var b = mk("button", "gjc-key " + (k.cls || ""), label, keysGrid);
         b.type = "button";
         b.onclick = function () {
           var bar = getActiveBar();
+          if (k.kind === "deleteBar") {
+            deleteSelectedBar();
+            return;
+          }
           if (k.kind === "percent") {
             bar.isPercent = !bar.isPercent;
             renderAll();
@@ -1787,32 +1840,32 @@
         { lbl: "Sec: B", action: function () { toggleSection("B"); } },
         { lbl: "Sec: C", action: function () { toggleSection("C"); } },
         { lbl: "Sec: SOLO", action: function () { toggleSection("SOLO"); } },
-        { lbl: "Casella 1. 2. n.", action: function () {
+        { lbl: L("Casella 1. 2. n.", "Casilla 1. 2. n."), action: function () {
           var b = getActiveBar();
           var cycle = ["", "1.", "2.", "n."];
           var idx = cycle.indexOf(b.ending || "");
           b.ending = cycle[(idx + 1) % cycle.length];
           renderAll();
         } },
-        { lbl: "|| Doble inici", action: function () {
+        { lbl: "|| " + L("Doble inici", "Doble inicio"), action: function () {
           var b = getActiveBar();
           b.doubleBarStart = !b.doubleBarStart;
           if (b.doubleBarStart) b.repeatStart = false;
           renderAll();
         } },
-        { lbl: "Doble fi ||", action: function () {
+        { lbl: L("Doble fi", "Doble fin") + " ||", action: function () {
           var b = getActiveBar();
           b.doubleBarEnd = !b.doubleBarEnd;
           if (b.doubleBarEnd) { b.repeatEnd = false; b.repeatTimes = 0; }
           renderAll();
         } },
-        { lbl: "|: Rep. inici", action: function () {
+        { lbl: "|: " + L("Rep. inici", "Rep. inicio"), action: function () {
           var b = getActiveBar();
           b.repeatStart = !b.repeatStart;
           if (b.repeatStart) b.doubleBarStart = false;
           renderAll();
         } },
-        { lbl: ":| Rep. fi", action: function () {
+        { lbl: ":| " + L("Rep. fi", "Rep. fin"), action: function () {
           var b = getActiveBar();
           b.repeatEnd = !b.repeatEnd;
           if (b.repeatEnd) { b.doubleBarEnd = false; if (!b.repeatTimes) b.repeatTimes = 2; }
@@ -1828,11 +1881,10 @@
         } },
         { lbl: "Segno 𝄋", action: function () { var b = getActiveBar(); b.segno = !b.segno; renderAll(); } },
         { lbl: "Coda ⊕", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
-        { lbl: "↔ Estret (parella)", action: toggleNarrowPairForActiveSlot },
-        { lbl: "% Compàs", action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
-        { lbl: "↵ Salt fila", action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
-        { lbl: "+ Compàs", action: function () { addBarAfterSelected(); } },
-        { lbl: "🗑 Esborra", cls: "danger", action: function () { deleteSelectedBar(); } },
+        { lbl: "% " + L("Compàs", "Compás"), action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
+        { lbl: "↵ " + L("Salt fila", "Salto fila"), action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
+        { lbl: "+ " + L("Compàs", "Compás"), action: function () { addBarAfterSelected(); } },
+        { lbl: "🗑 " + L("Esborra", "Borrar"), cls: "danger", action: function () { deleteSelectedBar(); } },
         { lbl: "Next ▶", cls: "next", action: function () { moveBar(1, true); } }
       ];
       symKeys.forEach(function (sk) {
@@ -1890,7 +1942,41 @@
     renderAll();
   }
 
+  function buildSystemsFromBars(bars, colsPerRow) {
+    var systems = [];
+    var curSys = [];
+    for (var i = 0; i < bars.length; i++) {
+      var bar = bars[i];
+      if (bar.sectionBreak && curSys.length > 0) {
+        systems.push(curSys);
+        curSys = [];
+      }
+      curSys.push({ bar: bar, index: i });
+      if (curSys.length >= colsPerRow || bar.lineBreak) {
+        systems.push(curSys);
+        curSys = [];
+      }
+    }
+    if (curSys.length) systems.push(curSys);
+    return systems;
+  }
+
+  function computeRowAutoScale(rowCount) {
+    if (!rowCount || rowCount <= 6) return 1;
+    var extra = Math.min(rowCount - 6, MAX_ROWS_ALLOWED - 6);
+    return Math.max(0.66, Math.round((1 - extra * 0.052) * 1000) / 1000);
+  }
+
   function addBarAfterSelected() {
+    var cols = parseInt(currentSong.barsPerRow, 10) || 4;
+    var currentRows = buildSystemsFromBars(currentSong.bars, cols).length;
+    if (currentRows >= MAX_ROWS_ALLOWED) {
+      alert(L(
+        "S'ha assolit el límit de " + MAX_ROWS_ALLOWED + " files perquè la partitura càpiga sempre en una sola pàgina.",
+        "Se ha alcanzado el límite de " + MAX_ROWS_ALLOWED + " filas para que la partitura quepa siempre en una sola página."
+      ));
+      return;
+    }
     var bCount = getBeatsPerBar();
     var newBar = makeEmptyBar(bCount);
     var insertPos = Math.min(currentSong.bars.length, selectedBarIdx + 1);
@@ -1914,25 +2000,6 @@
     }
     selectedSlotIdx = 0;
     renderAll();
-  }
-
-  function buildSystemsFromBars(bars, colsPerRow) {
-    var systems = [];
-    var curSys = [];
-    for (var i = 0; i < bars.length; i++) {
-      var bar = bars[i];
-      if (bar.sectionBreak && curSys.length > 0) {
-        systems.push(curSys);
-        curSys = [];
-      }
-      curSys.push({ bar: bar, index: i });
-      if (curSys.length >= colsPerRow || bar.lineBreak) {
-        systems.push(curSys);
-        curSys = [];
-      }
-    }
-    if (curSys.length) systems.push(curSys);
-    return systems;
   }
 
   function detectSlotFromClick(slotsRow, ev, bCount) {
@@ -2015,6 +2082,11 @@
     var tsParts = (songObj.timeSig || "4/4").split("/");
     var tsTop = tsParts[0] || "4";
     var tsBot = tsParts[1] || "4";
+
+    var hostSheet = targetHost.closest ? targetHost.closest(".gjc-sheet") : null;
+    if (hostSheet) {
+      hostSheet.style.setProperty("--sheet-scale", String(computeRowAutoScale(systems.length)));
+    }
 
     systems.forEach(function (sysBars, sysIdx) {
       var firstEntry = sysBars[0];
@@ -2163,8 +2235,20 @@
     }
   }
 
+  function populateTempoBadge(targetEl, tempoVal) {
+    targetEl.innerHTML = "";
+    var clean = String(tempoVal || "").trim();
+    if (!clean) {
+      targetEl.style.display = "none";
+      return;
+    }
+    targetEl.style.display = "inline-flex";
+    mk("span", "gjc-tempo-note", "♩=", targetEl);
+    mk("span", null, clean.replace(/^♩\s*=?\s*/i, ""), targetEl);
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════════
-     EXPORTACIÓ A PDF FIDEL AL DISSENY VISUAL DEL SHEET
+     EXPORTACIÓ A PDF NETA (1 SOLA PÀGINA, PEU FIXAT A BAIX, SENSE MENÚS)
      ═══════════════════════════════════════════════════════════════════════════ */
   function triggerFullPagePdfExport(songList, useCurrentTranspose) {
     if (!songList || !songList.length) return;
@@ -2176,22 +2260,49 @@
       : (getFolderNameById(selectedFolderFilter === "ALL" ? "" : selectedFolderFilter) || "chord-charts");
     document.title = baseTitle;
 
+    var wasModalOpen = modal.classList.contains("on");
+    var prevModalDisplay = modal.style.display;
+    var prevDockDisplay = dockEl.style.display;
+
+    if (wasModalOpen) {
+      modal.classList.remove("on");
+      modal.style.display = "none";
+    }
+    dockEl.style.display = "none";
+
     songList.forEach(function (songObj) {
       var copy = cloneObj(songObj);
       ensureBarSlots(copy);
+      var cols = parseInt(copy.barsPerRow, 10) || 4;
+      var rowCount = buildSystemsFromBars(copy.bars, cols).length;
+      var autoScale = computeRowAutoScale(rowCount);
+
       var semOffset = (useCurrentTranspose && copy.id === currentSong.id) ? transposeSemi : 0;
       var semTxt = semOffset === 0 ? "" : (" (" + (semOffset > 0 ? "+" : "") + semOffset + " st)");
 
       var pageBox = mk("div", "gjc-print-page", null, printHostEl);
-      var pSheet = mk("div", "gjc-sheet view-only fit-view", null, pageBox);
+      var pSheet = mk("div", "gjc-sheet view-only", null, pageBox);
+      pSheet.style.setProperty("--sheet-scale", String(autoScale));
 
       var pHead = mk("div", "gjc-sheet-head", null, pSheet);
       var pTitleRow = mk("div", "gjc-sheet-title-row", null, pHead);
       mk("h2", "gjc-sheet-title", (copy.title || L("Sense títol", "Sin título")) + semTxt, pTitleRow);
 
       var pSub = mk("div", "gjc-sheet-sub", null, pHead);
-      mk("span", "gjc-sheet-feel", copy.feel ? ("(" + copy.feel + ")") : "", pSub);
-      mk("span", "gjc-sheet-comp", copy.composer || "", pSub);
+      var pLeft = mk("div", "gjc-sheet-left-meta", null, pSub);
+      if (copy.feel) {
+        mk("span", "gjc-sheet-feel", "(" + copy.feel + ")", pLeft);
+      }
+      var pTempo = mk("span", "gjc-sheet-tempo", "", pLeft);
+      populateTempoBadge(pTempo, copy.tempo);
+
+      var pCompStack = mk("div", "gjc-sheet-comp-stack", null, pSub);
+      if (copy.composer) {
+        mk("span", "gjc-sheet-comp", copy.composer, pCompStack);
+      }
+      if (copy.composer2) {
+        mk("span", "gjc-sheet-comp2", copy.composer2, pCompStack);
+      }
 
       var pSystems = mk("div", "gjc-systems", null, pSheet);
       renderSystemsInto(pSystems, copy, false, semOffset);
@@ -2208,15 +2319,25 @@
         printHostEl.style.display = "none";
         printHostEl.innerHTML = "";
         document.title = prevTitle;
-      }, 600);
+        if (wasModalOpen) {
+          modal.style.display = prevModalDisplay;
+          modal.classList.add("on");
+        }
+        dockEl.style.display = prevDockDisplay;
+        renderAll();
+      }, 450);
     });
   }
 
   function renderHeaderOnly() {
+    normalizeSongFields(currentSong);
     var semTxt = transposeSemi === 0 ? "" : (" (" + (transposeSemi > 0 ? "+" : "") + transposeSemi + " st)");
     sheetTitleEl.textContent = (currentSong.title || L("Sense títol", "Sin título")) + semTxt;
     sheetFeelEl.textContent = currentSong.feel ? ("(" + currentSong.feel + ")") : "";
+    populateTempoBadge(sheetTempoEl, currentSong.tempo);
     sheetCompEl.textContent = currentSong.composer || "";
+    sheetComp2El.textContent = currentSong.composer2 || "";
+    sheetComp2El.style.display = currentSong.composer2 ? "" : "none";
     transBadge.textContent = (transposeSemi > 0 ? "+" : "") + transposeSemi + " st";
     transBadge.classList.toggle("on", transposeSemi !== 0);
   }
@@ -2237,7 +2358,7 @@
         if (s.folderId !== selectedFolderFilter) return false;
       }
       if (searchQuery) {
-        var hay = ((s.title || "") + " " + (s.composer || "") + " " + (s.feel || "")).toLowerCase();
+        var hay = ((s.title || "") + " " + (s.composer || "") + " " + (s.composer2 || "") + " " + (s.feel || "")).toLowerCase();
         if (hay.indexOf(searchQuery) === -1) return false;
       }
       return true;
@@ -2262,7 +2383,7 @@
     }
     if (!chosen) return;
     currentSongId = chosen.id;
-    currentSong = cloneObj(chosen);
+    currentSong = normalizeSongFields(cloneObj(chosen));
     transposeSemi = 0;
     selectedBarIdx = 0;
     selectedSlotIdx = 0;
@@ -2380,6 +2501,7 @@
   }
 
   function renderAll() {
+    syncChartLang();
     renderHeaderOnly();
 
     var modalOpen = modal.classList.contains("on");
@@ -2422,7 +2544,6 @@
     syncDockToVisualViewport();
 
     sheetEl.classList.toggle("view-only", !showEditBar);
-    sheetEl.classList.toggle("fit-view", !showEditBar);
 
     sidebarEl.classList.toggle("hidden", !sidebarOpen || paperOnlyMode);
     btnToggleLib.classList.toggle("on", sidebarOpen);
@@ -2442,7 +2563,9 @@
 
       inpTitle.value = currentSong.title || "";
       inpFeel.value = currentSong.feel || "";
+      inpTempo.value = currentSong.tempo || "";
       inpComposer.value = currentSong.composer || "";
+      inpComposer2.value = currentSong.composer2 || "";
       selTimeSig.value = currentSong.timeSig || "4/4";
       selCols.value = String(currentSong.barsPerRow || 4);
       selAssignFolder.value = currentSong.folderId || "";
@@ -2524,7 +2647,9 @@
       folderId: targetFolder,
       title: L("Nova cançó", "Nueva canción"),
       feel: "Medium Swing",
+      tempo: "",
       composer: "",
+      composer2: "",
       timeSig: "4/4",
       barsPerRow: 4,
       bars: [
