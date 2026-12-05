@@ -86,6 +86,40 @@
     }).join("||");
   }
 
+  /* Col·loca el símbol menor (- o m) just darrere de l'arrel i evita duplicats (- i m junts) */
+  function placeMinorSymbolInInput(chordText, nextSym) {
+    var txt = capitalizeChordRoots(normalizeInputAcc((chordText || "").trim()));
+    if (!txt) return nextSym || "-";
+
+    var poly = splitPolychord(txt);
+    if (poly) {
+      return placeMinorSymbolInInput(poly.top, nextSym) + "||" + placeMinorSymbolInInput(poly.bottom, nextSym);
+    }
+
+    var slashIdx = txt.indexOf("/");
+    var bassPart = "";
+    var mainPart = txt;
+    if (slashIdx > 0) {
+      mainPart = txt.slice(0, slashIdx).trim();
+      bassPart = txt.slice(slashIdx);
+    }
+
+    var mRoot = /^([A-G](?:#|b)?)(.*)$/.exec(mainPart);
+    if (!mRoot) {
+      var cleanedNoRoot = mainPart.replace(/(?:-|m)/g, "");
+      return (nextSym ? (cleanedNoRoot + nextSym) : cleanedNoRoot) + bassPart;
+    }
+
+    var rootPart = mRoot[1];
+    var rest = mRoot[2] || "";
+
+    var foundSyms = rest.match(/(?:-|m)/g) || [];
+    var symToUse = nextSym !== undefined ? nextSym : (foundSyms.length ? foundSyms[foundSyms.length - 1] : "");
+    var restWithoutMinor = rest.replace(/(?:-|m)/g, "");
+
+    return rootPart + symToUse + restWithoutMinor + bassPart;
+  }
+
   function transposeNoteToken(tok, semitones) {
     if (!tok) return tok;
     var cleanTok = capitalizeChordRoots(normalizeInputAcc(tok.trim()));
@@ -185,12 +219,12 @@
     var rootNote = mRoot[1];
     var rest = mRoot[2] || "";
 
-    /* Detecta menor primer (m o -) perquè mai es confongui amb M (Major) */
-    var isMinor = false;
-    var mMin = /^(?:min|m(?!aj)|-)/.exec(rest);
-    if (mMin) {
-      isMinor = true;
-      rest = rest.slice(mMin[0].length);
+    /* Detecta menor (m o -) i deixa només l'últim si n'hi ha més d'un */
+    var minorMatches = rest.match(/(?:-|m)/g);
+    var isMinor = !!(minorMatches && minorMatches.length);
+    var minorSym = isMinor ? minorMatches[minorMatches.length - 1] : "";
+    if (isMinor) {
+      rest = rest.replace(/(?:-|m)/g, "");
     }
 
     /* Detecta Major 7 (Δ7, maj7, M7, Δ, maj, M majúscula) */
@@ -222,8 +256,9 @@
       rest = rest.replace(/^7/, "");
     }
 
+    /* Extreu tensions (#11, b13, 9, #9, add9...) sense perdre mai l'alteració (# o b) de la primera */
     var tensions = [];
-    var tRegex = /((?:b|#)?(?:13|11|9|6|5))|add\s*(9|11|13|2|4)/gi;
+    var tRegex = /(?:add\s*(?:13|11|9|6|5|2|4)|(?:b|#)?(?:13|11|9|6|5))/gi;
     var match;
     var lastIdx = 0;
     var leftovers = [];
@@ -231,10 +266,11 @@
       if (match.index > lastIdx) {
         leftovers.push(rest.slice(lastIdx, match.index));
       }
-      if (match[1]) {
-        tensions.push(match[1]);
-      } else if (match[2]) {
-        tensions.push("add" + match[2]);
+      var rawTok = match[0].replace(/\s+/g, "");
+      if (/^add/i.test(rawTok)) {
+        tensions.push("add" + rawTok.replace(/^add/i, ""));
+      } else {
+        tensions.push(rawTok);
       }
       lastIdx = tRegex.lastIndex;
     }
@@ -245,7 +281,7 @@
     var minor7 = false;
 
     if (isMinor) {
-      extraSuffix = "-" + extraSuffix;
+      extraSuffix = (minorSym || "-") + extraSuffix;
       minor7 = has7;
     } else {
       dom7 = has7;
@@ -1127,7 +1163,7 @@
     ".gjc-sharp-sm{font-size:0.76em;margin:0 0.5px 0 0.5px;}",
     ".gjc-sharp-ten{font-size:1.08em;margin-right:0.5px;}",
 
-    /* Triangle major sèptima ben proporcionat (punt intermedi) */
+    /* Triangle major sèptima ben proporcionat */
     ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:1.5px;transform:translateY(-0.18em);font-family:var(--std-font);font-size:.60em;font-weight:700;}",
     ".gjc-maj-tri{display:inline-flex;align-items:center;line-height:1;}",
     ".gjc-tri-svg{width:0.84em;height:0.84em;display:block;transform:translateY(0.04em);}",
@@ -1469,9 +1505,9 @@
   var chordInp = mk("input", "gjc-chord-inp", null, chordBox);
   chordInp.placeholder = "C-7, Cm7, F7#11, sus2, D||C...";
   chordInp.oninput = function () {
-    var cap = capitalizeChordRoots(this.value);
-    if (this.value !== cap) this.value = cap;
-    setActiveChordFromInput(cap);
+    var normalized = placeMinorSymbolInInput(this.value);
+    if (this.value !== normalized) this.value = normalized;
+    setActiveChordFromInput(normalized);
   };
 
   var livePrevEl = mk("span", "gjc-live-prev", "", dockTop);
@@ -1629,11 +1665,11 @@
     updateThemeBtn();
   }
 
-  /* Notes, alteracions (b, #), menor (-, m) i sèptima (Δ7, 7) en blanc; tensions/modificadors en ambre (acc) */
+  /* Notes, b, # i menor (-, m) en blanc; Δ7, 7, 9 i la resta de tensions/modificadors en ambre (acc) */
   var CHORD_KEYS = [
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
-    { t: "b", cls: "" }, { t: "#", cls: "" }, { t: "-", cls: "" }, { t: "m", cls: "" },
-    { t: "Δ7", cls: "" }, { t: "7", cls: "" },
+    { t: "b", cls: "" }, { t: "#", cls: "" }, { t: "-", cls: "", kind: "minor" }, { t: "m", cls: "", kind: "minor" },
+    { t: "Δ7", cls: "acc" }, { t: "7", cls: "acc" },
     { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
     { t: "sus2", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" },
     { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b13", cls: "acc" },
@@ -1677,6 +1713,11 @@
             if (curPoly.indexOf("||") === -1) {
               setActiveChordFromInput((curPoly || "C") + "||");
             }
+            return;
+          }
+          if (k.kind === "minor") {
+            var curMin = getActiveChordRaw();
+            setActiveChordFromInput(placeMinorSymbolInInput(curMin, k.t));
             return;
           }
           var curVal = getActiveChordRaw();
@@ -2977,7 +3018,11 @@
         setActiveChordFromInput(getActiveChordRaw() + ch.toUpperCase());
       } else if (/^[A-G0-9#b\-/Δøo%]$/.test(ch)) {
         e.preventDefault();
-        setActiveChordFromInput(getActiveChordRaw() + ch);
+        if (ch === "-" || ch === "m") {
+          setActiveChordFromInput(placeMinorSymbolInInput(getActiveChordRaw(), ch));
+        } else {
+          setActiveChordFromInput(getActiveChordRaw() + ch);
+        }
       }
     }
   });
