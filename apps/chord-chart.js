@@ -73,7 +73,10 @@
   }
 
   function normalizeInputAcc(str) {
-    return String(str || "").replace(/♭/g, "b").replace(/♯/g, "#");
+    return String(str || "")
+      .replace(/♭/g, "b")
+      .replace(/♯/g, "#")
+      .replace(/(?:^|(?<=[0-9A-G\-m]))v(?=(?:5|9|11|13)\b)/gi, "b");
   }
 
   function capitalizeChordRoots(str) {
@@ -86,7 +89,7 @@
     }).join("||");
   }
 
-  /* Col·loca el símbol menor (- o m) just darrere de l'arrel i evita duplicats (- i m junts) */
+  /* Col·loca el símbol menor (- o m) just darrere de l'arrel (i la seva alteració de nota) i evita duplicats */
   function placeMinorSymbolInInput(chordText, nextSym) {
     var txt = capitalizeChordRoots(normalizeInputAcc((chordText || "").trim()));
     if (!txt) return nextSym || "-";
@@ -104,7 +107,8 @@
       bassPart = txt.slice(slashIdx);
     }
 
-    var mRoot = /^([A-G](?:#|b)?)(.*)$/.exec(mainPart);
+    /* Només considera # o b com a alteració de l'arrel si no van seguits de 5, 9, 11 o 13 */
+    var mRoot = /^([A-G](?:(?:#|b)(?!(?:13|11|9|5)(?:$|[^0-9])))?)(.*)$/.exec(mainPart);
     if (!mRoot) {
       var cleanedNoRoot = mainPart.replace(/(?:-|m)/g, "");
       return (nextSym ? (cleanedNoRoot + nextSym) : cleanedNoRoot) + bassPart;
@@ -123,7 +127,7 @@
   function transposeNoteToken(tok, semitones) {
     if (!tok) return tok;
     var cleanTok = capitalizeChordRoots(normalizeInputAcc(tok.trim()));
-    var m = /^([A-G](?:#|b)?)(.*)$/.exec(cleanTok);
+    var m = /^([A-G](?:(?:#|b)(?!(?:13|11|9|5)(?:$|[^0-9])))?)(.*)$/.exec(cleanTok);
     if (!m) return tok;
     var pc = NOTE_TO_PC[m[1]];
     if (pc === undefined) return tok;
@@ -172,7 +176,7 @@
       return nextLeft + "/" + nextBass;
     }
 
-    var m = /^([A-G][#b]?)(.*)$/i.exec(txt);
+    var m = /^([A-G](?:(?:#|b)(?!(?:13|11|9|5)(?:$|[^0-9])))?)(.*)$/i.exec(txt);
     if (!m) return txt;
     var rootUp = m[1].charAt(0).toUpperCase() + m[1].slice(1);
     var pc = NOTE_TO_PC[rootUp];
@@ -211,7 +215,8 @@
       txt = txt.slice(0, slashIdx).trim();
     }
 
-    var mRoot = /^([A-G][#b]?)(.*)$/.exec(txt);
+    /* Només captura # o b com a alteració de l'arrel si no pertanyen a una tensió (5, 9, 11, 13) */
+    var mRoot = /^([A-G](?:(?:#|b)(?!(?:13|11|9|5)(?:$|[^0-9])))?)(.*)$/.exec(txt);
     if (!mRoot) {
       return { root: txt, bass: bass, isMaj7: false, dom7: false, minor7: false, susNum: "", altTag: "", extraSuffix: "", tensions: [] };
     }
@@ -256,7 +261,7 @@
       rest = rest.replace(/^7/, "");
     }
 
-    /* Extreu tensions (#11, b13, 9, #9, add9...) sense perdre mai l'alteració (# o b) de la primera */
+    /* Extreu tensions (b9, #9, #11, b5, #5, b13, 9, 11, 13, 6, add...) sense perdre mai l'alteració */
     var tensions = [];
     var tRegex = /(?:add\s*(?:13|11|9|6|5|2|4)|(?:b|#)?(?:13|11|9|6|5))/gi;
     var match;
@@ -1665,14 +1670,14 @@
     updateThemeBtn();
   }
 
-  /* Notes, b, # i menor (-, m) en blanc; Δ7, 7, 9 i la resta de tensions/modificadors en ambre (acc) */
+  /* Notes, b, # i menor (-, m) en blanc; tensions i modificadors en ambre (acc) */
   var CHORD_KEYS = [
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
     { t: "b", cls: "" }, { t: "#", cls: "" }, { t: "-", cls: "", kind: "minor" }, { t: "m", cls: "", kind: "minor" },
     { t: "Δ7", cls: "acc" }, { t: "7", cls: "acc" },
+    { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b13", cls: "acc" },
     { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
     { t: "sus2", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" },
-    { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b13", cls: "acc" },
     { t: "/", cls: "acc" }, { t: "Poli", cls: "act", kind: "poly" },
     { t: "%", cls: "act", kind: "percent" }, { t: "⌫", cls: "act", kind: "backspace" },
     { t: "◀", cls: "act", kind: "prev" }, { t: "▶", cls: "act", kind: "nextSlot" }, { t: "Next ▶", cls: "next", kind: "nextBar" }
@@ -2298,7 +2303,7 @@
     var gridX = marginX + meterW;
     var gridW = contentW - meterW;
     var pageStreams = [];
-    var schoolFooter = "Made in GJ Piano School(R)";
+    var schoolFooter = "Made with Chord Chart · Girona Jazz Piano School®";
 
     songList.forEach(function (songObj) {
       var copy = cloneObj(songObj);
