@@ -89,7 +89,6 @@
     }).join("||");
   }
 
-  /* Col·loca el símbol menor (- o m) just darrere de l'arrel (i la seva alteració de nota) i evita duplicats */
   function placeMinorSymbolInInput(chordText, nextSym) {
     var txt = capitalizeChordRoots(normalizeInputAcc((chordText || "").trim()));
     if (!txt) return nextSym || "-";
@@ -107,7 +106,6 @@
       bassPart = txt.slice(slashIdx);
     }
 
-    /* Només considera # o b com a alteració de l'arrel si no van seguits de 5, 9, 11 o 13 */
     var mRoot = /^([A-G](?:(?:#|b)(?!(?:13|11|9|5)(?:$|[^0-9])))?)(.*)$/.exec(mainPart);
     if (!mRoot) {
       var cleanedNoRoot = mainPart.replace(/(?:-|m)/g, "");
@@ -215,7 +213,6 @@
       txt = txt.slice(0, slashIdx).trim();
     }
 
-    /* Només captura # o b com a alteració de l'arrel si no pertanyen a una tensió (5, 9, 11, 13) */
     var mRoot = /^([A-G](?:(?:#|b)(?!(?:13|11|9|5)(?:$|[^0-9])))?)(.*)$/.exec(txt);
     if (!mRoot) {
       return { root: txt, bass: bass, isMaj7: false, dom7: false, minor7: false, susNum: "", altTag: "", extraSuffix: "", tensions: [] };
@@ -224,7 +221,6 @@
     var rootNote = mRoot[1];
     var rest = mRoot[2] || "";
 
-    /* Detecta menor (m o -) i deixa només l'últim si n'hi ha més d'un */
     var minorMatches = rest.match(/(?:-|m)/g);
     var isMinor = !!(minorMatches && minorMatches.length);
     var minorSym = isMinor ? minorMatches[minorMatches.length - 1] : "";
@@ -232,7 +228,6 @@
       rest = rest.replace(/(?:-|m)/g, "");
     }
 
-    /* Detecta Major 7 (Δ7, maj7, M7, Δ, maj, M majúscula) */
     var isMaj7 = false;
     if (/(?:Δ7|maj7|M7)/.test(rest)) {
       isMaj7 = true;
@@ -261,7 +256,6 @@
       rest = rest.replace(/^7/, "");
     }
 
-    /* Extreu tensions (b9, #9, #11, b5, #5, b13, 9, 11, 13, 6, add...) sense perdre mai l'alteració */
     var tensions = [];
     var tRegex = /(?:add\s*(?:13|11|9|6|5|2|4)|(?:b|#)?(?:13|11|9|6|5))/gi;
     var match;
@@ -1075,7 +1069,7 @@
 
     ".gjc-main{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative;}",
     ".gjc-body{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}",
-    ".gjc-body.editing-pad{padding-bottom:215px;}",
+    ".gjc-body.editing-pad{padding-bottom:320px;scroll-padding-bottom:320px;}",
 
     ".gjc-sheet{--chord-zoom:1;--std-font:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:20px 24px 24px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box;font-family:var(--std-font);width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
     "[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
@@ -1087,23 +1081,19 @@
     ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
     ".gjc-sheet-comp{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
-    /* Marge esquerre uniforme a totes les files perquè les barres de compàs estiguin sempre alineades */
     ".gjc-systems{display:flex;flex-direction:column;gap:24px;padding-left:calc(30px * var(--chord-zoom, 1));}",
-    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:30px;}",
+    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:30px;scroll-margin-bottom:260px;}",
 
-    /* Separador visual clar d'intro / nova secció */
     ".gjc-system.section-sep{margin-top:8px;padding-top:36px;border-top:2px dashed rgba(229,57,53,.52);}",
     ".gjc-sec-break-tag{position:absolute;top:-12px;left:0;background:rgba(229,57,53,.14);color:#ef5350;border:1px solid rgba(229,57,53,.55);border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.3;pointer-events:none;z-index:4;}",
 
-    /* Indicador de compàs flotant al marge esquerre fora de l'àrea dels compassos */
     ".gjc-meter-gutter{position:absolute;left:calc(-30px * var(--chord-zoom, 1));top:30px;bottom:0;width:calc(24px * var(--chord-zoom, 1));display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--std-font);font-size:calc(21px * var(--chord-zoom, 1));font-weight:800;line-height:.95;color:#e53935;pointer-events:none;z-index:3;}",
     ".gjc-system.section-sep .gjc-meter-gutter{top:36px;}",
 
-    ".gjc-bar{position:relative;min-height:calc(96px * var(--chord-zoom, 1));padding:7px 8px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
+    ".gjc-bar{position:relative;min-height:calc(96px * var(--chord-zoom, 1));padding:7px 8px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;scroll-margin-bottom:260px;}",
     ".gjc-bar.editable{cursor:pointer;}",
     ".gjc-bar:last-child{border-right:1.8px solid currentColor;}",
 
-    /* Dobles línies normals amb separació clara */
     ".gjc-bar.dbl-start{border-left:none;padding-left:13px;}",
     ".gjc-bar.dbl-start::before{content:'';position:absolute;top:0;left:0;bottom:0;border-left:1.8px solid #d32f2f;pointer-events:none;z-index:2;}",
     ".gjc-bar.dbl-start::after{content:'';position:absolute;top:0;left:6px;bottom:0;border-left:2.4px solid #d32f2f;pointer-events:none;z-index:2;}",
@@ -1112,7 +1102,6 @@
     ".gjc-bar.dbl-end .gjc-dbl-end-lines::before{content:'';position:absolute;top:0;right:6px;bottom:0;border-right:2.4px solid #d32f2f;}",
     ".gjc-bar.dbl-end .gjc-dbl-end-lines::after{content:'';position:absolute;top:0;right:0;bottom:0;border-right:1.8px solid #d32f2f;}",
 
-    /* Línies de repetició amb angles dalt i baix */
     ".gjc-bar.rep-start{border-left:none;padding-left:26px;}",
     ".gjc-bar.rep-start::before, .gjc-bar.rep-start::after{display:none;}",
     ".gjc-rep-bracket-start{position:absolute;top:-2px;left:0;bottom:-2px;width:13px;pointer-events:none;z-index:2;}",
@@ -1148,7 +1137,6 @@
 
     ".gjc-bar-note{position:absolute;bottom:-17px;right:6px;font-family:var(--std-font);font-size:calc(14.5px * var(--chord-zoom, 1));font-weight:600;opacity:.92;}",
 
-    /* Components harmònics amb tipografia estàndard uniforme i alteracions ajustades */
     ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(58px * var(--chord-zoom, 1));align-items:center;align-content:center;column-gap:4px;}",
     ".gjc-slot{min-width:0;min-height:calc(52px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-family:var(--std-font);font-size:calc(clamp(23px,2.7vw,33px) * var(--chord-zoom, 1));font-weight:700;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
     ".gjc-ch-wrap{display:inline-flex;align-items:center;transform-origin:left center;line-height:1;}",
@@ -1156,19 +1144,16 @@
     ".gjc-ch-root{font-family:var(--std-font);font-size:1em;font-weight:700;line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-ch-suf{font-family:var(--std-font);font-size:.74em;font-weight:600;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
-    /* Bemolls més petits, més gruixuts i ben propers a la nota */
     ".gjc-flat{font-family:'Times New Roman','Georgia',serif;font-style:normal;font-weight:700;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.08em);text-shadow:0.35px 0 0 currentColor,-0.25px 0 0 currentColor;}",
     ".gjc-flat-root{font-size:0.74em;margin:0 1px 0 0.5px;}",
     ".gjc-flat-sm{font-size:0.74em;margin:0 0.5px 0 0.5px;}",
     ".gjc-flat-ten{font-size:1.05em;margin-right:0.5px;}",
 
-    /* Sostinguts ajustats en mida, gruix i proximitat */
     ".gjc-sharp{font-family:'Times New Roman','Georgia',serif;font-style:normal;font-weight:700;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.05em);text-shadow:0.3px 0 0 currentColor;}",
     ".gjc-sharp-root{font-size:0.78em;margin:0 1px 0 0.5px;}",
     ".gjc-sharp-sm{font-size:0.76em;margin:0 0.5px 0 0.5px;}",
     ".gjc-sharp-ten{font-size:1.08em;margin-right:0.5px;}",
 
-    /* Triangle major sèptima ben proporcionat */
     ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:1.5px;transform:translateY(-0.18em);font-family:var(--std-font);font-size:.60em;font-weight:700;}",
     ".gjc-maj-tri{display:inline-flex;align-items:center;line-height:1;}",
     ".gjc-tri-svg{width:0.84em;height:0.84em;display:block;transform:translateY(0.04em);}",
@@ -1180,7 +1165,6 @@
     ".gjc-sus-lbl{line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-sus-num{line-height:1;margin-left:1px;display:inline-flex;align-items:center;transform:translateY(0.01em);}",
 
-    /* Tensions: números (9, 11, 13) més petits que el Δ7, mantenint # i b clars */
     ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:1.5px;font-family:var(--std-font);line-height:1.04;gap:1px;}",
     ".gjc-ch-ten-item{font-size:.46em;font-weight:700;line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-ten-num{font-size:0.96em;line-height:1;}",
@@ -1234,12 +1218,13 @@
     "  .gjc-sidebar{width:100% !important;min-width:0 !important;max-width:none !important;flex:0 0 auto !important;max-height:20dvh !important;}",
     "  .gjc-main{flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;}",
     "  .gjc-body{flex:1 1 0 !important;min-height:70px !important;overflow:auto !important;-webkit-overflow-scrolling:touch;}",
-    "  .gjc-body.editing-pad{padding-bottom:225px !important;}",
+    "  .gjc-body.editing-pad{padding-bottom:340px !important;scroll-padding-bottom:340px !important;}",
     "  .gjc-sheet{padding:12px 10px 16px !important;border-radius:12px !important;}",
     "  .gjc-keys-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important;}",
     "}",
     "@media screen and (max-width:640px){",
     "  .gjc-body{padding-right:0 !important;}",
+    "  .gjc-body.editing-pad{padding-bottom:355px !important;scroll-padding-bottom:355px !important;}",
     "  .gjc-meta-drawer.open{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
     "  .gjc-meta-drawer .gjc-sel, .gjc-meta-drawer .gjc-inp, .gjc-meta-drawer .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
     "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
@@ -1398,6 +1383,14 @@
     mobileEditZoom = 1;
     renderAll();
   };
+
+  var btnQuickAddBar = mk("button", "gjc-pill", "+ " + L("Compàs", "Compás"), toolbar);
+  btnQuickAddBar.type = "button";
+  btnQuickAddBar.style.display = "none";
+
+  var btnQuickDelBar = mk("button", "gjc-pill danger", "🗑 " + L("Esborra", "Borrar"), toolbar);
+  btnQuickDelBar.type = "button";
+  btnQuickDelBar.style.display = "none";
 
   var btnToggleMeta = mk("button", "gjc-pill", "ℹ " + L("Dades", "Datos"), toolbar);
   btnToggleMeta.type = "button";
@@ -1605,6 +1598,29 @@
     }
   }
 
+  function scrollSelectedBarAboveDock() {
+    var activeBarEl = systemsHost.querySelector(".gjc-bar.selected");
+    if (!activeBarEl) return;
+    try {
+      var dockRect = dockEl.getBoundingClientRect();
+      var dockTopY = (dockEl.style.display !== "none" && dockRect.height > 0)
+        ? dockRect.top
+        : (window.innerHeight - 230);
+      var barRect = activeBarEl.getBoundingClientRect();
+      var bodyRect = bodyEl.getBoundingClientRect();
+      var safeBottom = Math.min(dockTopY - 14, bodyRect.bottom - 12);
+      if (barRect.bottom > safeBottom) {
+        bodyEl.scrollTop += (barRect.bottom - safeBottom);
+      } else if (barRect.top < bodyRect.top + 12) {
+        bodyEl.scrollTop -= (bodyRect.top + 12 - barRect.top);
+      }
+    } catch (e) {
+      if (typeof activeBarEl.scrollIntoView === "function") {
+        activeBarEl.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }
+  }
+
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", syncDockToVisualViewport);
     window.visualViewport.addEventListener("scroll", syncDockToVisualViewport);
@@ -1630,16 +1646,16 @@
     helpTitle.textContent = "ℹ " + L("Instruccions · Chord Chart", "Instrucciones · Chord Chart");
     helpBodyTxt.innerHTML = "";
     mk("p", null, L(
-      "• Intro / Separador de secció: a 'Símbols / Compàs', fes servir 'Intro' per marcar una separació visual clara entre seccions (p. ex. abans d'una secció B o una intro).",
-      "• Intro / Separador de sección: en 'Símbolos / Compás', usa 'Intro' para marcar una separación visual clara entre secciones (p. ej. antes de una sección B o una intro)."
+      "• Eliminar compassos: selecciona un compàs i fes clic a '🗑 Esborra' (a la barra superior en mode edició, o dins de 'Dades' / 'Símbols / Compàs').",
+      "• Eliminar compases: selecciona un compás y haz clic en '🗑 Borrar' (en la barra superior en modo edición, o dentro de 'Datos' / 'Símbolos / Compás')."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Sortides de repetició: el botó 'Casella 1. 2. n.' alterna entre 1a, 2a i sortida n. genèrica per a repeticions múltiples.",
-      "• Casillas de repetición: el botón 'Casilla 1. 2. n.' alterna entre 1a, 2a y casilla n. genérica para repeticiones múltiples."
+      "• Intro / Separador de secció: a 'Símbols / Compàs', fes servir 'Intro' per marcar una separació visual clara entre seccions.",
+      "• Intro / Separador de sección: en 'Símbolos / Compás', usa 'Intro' para marcar una separación visual clara entre secciones."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Polichords: fes servir 'Poli' o escriu dos acords separats per '||', per exemple 'D||C'.",
-      "• Poliacordes: usa 'Poli' o escribe dos acordes separados por '||', por ejemplo 'D||C'."
+      "• Sortides de repetició: el botó 'Casella 1. 2. n.' alterna entre 1a, 2a i sortida n. genèrica.",
+      "• Casillas de repetición: el botón 'Casilla 1. 2. n.' alterna entre 1a, 2a y casilla n. genérica."
     ), helpBodyTxt);
     helpBackdrop.style.display = "flex";
     helpBackdrop.classList.add("on");
@@ -1649,6 +1665,8 @@
     brandTitleEl.textContent = "🎼 GJPS · CHORD CHART";
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnToggleLib.textContent = "📁 " + L("Biblioteca", "Biblioteca");
+    btnQuickAddBar.textContent = "+ " + L("Compàs", "Compás");
+    btnQuickDelBar.textContent = "🗑 " + L("Esborra", "Borrar");
     btnToggleMeta.textContent = "ℹ " + L("Dades", "Datos");
     btnPaperScreen.textContent = "⛶ " + L("Pantalla", "Pantalla");
     btnExitPaper.textContent = "✕ " + L("Surt de pantalla", "Salir de pantalla");
@@ -1670,7 +1688,6 @@
     updateThemeBtn();
   }
 
-  /* Notes, b, # i menor (-, m) en blanc; tensions i modificadors en ambre (acc) */
   var CHORD_KEYS = [
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
     { t: "b", cls: "" }, { t: "#", cls: "" }, { t: "-", cls: "", kind: "minor" }, { t: "m", cls: "", kind: "minor" },
@@ -2724,6 +2741,9 @@
     btnToggleEdit.textContent = isEditMode ? ("✓ " + L("Fet", "Listo")) : ("✏️ " + L("Edita", "Editar"));
     btnPaperScreen.classList.toggle("on", !!paperOnlyMode);
 
+    btnQuickAddBar.style.display = showEditBar ? "inline-flex" : "none";
+    btnQuickDelBar.style.display = showEditBar ? "inline-flex" : "none";
+
     btnToggleMeta.style.display = showEditBar ? "inline-flex" : "none";
     btnToggleMeta.classList.toggle("on", showEditBar && metaPanelOpen);
     metaDrawer.classList.toggle("open", showEditBar && metaPanelOpen);
@@ -2798,10 +2818,9 @@
     renderLibrary();
 
     if (showEditBar) {
-      var activeBarEl = systemsHost.querySelector(".gjc-bar.selected");
-      if (activeBarEl && typeof activeBarEl.scrollIntoView === "function") {
-        activeBarEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      }
+      requestAnimationFrame(function () {
+        scrollSelectedBarAboveDock();
+      });
     }
   }
 
@@ -2874,6 +2893,8 @@
     persistCurrentSong(false);
   };
 
+  btnQuickAddBar.onclick = addBarAfterSelected;
+  btnQuickDelBar.onclick = deleteSelectedBar;
   btnAddBar.onclick = addBarAfterSelected;
   btnDelBar.onclick = deleteSelectedBar;
   btnPrev.onclick = function () { moveSlot(-1); };
