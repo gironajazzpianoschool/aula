@@ -992,7 +992,7 @@
         "[class*='float']"
       ];
       document.querySelectorAll(selectors.join(",")).forEach(function (el) {
-        if (el.closest("#gjChordModal") || el.closest(".gjc-help-backdrop") || el.classList.contains("gjc-editor-dock")) return;
+        if (el.closest("#gjChordModal") || el.closest(".gjc-help-backdrop") || el.classList.contains("gjc-editor-dock") || el.id === "gjcPrintHost") return;
         if (active) {
           if (!el.hasAttribute("data-gjc-prev-display")) {
             el.setAttribute("data-gjc-prev-display", el.style.display || "");
@@ -1039,7 +1039,8 @@
     ".gjc-pill.on{background:var(--gold);border-color:transparent;color:#111;font-weight:800;}",
     ".gjc-pill.pdf{background:rgba(232,176,75,.16);border-color:var(--gold);color:var(--gold);font-weight:800;}",
     ".gjc-pill.pdf:hover{background:var(--gold);color:#111;}",
-    ".gjc-pill.danger:hover{border-color:#ff5c5c;color:#ff5c5c;background:rgba(255,92,92,.12);}",
+    ".gjc-pill.danger{border-color:rgba(255,92,92,.45);color:#ff7b7b;background:rgba(255,92,92,.08);}",
+    ".gjc-pill.danger:hover{border-color:#ff5c5c;color:#fff;background:#d32f2f;}",
     ".gjc-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:700;cursor:pointer;max-width:190px;}",
     ".gjc-inp{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;min-width:0;}",
     ".gjc-inp:focus{outline:none;border-color:var(--gold);}",
@@ -1069,7 +1070,7 @@
 
     ".gjc-main{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;position:relative;}",
     ".gjc-body{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}",
-    ".gjc-body.editing-pad{padding-bottom:320px;scroll-padding-bottom:320px;}",
+    ".gjc-body.editing-pad{padding-bottom:360px;scroll-padding-bottom:360px;}",
 
     ".gjc-sheet{--chord-zoom:1;--std-font:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:20px 24px 24px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box;font-family:var(--std-font);width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
     "[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
@@ -1082,7 +1083,7 @@
     ".gjc-sheet-comp{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
     ".gjc-systems{display:flex;flex-direction:column;gap:24px;padding-left:calc(30px * var(--chord-zoom, 1));}",
-    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:30px;scroll-margin-bottom:260px;}",
+    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:30px;scroll-margin-bottom:320px;}",
 
     ".gjc-system.section-sep{margin-top:8px;padding-top:36px;border-top:2px dashed rgba(229,57,53,.52);}",
     ".gjc-sec-break-tag{position:absolute;top:-12px;left:0;background:rgba(229,57,53,.14);color:#ef5350;border:1px solid rgba(229,57,53,.55);border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.3;pointer-events:none;z-index:4;}",
@@ -1090,7 +1091,7 @@
     ".gjc-meter-gutter{position:absolute;left:calc(-30px * var(--chord-zoom, 1));top:30px;bottom:0;width:calc(24px * var(--chord-zoom, 1));display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--std-font);font-size:calc(21px * var(--chord-zoom, 1));font-weight:800;line-height:.95;color:#e53935;pointer-events:none;z-index:3;}",
     ".gjc-system.section-sep .gjc-meter-gutter{top:36px;}",
 
-    ".gjc-bar{position:relative;min-height:calc(96px * var(--chord-zoom, 1));padding:7px 8px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;scroll-margin-bottom:260px;}",
+    ".gjc-bar{position:relative;min-height:calc(96px * var(--chord-zoom, 1));padding:7px 8px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;scroll-margin-bottom:320px;}",
     ".gjc-bar.editable{cursor:pointer;}",
     ".gjc-bar:last-child{border-right:1.8px solid currentColor;}",
 
@@ -1116,7 +1117,7 @@
     ".gjc-bar.rep-end .gjc-rep-dots-end{position:absolute;right:15px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;pointer-events:none;z-index:2;}",
     ".gjc-bar.rep-end .gjc-rep-dots-end span{width:4.5px;height:4.5px;border-radius:50%;background:#d32f2f;}",
 
-    ".gjc-bar.selected{background:rgba(232,176,75,.09);box-shadow:inset 0 0 0 1.4px rgba(232,176,75,.75);border-radius:4px;}",
+    ".gjc-bar.selected{background:rgba(232,176,75,.11);box-shadow:inset 0 0 0 1.6px rgba(232,176,75,.85);border-radius:4px;}",
 
     ".gjc-sec-box{position:absolute;top:-26px;left:-1px;background:#d32f2f;color:#ffffff;font-family:var(--std-font);font-size:calc(15.5px * var(--chord-zoom, 1));font-weight:800;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
 
@@ -1212,19 +1213,31 @@
     ".gjc-sheet.fit-view .gjc-bar{min-height:calc(92px * var(--chord-zoom, 1));padding:7px 8px;}",
     ".gjc-sheet.fit-view .gjc-slot{min-height:calc(52px * var(--chord-zoom, 1));font-size:calc(clamp(23px,2.7vw,33px) * var(--chord-zoom, 1));}",
 
+    "#gjcPrintHost{display:none;}",
+    ".gjc-print-page{width:100%;min-height:96vh;background:#ffffff;color:#111111;padding:22px 28px 34px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;break-after:page;font-family:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;}",
+    ".gjc-print-page:last-child{page-break-after:auto;break-after:auto;}",
+    ".gjc-print-page .gjc-sheet{background:#ffffff !important;color:#111111 !important;border:none !important;padding:0 !important;width:100% !important;min-width:100% !important;}",
+    ".gjc-print-page .gjc-top-text.col-white{color:#111111 !important;}",
+    ".gjc-print-footer{margin-top:24px;padding-top:10px;border-top:1px solid #d0d5dd;text-align:center;font-size:11px;font-weight:600;color:#555555;}",
+
+    "@media print{",
+    "  body > *:not(#gjcPrintHost){display:none !important;}",
+    "  #gjcPrintHost{display:block !important;position:static !important;width:100% !important;background:#ffffff !important;}",
+    "}",
+
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
     "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
     "  .gjc-workspace{flex-direction:column !important;gap:8px !important;}",
     "  .gjc-sidebar{width:100% !important;min-width:0 !important;max-width:none !important;flex:0 0 auto !important;max-height:20dvh !important;}",
     "  .gjc-main{flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;}",
     "  .gjc-body{flex:1 1 0 !important;min-height:70px !important;overflow:auto !important;-webkit-overflow-scrolling:touch;}",
-    "  .gjc-body.editing-pad{padding-bottom:340px !important;scroll-padding-bottom:340px !important;}",
+    "  .gjc-body.editing-pad{padding-bottom:360px !important;scroll-padding-bottom:360px !important;}",
     "  .gjc-sheet{padding:12px 10px 16px !important;border-radius:12px !important;}",
     "  .gjc-keys-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important;}",
     "}",
     "@media screen and (max-width:640px){",
     "  .gjc-body{padding-right:0 !important;}",
-    "  .gjc-body.editing-pad{padding-bottom:355px !important;scroll-padding-bottom:355px !important;}",
+    "  .gjc-body.editing-pad{padding-bottom:370px !important;scroll-padding-bottom:370px !important;}",
     "  .gjc-meta-drawer.open{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
     "  .gjc-meta-drawer .gjc-sel, .gjc-meta-drawer .gjc-inp, .gjc-meta-drawer .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
     "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
@@ -1245,6 +1258,11 @@
     "}"
   ].join(" "), document.head);
   stEl.id = "gjChordStyles";
+
+  var oldPrintHost = document.getElementById("gjcPrintHost");
+  if (oldPrintHost) oldPrintHost.remove();
+  var printHostEl = mk("div", null, null, document.body);
+  printHostEl.id = "gjcPrintHost";
 
   var oldModal = document.getElementById("gjChordModal");
   if (oldModal) oldModal.remove();
@@ -1605,20 +1623,29 @@
       var dockRect = dockEl.getBoundingClientRect();
       var dockTopY = (dockEl.style.display !== "none" && dockRect.height > 0)
         ? dockRect.top
-        : (window.innerHeight - 230);
+        : (window.innerHeight - 250);
       var barRect = activeBarEl.getBoundingClientRect();
       var bodyRect = bodyEl.getBoundingClientRect();
-      var safeBottom = Math.min(dockTopY - 14, bodyRect.bottom - 12);
+      var safeBottom = Math.min(dockTopY - 24, bodyRect.bottom - 16);
       if (barRect.bottom > safeBottom) {
         bodyEl.scrollTop += (barRect.bottom - safeBottom);
-      } else if (barRect.top < bodyRect.top + 12) {
-        bodyEl.scrollTop -= (bodyRect.top + 12 - barRect.top);
+      } else if (barRect.top < bodyRect.top + 28) {
+        bodyEl.scrollTop -= (bodyRect.top + 28 - barRect.top);
       }
     } catch (e) {
       if (typeof activeBarEl.scrollIntoView === "function") {
-        activeBarEl.scrollIntoView({ block: "center", behavior: "smooth" });
+        activeBarEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
     }
+  }
+
+  function scheduleScrollSelectedBarAboveDock() {
+    requestAnimationFrame(function () {
+      scrollSelectedBarAboveDock();
+      requestAnimationFrame(function () {
+        scrollSelectedBarAboveDock();
+      });
+    });
   }
 
   if (window.visualViewport) {
@@ -2139,421 +2166,50 @@
   /* ═══════════════════════════════════════════════════════════════════════════
      EXPORTACIÓ A PDF FIDEL AL DISSENY VISUAL DEL SHEET
      ═══════════════════════════════════════════════════════════════════════════ */
-  function toPdfWinAnsiBytes(str) {
-    var s = String(str || "")
-      .replace(/Δ/g, "Maj")
-      .replace(/ø/g, "m7b5")
-      .replace(/♯/g, "#")
-      .replace(/♭/g, "b")
-      .replace(/𝄋/g, "Segno")
-      .replace(/®/g, "(R)")
-      .replace(/—/g, "-")
-      .replace(/–/g, "-");
-    var bytes = [];
-    for (var i = 0; i < s.length; i++) {
-      var c = s.charCodeAt(i);
-      if (c >= 32 && c <= 255) {
-        if (c === 40 || c === 41 || c === 92) {
-          bytes.push(92, c);
-        } else {
-          bytes.push(c);
-        }
-      } else {
-        bytes.push(63);
-      }
-    }
-    return bytes;
-  }
+  function triggerFullPagePdfExport(songList, useCurrentTranspose) {
+    if (!songList || !songList.length) return;
+    printHostEl.innerHTML = "";
 
-  function pushAscii(arr, txt) {
-    for (var i = 0; i < txt.length; i++) {
-      arr.push(txt.charCodeAt(i) & 0xff);
-    }
-  }
-
-  function appendPdfCircle(ops, cx, cy, r, lineW) {
-    var lw = lineW || 1.3;
-    var k = 0.5522847498 * r;
-    ops.push(
-      "0.83 0.18 0.18 RG " + lw.toFixed(2) + " w " +
-      (cx + r).toFixed(2) + " " + cy.toFixed(2) + " m " +
-      (cx + r).toFixed(2) + " " + (cy + k).toFixed(2) + " " + (cx + k).toFixed(2) + " " + (cy + r).toFixed(2) + " " + cx.toFixed(2) + " " + (cy + r).toFixed(2) + " c " +
-      (cx - k).toFixed(2) + " " + (cy + r).toFixed(2) + " " + (cx - r).toFixed(2) + " " + (cy + k).toFixed(2) + " " + (cx - r).toFixed(2) + " " + cy.toFixed(2) + " c " +
-      (cx - r).toFixed(2) + " " + (cy - k).toFixed(2) + " " + (cx - k).toFixed(2) + " " + (cy - r).toFixed(2) + " " + cx.toFixed(2) + " " + (cy - r).toFixed(2) + " c " +
-      (cx + k).toFixed(2) + " " + (cy - r).toFixed(2) + " " + (cx + r).toFixed(2) + " " + (cy - k).toFixed(2) + " " + (cx + r).toFixed(2) + " " + cy.toFixed(2) + " c S\n"
-    );
-  }
-
-  function drawStructuredChordInPdf(ops, drawTextFn, chordStr, xStart, yBase, mainSizePt) {
-    var poly = splitPolychord(chordStr);
-    if (poly) {
-      var topY = yBase + mainSizePt * 0.42;
-      var botY = yBase - mainSizePt * 0.34;
-      var wTop = drawStructuredChordInPdf(ops, drawTextFn, poly.top, xStart, topY, mainSizePt * 0.62);
-      var wBot = drawStructuredChordInPdf(ops, drawTextFn, poly.bottom, xStart, botY, mainSizePt * 0.62);
-      var barW = Math.max(16, Math.max(wTop, wBot));
-      var barY = yBase + mainSizePt * 0.04;
-      ops.push("0 0 0 RG 1 w " + xStart.toFixed(2) + " " + barY.toFixed(2) + " m " + (xStart + barW).toFixed(2) + " " + barY.toFixed(2) + " l S\n");
-      return barW;
-    }
-
-    var st = parseSingleChordStructure(chordStr);
-    if (!st.root && !st.bass) return 0;
-
-    var curX = xStart;
-
-    function drawAccidentalText(str, sizePt, yPos, rgb) {
-      var parts = String(str || "").split(/(b|#)/);
-      parts.forEach(function (p) {
-        if (!p) return;
-        if (p === "b") {
-          drawTextFn("F3", sizePt * 0.78, curX + 0.4, yPos - 0.5, "b", rgb);
-          curX += sizePt * 0.42;
-        } else if (p === "#") {
-          drawTextFn("F2", sizePt * 0.78, curX + 0.4, yPos - 0.3, "#", rgb);
-          curX += sizePt * 0.46;
-        } else {
-          drawTextFn("F2", sizePt, curX, yPos, p, rgb);
-          curX += p.length * sizePt * 0.60;
-        }
-      });
-    }
-
-    if (st.root) {
-      drawAccidentalText(st.root, mainSizePt, yBase, "0 0 0");
-    }
-
-    if (st.extraSuffix) {
-      var sufSize = mainSizePt * 0.72;
-      var partsSuf = String(st.extraSuffix).split(/(b|#)/);
-      partsSuf.forEach(function (p) {
-        if (!p) return;
-        if (p === "b") {
-          drawTextFn("F3", sufSize * 0.78, curX + 0.3, yBase - 0.4, "b", "0 0 0");
-          curX += sufSize * 0.40;
-        } else if (p === "#") {
-          drawTextFn("F2", sufSize * 0.78, curX + 0.3, yBase - 0.2, "#", "0 0 0");
-          curX += sufSize * 0.44;
-        } else {
-          drawTextFn("F1", sufSize, curX, yBase, p, "0 0 0");
-          curX += p.length * sufSize * 0.55;
-        }
-      });
-    }
-
-    if (st.minor7) {
-      var m7Size = mainSizePt * 0.68;
-      drawTextFn("F1", m7Size, curX + 1, yBase - mainSizePt * 0.04, "7", "0 0 0");
-      curX += m7Size * 0.66;
-    }
-
-    if (st.isMaj7) {
-      var majSize = mainSizePt * 0.60;
-      var triY = yBase + mainSizePt * 0.20;
-      ops.push("0 0 0 RG 1.1 w " + (curX + 1).toFixed(2) + " " + triY.toFixed(2) + " m " + (curX + 4.4).toFixed(2) + " " + (triY + 6.6).toFixed(2) + " l " + (curX + 7.8).toFixed(2) + " " + triY.toFixed(2) + " l h S\n");
-      drawTextFn("F1", majSize * 0.98, curX + 9.2, triY + 0.6, "7", "0 0 0");
-      curX += 16.5;
-    }
-
-    if (st.dom7) {
-      var d7Size = mainSizePt * 0.68;
-      drawTextFn("F1", d7Size, curX + 1, yBase - mainSizePt * 0.04, "7", "0 0 0");
-      curX += d7Size * 0.66;
-    }
-
-    if (st.susNum) {
-      var susSize = mainSizePt * 0.62;
-      drawTextFn("F1", susSize, curX + 1.5, yBase, "sus" + st.susNum, "0 0 0");
-      curX += ("sus" + st.susNum).length * susSize * 0.55;
-    }
-
-    if (st.tensions && st.tensions.length) {
-      var tenSize = mainSizePt * 0.45;
-      var maxTenW = 0;
-      var baseTenX = curX + 1;
-      st.tensions.forEach(function (tItem, idx) {
-        var offsetY = (st.tensions.length > 1)
-          ? (yBase + (st.tensions.length - 1 - idx) * (tenSize * 1.15) - tenSize * 0.25)
-          : (yBase + tenSize * 0.25);
-        var tx = baseTenX;
-        var tParts = String(tItem).split(/(b|#)/);
-        tParts.forEach(function (tp) {
-          if (!tp) return;
-          if (tp === "b") {
-            drawTextFn("F3", tenSize * 1.05, tx, offsetY - 0.3, "b", "0 0 0");
-            tx += tenSize * 0.50;
-          } else if (tp === "#") {
-            drawTextFn("F2", tenSize * 1.05, tx, offsetY - 0.2, "#", "0 0 0");
-            tx += tenSize * 0.54;
-          } else {
-            drawTextFn("F1", tenSize, tx, offsetY, tp, "0 0 0");
-            tx += tp.length * tenSize * 0.54;
-          }
-        });
-        if (tx - baseTenX > maxTenW) maxTenW = tx - baseTenX;
-      });
-      curX = baseTenX + maxTenW;
-    }
-
-    if (st.altTag) {
-      var altSize = mainSizePt * 0.54;
-      drawTextFn("F1", altSize, curX + 1.5, yBase + 2, st.altTag, "0 0 0");
-      curX += st.altTag.length * altSize * 0.56;
-    }
-
-    if (st.bass) {
-      var slSize = mainSizePt * 0.74;
-      drawTextFn("F1", slSize, curX + 1, yBase, "/", "0 0 0");
-      curX += slSize * 0.44;
-      drawAccidentalText(st.bass, mainSizePt * 0.85, yBase, "0 0 0");
-    }
-
-    return Math.max(10, curX - xStart);
-  }
-
-  function buildRealPdfBlob(songList, useCurrentTranspose) {
-    var pageWidth = 595.28;
-    var pageHeight = 841.89;
-    var marginX = 36;
-    var contentW = pageWidth - marginX * 2;
-    var meterW = 24;
-    var gridX = marginX + meterW;
-    var gridW = contentW - meterW;
-    var pageStreams = [];
-    var schoolFooter = "Made with Chord Chart · Girona Jazz Piano School®";
+    var prevTitle = document.title;
+    var baseTitle = songList.length === 1
+      ? (songList[0].title || "chord-chart")
+      : (getFolderNameById(selectedFolderFilter === "ALL" ? "" : selectedFolderFilter) || "chord-charts");
+    document.title = baseTitle;
 
     songList.forEach(function (songObj) {
       var copy = cloneObj(songObj);
       ensureBarSlots(copy);
-      var bCount = getBeatsPerBar(copy);
-      var cols = parseInt(copy.barsPerRow, 10) || 4;
-      var systems = buildSystemsFromBars(copy.bars, cols);
       var semOffset = (useCurrentTranspose && copy.id === currentSong.id) ? transposeSemi : 0;
       var semTxt = semOffset === 0 ? "" : (" (" + (semOffset > 0 ? "+" : "") + semOffset + " st)");
-      var titleStr = (copy.title || L("Sense títol", "Sin título")) + semTxt;
-      var feelStr = copy.feel ? ("(" + copy.feel + ")") : "";
-      var compStr = copy.composer || "";
-      var tsParts = (copy.timeSig || "4/4").split("/");
-      var tsTop = tsParts[0] || "4";
-      var tsBot = tsParts[1] || "4";
 
-      var ops = [];
-      function addOp(line) { ops.push(line); }
-      function drawText(fontKey, sizePt, x, y, text, rgb) {
-        if (!text) return;
-        var col = rgb || "0 0 0";
-        addOp("BT " + col + " rg /" + fontKey + " " + sizePt.toFixed(2) + " Tf " + x.toFixed(2) + " " + y.toFixed(2) + " Td (");
-        ops.push({ rawBytes: toPdfWinAnsiBytes(text) });
-        addOp(") Tj ET\n");
-      }
+      var pageBox = mk("div", "gjc-print-page", null, printHostEl);
+      var pSheet = mk("div", "gjc-sheet view-only fit-view", null, pageBox);
 
-      addOp("1 1 1 rg 0 0 " + pageWidth.toFixed(2) + " " + pageHeight.toFixed(2) + " re f\n");
+      var pHead = mk("div", "gjc-sheet-head", null, pSheet);
+      var pTitleRow = mk("div", "gjc-sheet-title-row", null, pHead);
+      mk("h2", "gjc-sheet-title", (copy.title || L("Sense títol", "Sin título")) + semTxt, pTitleRow);
 
-      var approxTitleW = titleStr.length * 10.5;
-      var titleX = Math.max(marginX, (pageWidth - approxTitleW) / 2);
-      drawText("F2", 21, titleX, pageHeight - 50, titleStr, "0 0 0");
-      drawText("F3", 14.5, marginX, pageHeight - 69, feelStr, "0.12 0.12 0.12");
-      var approxCompW = compStr.length * 7.2;
-      drawText("F2", 14.5, Math.max(marginX + 140, pageWidth - marginX - approxCompW), pageHeight - 69, compStr, "0 0 0");
+      var pSub = mk("div", "gjc-sheet-sub", null, pHead);
+      mk("span", "gjc-sheet-feel", copy.feel ? ("(" + copy.feel + ")") : "", pSub);
+      mk("span", "gjc-sheet-comp", copy.composer || "", pSub);
 
-      addOp("0 0 0 RG 1.2 w " + marginX + " " + (pageHeight - 77) + " m " + (pageWidth - marginX) + " " + (pageHeight - 77) + " l S\n");
+      var pSystems = mk("div", "gjc-systems", null, pSheet);
+      renderSystemsInto(pSystems, copy, false, semOffset);
 
-      var curYTop = pageHeight - 112;
-      var rowHeight = 56;
-      var rowGap = 28;
-      var colW = gridW / cols;
-
-      systems.forEach(function (sysBars, sysIdx) {
-        var firstBar = sysBars[0] && sysBars[0].bar;
-        if (firstBar && firstBar.sectionBreak) {
-          curYTop -= 12;
-          addOp("0.83 0.18 0.18 RG 1 w [4 3] 0 d " + gridX.toFixed(2) + " " + (curYTop + 16).toFixed(2) + " m " + (pageWidth - marginX) + " " + (curYTop + 16).toFixed(2) + " l S [] 0 d\n");
-        }
-
-        if (curYTop - rowHeight < 58) return;
-        var yBottom = curYTop - rowHeight;
-
-        if (sysIdx === 0) {
-          drawText("F2", 15, marginX + 2, yBottom + rowHeight * 0.58, tsTop, "0.83 0.18 0.18");
-          drawText("F2", 15, marginX + 2, yBottom + rowHeight * 0.24, tsBot, "0.83 0.18 0.18");
-        }
-
-        sysBars.forEach(function (entry, colIdx) {
-          var bar = entry.bar;
-          var xLeft = gridX + colIdx * colW;
-          var xRight = xLeft + colW;
-          var isLastInRow = (colIdx === sysBars.length - 1);
-
-          if (bar.repeatStart) {
-            addOp("0.83 0.18 0.18 RG 2.4 w " + (xLeft + 1.5).toFixed(2) + " " + yBottom.toFixed(2) + " m " + (xLeft + 1.5).toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-            addOp("0.83 0.18 0.18 RG 1.1 w " + (xLeft + 6).toFixed(2) + " " + yBottom.toFixed(2) + " m " + (xLeft + 6).toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-            appendPdfCircle(ops, xLeft + 11.5, yBottom + rowHeight * 0.62, 1.5, 1.5);
-            appendPdfCircle(ops, xLeft + 11.5, yBottom + rowHeight * 0.38, 1.5, 1.5);
-          } else if (bar.doubleBarStart) {
-            addOp("0.83 0.18 0.18 RG 1.4 w " + xLeft.toFixed(2) + " " + yBottom.toFixed(2) + " m " + xLeft.toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-            addOp("0.83 0.18 0.18 RG 2.0 w " + (xLeft + 4.5).toFixed(2) + " " + yBottom.toFixed(2) + " m " + (xLeft + 4.5).toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-          } else {
-            addOp("0 0 0 RG 1.3 w " + xLeft.toFixed(2) + " " + yBottom.toFixed(2) + " m " + xLeft.toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-          }
-
-          if (bar.repeatEnd) {
-            addOp("0.83 0.18 0.18 RG 1.1 w " + (xRight - 6).toFixed(2) + " " + yBottom.toFixed(2) + " m " + (xRight - 6).toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-            addOp("0.83 0.18 0.18 RG 2.4 w " + (xRight - 1.5).toFixed(2) + " " + yBottom.toFixed(2) + " m " + (xRight - 1.5).toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-            appendPdfCircle(ops, xRight - 11.5, yBottom + rowHeight * 0.62, 1.5, 1.5);
-            appendPdfCircle(ops, xRight - 11.5, yBottom + rowHeight * 0.38, 1.5, 1.5);
-          } else if (bar.doubleBarEnd) {
-            addOp("0.83 0.18 0.18 RG 1.4 w " + (xRight - 4.5).toFixed(2) + " " + yBottom.toFixed(2) + " m " + (xRight - 4.5).toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-            addOp("0.83 0.18 0.18 RG 2.0 w " + xRight.toFixed(2) + " " + yBottom.toFixed(2) + " m " + xRight.toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-          } else if (isLastInRow) {
-            addOp("0 0 0 RG 1.3 w " + xRight.toFixed(2) + " " + yBottom.toFixed(2) + " m " + xRight.toFixed(2) + " " + curYTop.toFixed(2) + " l S\n");
-          }
-
-          if (bar.section) {
-            var boxW = Math.max(17, bar.section.length * 7.2 + 8);
-            addOp("0.83 0.18 0.18 rg " + xLeft.toFixed(2) + " " + (curYTop + 4).toFixed(2) + " " + boxW.toFixed(2) + " 14 re f\n");
-            drawText("F2", 10.5, xLeft + 4, curYTop + 7.5, bar.section, "1 1 1");
-          }
-
-          if (bar.segno) {
-            var sgx = xLeft + (bar.section ? 30 : 8);
-            var sgy = curYTop + 10;
-            appendPdfCircle(ops, sgx, sgy, 6.5, 1.3);
-            addOp("0.83 0.18 0.18 RG 1.3 w " + (sgx - 4).toFixed(2) + " " + (sgy - 8).toFixed(2) + " m " + (sgx + 4).toFixed(2) + " " + (sgy + 8).toFixed(2) + " l S\n");
-          }
-
-          if (bar.ending) {
-            var endX = xLeft + (bar.section ? 30 : 2);
-            var endY = curYTop + 15;
-            addOp("0.83 0.18 0.18 RG 1.4 w " + endX.toFixed(2) + " " + (curYTop + 2).toFixed(2) + " m " + endX.toFixed(2) + " " + endY.toFixed(2) + " l " + (xRight - 2).toFixed(2) + " " + endY.toFixed(2) + " l S\n");
-            drawText("F2", 10.5, endX + 4, curYTop + 4.5, bar.ending, "0.83 0.18 0.18");
-          }
-
-          if (bar.topText) {
-            var topRgb = (bar.topTextColor === "red") ? "0.83 0.14 0.14" : "0.1 0.1 0.1";
-            var topX = (bar.topTextAlign === "right")
-              ? Math.max(xLeft + 4, xRight - bar.topText.length * 6.2 - (bar.coda ? 20 : 4))
-              : (bar.section ? (xLeft + 34) : (bar.segno ? (xLeft + 24) : (xLeft + 4)));
-            drawText("F3", 12, topX, curYTop + 6.5, bar.topText, topRgb);
-          }
-
-          if (bar.coda) {
-            var codX = xRight - 13;
-            var codY = curYTop + 11;
-            appendPdfCircle(ops, codX, codY, 7.5, 1.4);
-            addOp("0.83 0.18 0.18 RG 1.3 w " + codX.toFixed(2) + " " + (codY - 9.5).toFixed(2) + " m " + codX.toFixed(2) + " " + (codY + 9.5).toFixed(2) + " l " + (codX - 9.5).toFixed(2) + " " + codY.toFixed(2) + " m " + (codX + 9.5).toFixed(2) + " " + codY.toFixed(2) + " l S\n");
-          }
-
-          var padLeft = bar.repeatStart ? 18 : 8;
-
-          if (bar.isPercent) {
-            var pcx = xLeft + colW * 0.5;
-            var pcy = yBottom + rowHeight * 0.5;
-            addOp("0 0 0 RG 1.4 w " + (pcx + 7).toFixed(2) + " " + (pcy + 8).toFixed(2) + " m " + (pcx - 7).toFixed(2) + " " + (pcy - 8).toFixed(2) + " l S\n");
-            appendPdfCircle(ops, pcx - 6.5, pcy + 6.5, 2.4, 1.3);
-            appendPdfCircle(ops, pcx + 6.5, pcy - 6.5, 2.4, 1.3);
-          } else {
-            var innerW = colW - padLeft - 6;
-            var beatW = innerW / bCount;
-            bar.chords.forEach(function (rawChord, sIdx) {
-              var tCh = rawChord ? transposeChordString(rawChord, semOffset) : "";
-              if (!tCh) return;
-              var cx = xLeft + padLeft + sIdx * beatW;
-              drawStructuredChordInPdf(ops, drawText, tCh, cx, yBottom + rowHeight * 0.36, 17.5);
-            });
-          }
-
-          if (bar.repeatTimes && bar.repeatTimes > 0) {
-            drawText("F2", 10.5, xLeft + 5, yBottom - 11, bar.repeatTimes + "x", "0.83 0.18 0.18");
-          }
-
-          if (bar.note) {
-            drawText("F3", 11, Math.max(xLeft + 4, xRight - bar.note.length * 5.8 - 4), yBottom - 11, bar.note, "0.2 0.2 0.2");
-          }
-        });
-
-        curYTop -= (rowHeight + rowGap);
-      });
-
-      var footerW = schoolFooter.length * 4.5;
-      var footerX = Math.max(marginX, (pageWidth - footerW) / 2);
-      drawText("F3", 9, footerX, 26, schoolFooter, "0.35 0.35 0.35");
-
-      var streamBytes = [];
-      ops.forEach(function (item) {
-        if (typeof item === "string") pushAscii(streamBytes, item);
-        else if (item && item.rawBytes) {
-          for (var j = 0; j < item.rawBytes.length; j++) streamBytes.push(item.rawBytes[j]);
-        }
-      });
-      pageStreams.push(streamBytes);
+      mk("div", "gjc-print-footer", "Made with Chord Chart · Girona Jazz Piano School®", pageBox);
     });
 
-    var pdfBytes = [];
-    var offsets = [0];
-    function addObj(num, headerStr, streamArr) {
-      offsets[num] = pdfBytes.length;
-      pushAscii(pdfBytes, num + " 0 obj\n" + headerStr + "\n");
-      if (streamArr) {
-        pushAscii(pdfBytes, "stream\n");
-        for (var i = 0; i < streamArr.length; i++) pdfBytes.push(streamArr[i]);
-        pushAscii(pdfBytes, "\nendstream\n");
-      }
-      pushAscii(pdfBytes, "endobj\n");
-    }
-
-    pushAscii(pdfBytes, "%PDF-1.4\n");
-    var pageObjNums = [];
-    var nextObj = 6;
-    pageStreams.forEach(function () {
-      pageObjNums.push(nextObj);
-      nextObj += 2;
+    printHostEl.style.display = "block";
+    requestAnimationFrame(function () {
+      try {
+        window.print();
+      } catch (e) {}
+      setTimeout(function () {
+        printHostEl.style.display = "none";
+        printHostEl.innerHTML = "";
+        document.title = prevTitle;
+      }, 600);
     });
-
-    addObj(1, "<< /Type /Catalog /Pages 2 0 R >>");
-    addObj(2, "<< /Type /Pages /Kids [" + pageObjNums.map(function (n) { return n + " 0 R"; }).join(" ") + "] /Count " + pageObjNums.length + " >>");
-    addObj(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-    addObj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-    addObj(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
-
-    pageStreams.forEach(function (sBytes, idx) {
-      var pObj = pageObjNums[idx];
-      var cObj = pObj + 1;
-      addObj(pObj, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pageWidth.toFixed(2) + " " + pageHeight.toFixed(2) + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents " + cObj + " 0 R >>");
-      addObj(cObj, "<< /Length " + sBytes.length + " >>", sBytes);
-    });
-
-    var xrefPos = pdfBytes.length;
-    pushAscii(pdfBytes, "xref\n0 " + nextObj + "\n");
-    pushAscii(pdfBytes, "0000000000 65535 f \n");
-    for (var o = 1; o < nextObj; o++) {
-      var offStr = String(offsets[o] || 0);
-      while (offStr.length < 10) offStr = "0" + offStr;
-      pushAscii(pdfBytes, offStr + " 00000 n \n");
-    }
-    pushAscii(pdfBytes, "trailer\n<< /Size " + nextObj + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF");
-
-    return new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
-  }
-
-  function triggerFullPagePdfExport(songList, useCurrentTranspose) {
-    if (!songList || !songList.length) return;
-    var baseTitle = songList.length === 1
-      ? (songList[0].title || "chord-chart")
-      : (getFolderNameById(selectedFolderFilter === "ALL" ? "" : selectedFolderFilter) || "chord-charts");
-    var safeFileName = baseTitle.toLowerCase().replace(/[^a-z0-9\-_]+/gi, "-").replace(/^-+|-+$/g, "") || "chord-chart";
-    safeFileName += ".pdf";
-    var pdfBlob = buildRealPdfBlob(songList, useCurrentTranspose);
-    var url = URL.createObjectURL(pdfBlob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = safeFileName;
-    a.target = "_blank";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () {
-      if (a && a.parentNode) a.parentNode.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-    }, 250);
   }
 
   function renderHeaderOnly() {
@@ -2818,9 +2474,7 @@
     renderLibrary();
 
     if (showEditBar) {
-      requestAnimationFrame(function () {
-        scrollSelectedBarAboveDock();
-      });
+      scheduleScrollSelectedBarAboveDock();
     }
   }
 
