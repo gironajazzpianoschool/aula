@@ -54,6 +54,7 @@
   var audioCtx = null, isPlaying = false, bpm = 100, beats = 4, denom = 4, beatUnit = "q", subdiv = 1, soundKit = "beep";
   var accents = [1, 1, 1, 1];
   var randomMutePct = 0;
+  var completedBars = 0;
   var currentStep = 0, nextNoteTime = 0, lookaheadTimer = null;
   var tapTimes = [], trainerOn = false, trainerStep = 2, trainerBars = 4, introBarsOn = true, introStepsLeft = 0, barCounter = 0, roundCounter = 1, swingMode = false;
   var polyOn = false, polyA = 3, polyB = 2, polyTimers = [];
@@ -148,9 +149,10 @@
     ".gjm-foot{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:8px 12px;}",
     ".gjm-rm-panel{display:none;flex-direction:column;gap:8px;padding-top:6px;border-top:1px dashed var(--hair-2);}",
     ".gjm-rm-panel.on{display:flex;}",
-    ".gjm-rm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;}",
-    ".gjm-rm-pct{color:var(--gold);font-variant-numeric:tabular-nums;font-size:12px;}",
+    ".gjm-rm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800;}",
+    ".gjm-rm-pct{color:var(--gold);font-variant-numeric:tabular-nums;font-size:13px;}",
     ".gjm-rm-presets{display:flex;gap:5px;flex-wrap:wrap;}",
+    ".gjm-rm-close{display:none;}",
     ".gjm-bar-badge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:rgba(232,176,75,.14);border:1px solid var(--gold);color:var(--gold);display:none;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;}",
     ".gjm-bar-badge.on{display:inline-flex;align-items:center;gap:5px;}",
     ".gjm-bar-badge.intro{background:rgba(76,201,240,.16);border-color:#4cc9f0;color:#4cc9f0;}",
@@ -198,33 +200,35 @@
     "@media (min-width:641px) and (max-width:1180px){#gjMetroModal{padding:10px 2vw;}#gjMetroModal .gjm-console{width:97vw;max-width:none;max-height:96vh;padding:18px 20px;gap:12px;}#gjMetroModal .gjm-desk{grid-template-columns:1.05fr 1.15fr;gap:14px;}#gjMetroModal .gjm-pad{width:54px;height:54px;border-radius:15px;font-size:18px;}#gjMetroModal .gjm-bpm-box{padding:16px 18px;}#gjMetroModal .gjm-big{font-size:clamp(46px,6vw,60px);}#gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:14px;font-size:14px;}#gjMetroModal .gjm-pill{padding:7px 6px;font-size:12px;}#gjMetroModal .gjm-pills .gjm-pill[style*='flex:1.8']{font-size:10.5px !important;padding:6px 8px !important;white-space:nowrap !important;min-width:96px !important;}}",
     "@media (max-width:640px){",
     "  #gjMetroModal{padding:0 !important;align-items:stretch !important;justify-content:center !important;background:var(--card) !important;overscroll-behavior:none;overflow-x:hidden !important;touch-action:pan-y;width:100vw !important;max-width:100vw !important;left:0 !important;right:0 !important;}",
-    "  #gjMetroModal .gjm-console{width:100% !important;max-width:100% !important;min-height:100dvh !important;height:100dvh !important;max-height:100dvh !important;border-radius:0 !important;border:none !important;box-shadow:none !important;padding:calc(10px + env(safe-area-inset-top,0px)) 13px calc(14px + env(safe-area-inset-bottom,0px)) !important;overflow-y:auto;overflow-x:hidden !important;touch-action:pan-y;-webkit-overflow-scrolling:touch;box-sizing:border-box;gap:9px;align-items:stretch !important;}",
-    "  #gjMetroModal .gjm-top{gap:5px !important;}",
+    "  #gjMetroModal .gjm-console{width:100% !important;max-width:100% !important;min-height:100dvh !important;height:100dvh !important;max-height:100dvh !important;border-radius:0 !important;border:none !important;box-shadow:none !important;padding:calc(7px + env(safe-area-inset-top,0px)) 11px calc(9px + env(safe-area-inset-bottom,0px)) !important;overflow-y:auto;overflow-x:hidden !important;touch-action:pan-y;-webkit-overflow-scrolling:touch;box-sizing:border-box;gap:6px;align-items:stretch !important;justify-content:space-between;}",
+    "  #gjMetroModal .gjm-top{gap:5px !important;padding-bottom:6px !important;}",
     "  #gjMetroModal .gjm-brand{gap:5px !important;font-size:10.5px !important;letter-spacing:.04em !important;flex-wrap:nowrap !important;}",
     "  #gjMetroModal .gjm-brand-title{flex:0 1 auto !important;max-width:118px !important;}",
-    "  #gjMetroModal .gjm-bar-badge{font-size:9.5px !important;padding:3px 7px !important;max-width:112px !important;flex:0 1 auto !important;}",
-    "  #gjMetroModal .gjm-desk{display:flex;flex-direction:column;gap:9px;width:100% !important;max-width:100% !important;align-items:stretch !important;}",
-    "  #gjMetroModal .gjm-col{gap:9px;}",
-    "  #gjMetroModal .gjm-beats{min-height:52px !important;gap:7px !important;}",
-    "  #gjMetroModal .gjm-beats.two-rows{height:108px !important;min-height:108px !important;}",
-    "  #gjMetroModal .gjm-beats-row{gap:6px !important;}",
-    "  #gjMetroModal .gjm-pad{width:48px !important;height:48px !important;border-radius:14px !important;font-size:16px !important;gap:1px !important;}",
-    "  #gjMetroModal .gjm-pad small{font-size:8px !important;}",
-    "  #gjMetroModal .gjm-bpm-box{padding:12px 14px !important;gap:8px !important;border-radius:14px !important;}",
-    "  #gjMetroModal .gjm-big{font-size:44px !important;}",
-    "  #gjMetroModal .gjm-tempo-lbl{font-size:10.5px !important;margin-top:2px !important;}",
-    "  #gjMetroModal .gjm-step{width:38px !important;height:38px !important;flex:0 0 38px !important;font-size:18px !important;}",
-    "  #gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:11px 11px !important;font-size:12.5px !important;border-radius:12px !important;}",
-    "  #gjMetroModal .gjm-card{padding:9px 11px !important;gap:7px !important;border-radius:13px !important;}",
+    "  #gjMetroModal .gjm-bar-badge{font-size:9.5px !important;padding:2px 7px !important;max-width:112px !important;flex:0 1 auto !important;}",
+    "  #gjMetroModal .gjm-desk{display:flex;flex-direction:column;gap:6px;width:100% !important;max-width:100% !important;align-items:stretch !important;}",
+    "  #gjMetroModal .gjm-col{gap:6px;}",
+    "  #gjMetroModal .gjm-beats{min-height:44px !important;gap:5px !important;}",
+    "  #gjMetroModal .gjm-beats.two-rows{height:94px !important;min-height:94px !important;}",
+    "  #gjMetroModal .gjm-beats-row{gap:5px !important;}",
+    "  #gjMetroModal .gjm-pad{width:42px !important;height:42px !important;border-radius:12px !important;font-size:15px !important;gap:1px !important;}",
+    "  #gjMetroModal .gjm-pad small{font-size:7.5px !important;}",
+    "  #gjMetroModal .gjm-bpm-box{padding:8px 12px !important;gap:5px !important;border-radius:12px !important;}",
+    "  #gjMetroModal .gjm-big{font-size:36px !important;}",
+    "  #gjMetroModal .gjm-tempo-lbl{font-size:9.5px !important;margin-top:1px !important;}",
+    "  #gjMetroModal .gjm-step{width:34px !important;height:34px !important;flex:0 0 34px !important;font-size:16px !important;}",
+    "  #gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:9px 10px !important;font-size:11.5px !important;border-radius:11px !important;}",
+    "  #gjMetroModal .gjm-card{padding:7px 9px !important;gap:5px !important;border-radius:11px !important;}",
     "  #gjMetroModal .gjm-col,#gjMetroModal .gjm-bpm-box,#gjMetroModal .gjm-bpm-row,#gjMetroModal .gjm-card,#gjMetroModal .gjm-actions,#gjMetroModal .gjm-beats{width:100% !important;max-width:100% !important;box-sizing:border-box !important;}",
     "  #gjMetroModal .gjm-theme-btn{width:30px !important;height:30px !important;min-width:30px !important;min-height:30px !important;flex:0 0 30px !important;font-size:13px !important;}",
     "  #gjMetroModal .gjm-theme-btn.gjm-theme-cycle{margin-right:3px !important;}",
     "  #gjMetroModal .gjm-close{width:30px !important;height:30px !important;min-width:30px !important;min-height:30px !important;flex:0 0 30px !important;font-size:13px !important;}",
-    "  #gjMetroModal .gjm-pill{white-space:nowrap;font-size:10px;padding:6px 7px;min-width:0;}",
-    "  .gjm-poly-sw-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;align-items:stretch;}",
-    "  .gjm-sw-mini{display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden;max-width:100%;}",
+    "  #gjMetroModal .gjm-pill{white-space:nowrap;font-size:10px;padding:5px 6px;min-width:0;}",
+    "  #gjMetroModal .gjm-rm-panel.on{display:flex;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100020;width:min(340px,90vw);background:var(--card);border:1.5px solid var(--gold);border-radius:16px;padding:14px 16px;gap:10px;box-shadow:0 24px 64px rgba(0,0,0,.85);}",
+    "  #gjMetroModal .gjm-rm-close{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;font-size:11px;border-radius:8px;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);cursor:pointer;}",
+    "  .gjm-poly-sw-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px;align-items:stretch;}",
+    "  .gjm-sw-mini{display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow:hidden;max-width:100%;}",
     "  .gjm-sw-mini-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;width:100%;flex-wrap:wrap;}",
-    "  .gjm-sw-mini-btns{display:flex;gap:6px;width:100%;}",
+    "  .gjm-sw-mini-btns{display:flex;gap:5px;width:100%;}",
     "  .gjm-sw-mini-btns .gjm-pill{flex:1 1 0;text-align:center;}",
     "}",
     "@media (max-width:860px) and (min-width:641px){.gjm-desk{grid-template-columns:1fr;}.gjm-console{padding:14px;}.gjm-pad{width:42px;height:42px;font-size:14px;}}",
@@ -376,8 +380,8 @@
   var secRandomMute = mk("div", "gjm-help-sec", null, helpBox);
   var secRandomMuteTitle = mk("strong", null, "4. " + L("Random Mute", "Random Mute"), secRandomMute);
   var secRandomMuteText = mk("span", null, L(
-    "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament per entrenar el pols intern. Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
-    "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente para entrenar el pulso interno. Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
+    "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
+    "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
   ), secRandomMute);
 
   function closeHelpModal() {
@@ -474,6 +478,63 @@
   var actRow = mk("div", "gjm-actions", null, colLeft);
   var btnPlay = mk("button", "gjm-play", "▶ " + L("Inicia", "Iniciar"), actRow); btnPlay.type = "button";
   var btnTap = mk("button", "gjm-tap", "👆 Tap Tempo", actRow); btnTap.type = "button";
+
+  /* Targeta Random Mute: sota BPM/accions en PC/tablet, i a la columna inferior en mòbil */
+  var c5 = mk("div", "gjm-card", null, colLeft);
+  var rmTopRow = mk("div", "gjm-tr-row", null, c5);
+  rmTopRow.style.justifyContent = "space-between";
+  var rmLbl = mk("span", "gjm-clbl", L("Silenci aleatori de pulsacions", "Silencio aleatorio de pulsos"), rmTopRow);
+  var btnRandomMute = mk("button", "gjm-pill", "🎲 Random Mute: 0%", rmTopRow);
+  btnRandomMute.type = "button";
+  btnRandomMute.style.cssText = "padding:6px 10px;font-size:11px;";
+
+  var rmPanel = mk("div", "gjm-rm-panel", null, c5);
+  var rmHead = mk("div", "gjm-rm-head", null, rmPanel);
+  var rmDesc = mk("span", null, L("Percentatge de silenci", "Porcentaje de silencio"), rmHead);
+  var rmHeadRight = mk("div", null, null, rmHead);
+  rmHeadRight.style.cssText = "display:flex;align-items:center;gap:8px;";
+  var rmPctLbl = mk("span", "gjm-rm-pct", "0%", rmHeadRight);
+  var btnRmClose = mk("button", "gjm-rm-close", "✕", rmHeadRight);
+  btnRmClose.type = "button";
+  btnRmClose.title = L("Tanca", "Cerrar");
+
+  var rmSlider = mk("input", "gjm-slider", null, rmPanel);
+  rmSlider.type = "range";
+  rmSlider.min = "0";
+  rmSlider.max = "100";
+  rmSlider.step = "1";
+  rmSlider.value = "0";
+
+  var rmPresets = mk("div", "gjm-rm-presets", null, rmPanel);
+  var presetBtns = [];
+  [0, 25, 50, 75, 100].forEach(function (pctVal) {
+    var pb = mk("button", "gjm-pill" + (pctVal === 0 ? " on" : ""), pctVal + "%", rmPresets);
+    pb.type = "button";
+    pb.style.cssText = "padding:4px 8px;font-size:10.5px;flex:1 1 auto;text-align:center;";
+    pb.onclick = function () { setRandomMute(pctVal); };
+    presetBtns.push({ btn: pb, pct: pctVal });
+  });
+
+  function setRandomMute(val) {
+    randomMutePct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+    rmSlider.value = String(randomMutePct);
+    rmPctLbl.textContent = randomMutePct + "%";
+    btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
+    btnRandomMute.classList.toggle("on", randomMutePct > 0);
+    presetBtns.forEach(function (item) {
+      item.btn.classList.toggle("on", item.pct === randomMutePct);
+    });
+  }
+
+  btnRandomMute.onclick = function () {
+    rmPanel.classList.toggle("on");
+  };
+  btnRmClose.onclick = function () {
+    rmPanel.classList.remove("on");
+  };
+  rmSlider.oninput = function () {
+    setRandomMute(parseInt(this.value, 10) || 0);
+  };
 
   /* ── COLUMNA DRETA ── */
   var colRight = mk("div", "gjm-col", null, desk);
@@ -896,55 +957,6 @@
     btnIntro.classList.toggle("on", introBarsOn);
   };
 
-  /* Card 5: Random Mute (0% - 100%) */
-  var c5 = mk("div", "gjm-card", null, colRight);
-  var rmTopRow = mk("div", "gjm-tr-row", null, c5);
-  rmTopRow.style.justifyContent = "space-between";
-  var rmLbl = mk("span", "gjm-clbl", L("Silenci aleatori de pulsacions", "Silencio aleatorio de pulsos"), rmTopRow);
-  var btnRandomMute = mk("button", "gjm-pill", "🎲 Random Mute: 0%", rmTopRow);
-  btnRandomMute.type = "button";
-  btnRandomMute.style.cssText = "padding:6px 10px;font-size:11px;";
-
-  var rmPanel = mk("div", "gjm-rm-panel", null, c5);
-  var rmHead = mk("div", "gjm-rm-head", null, rmPanel);
-  var rmDesc = mk("span", null, L("Percentatge de silenci", "Porcentaje de silencio"), rmHead);
-  var rmPctLbl = mk("span", "gjm-rm-pct", "0%", rmHead);
-
-  var rmSlider = mk("input", "gjm-slider", null, rmPanel);
-  rmSlider.type = "range";
-  rmSlider.min = "0";
-  rmSlider.max = "100";
-  rmSlider.step = "1";
-  rmSlider.value = "0";
-
-  var rmPresets = mk("div", "gjm-rm-presets", null, rmPanel);
-  var presetBtns = [];
-  [0, 25, 50, 75, 100].forEach(function (pctVal) {
-    var pb = mk("button", "gjm-pill" + (pctVal === 0 ? " on" : ""), pctVal + "%", rmPresets);
-    pb.type = "button";
-    pb.style.cssText = "padding:4px 8px;font-size:10.5px;flex:1 1 auto;text-align:center;";
-    pb.onclick = function () { setRandomMute(pctVal); };
-    presetBtns.push({ btn: pb, pct: pctVal });
-  });
-
-  function setRandomMute(val) {
-    randomMutePct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
-    rmSlider.value = String(randomMutePct);
-    rmPctLbl.textContent = randomMutePct + "%";
-    btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
-    btnRandomMute.classList.toggle("on", randomMutePct > 0);
-    presetBtns.forEach(function (item) {
-      item.btn.classList.toggle("on", item.pct === randomMutePct);
-    });
-  }
-
-  btnRandomMute.onclick = function () {
-    rmPanel.classList.toggle("on");
-  };
-  rmSlider.oninput = function () {
-    setRandomMute(parseInt(this.value, 10) || 0);
-  };
-
   function syncMetroLang() {
     brandTitle.textContent = "⏱ GJPS · STUDIO METRONOME PRO";
     helpTitle.textContent = "ℹ " + L("Instruccions · Metrònom Pro", "Instrucciones · Metrónomo Pro");
@@ -965,8 +977,8 @@
     );
     secRandomMuteTitle.textContent = "4. " + L("Random Mute", "Random Mute");
     secRandomMuteText.textContent = L(
-      "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament per entrenar el pols intern. Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
-      "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente para entrenar el pulso interno. Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
+      "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
+      "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
     );
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
@@ -995,6 +1007,7 @@
     btnIntro.title = L("Fa sonar 2 compassos d'entrada (-2, -1) només en iniciar", "Hace sonar 2 compases de entrada (-2, -1) solo al iniciar");
     rmLbl.textContent = L("Silenci aleatori de pulsacions", "Silencio aleatorio de pulsos");
     rmDesc.textContent = L("Percentatge de silenci", "Porcentaje de silencio");
+    btnRmClose.title = L("Tanca", "Cerrar");
     btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
     updateThemeBtnLabel();
     updateMeterBadge();
@@ -1142,7 +1155,7 @@
       }
       if (!isSub) {
         var soundLevel = accLevel;
-        if (!inIntro && soundLevel > 0 && randomMutePct > 0 && (Math.random() * 100) < randomMutePct) {
+        if (!inIntro && completedBars >= 1 && soundLevel > 0 && randomMutePct > 0 && (Math.random() * 100) < randomMutePct) {
           soundLevel = 0;
         }
         var hitTime = nextNoteTime;
@@ -1182,6 +1195,7 @@
         currentStep++;
         if (currentStep >= totalSteps) {
           currentStep = 0;
+          completedBars++;
           if (amalgOn) {
             var curBarDef = amalgBars[amalgIdx] || { n: 4, d: 4, reps: 1 };
             var maxReps = curBarDef.reps || 1;
@@ -1260,7 +1274,7 @@
   function startMetroPro() {
     var p = initAudio();
     requestScreenWakeLock();
-    isPlaying = true; currentStep = 0; barCounter = 0; roundCounter = 1;
+    isPlaying = true; currentStep = 0; completedBars = 0; barCounter = 0; roundCounter = 1;
     if (amalgOn) { amalgIdx = 0; amalgRepCounter = 1; applyAmalgBar(0); }
     introStepsLeft = (trainerOn && introBarsOn) ? (2 * beats * subdiv) : 0;
     if (trainerOn) startTrainerClock();
@@ -1280,6 +1294,8 @@
   }
   function stopMetroPro() {
     isPlaying = false;
+    completedBars = 0;
+    rmPanel.classList.remove("on");
     releaseScreenWakeLock(); introStepsLeft = 0;
     clearInterval(lookaheadTimer); lookaheadTimer = null;
     polyTimers.forEach(function (tm) { clearTimeout(tm); });
@@ -1309,7 +1325,8 @@
   btnClose.onclick = closeMetroPro;
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
-      if (helpBackdrop.classList.contains("on")) closeHelpModal();
+      if (rmPanel.classList.contains("on")) rmPanel.classList.remove("on");
+      else if (helpBackdrop.classList.contains("on")) closeHelpModal();
       else if (mModal.classList.contains("on")) closeMetroPro();
     }
   });
