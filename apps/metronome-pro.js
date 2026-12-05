@@ -53,6 +53,7 @@
   /* ── 5. METRÒNOM PRO CONSOLA 3D (PULSACIÓ + COMPOSTOS + AMALGAMA PROG) ─── */
   var audioCtx = null, isPlaying = false, bpm = 100, beats = 4, denom = 4, beatUnit = "q", subdiv = 1, soundKit = "beep";
   var accents = [1, 1, 1, 1];
+  var randomMutePct = 0;
   var currentStep = 0, nextNoteTime = 0, lookaheadTimer = null;
   var tapTimes = [], trainerOn = false, trainerStep = 2, trainerBars = 4, introBarsOn = true, introStepsLeft = 0, barCounter = 0, roundCounter = 1, swingMode = false;
   var polyOn = false, polyA = 3, polyB = 2, polyTimers = [];
@@ -145,6 +146,11 @@
     ".gjm-tr-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}",
     ".gjm-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;}",
     ".gjm-foot{background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:8px 12px;}",
+    ".gjm-rm-panel{display:none;flex-direction:column;gap:8px;padding-top:6px;border-top:1px dashed var(--hair-2);}",
+    ".gjm-rm-panel.on{display:flex;}",
+    ".gjm-rm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;}",
+    ".gjm-rm-pct{color:var(--gold);font-variant-numeric:tabular-nums;font-size:12px;}",
+    ".gjm-rm-presets{display:flex;gap:5px;flex-wrap:wrap;}",
     ".gjm-bar-badge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:rgba(232,176,75,.14);border:1px solid var(--gold);color:var(--gold);display:none;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;}",
     ".gjm-bar-badge.on{display:inline-flex;align-items:center;gap:5px;}",
     ".gjm-bar-badge.intro{background:rgba(76,201,240,.16);border-color:#4cc9f0;color:#4cc9f0;}",
@@ -167,7 +173,6 @@
     ".gjm-slot-sel .gjm-sel{min-width:0;max-width:100%;}",
     ".gjm-slot-foot-btn{width:100%;margin-top:2px;box-sizing:border-box;}",
     ".gjm-slot-foot-btn .gjm-pill{padding:4px 6px !important;font-size:10px !important;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;}",
-    /* Editor estàtic d'accents per bloc d'amalgama */
     ".gjm-slot-editor{width:100%;background:var(--bg);border:1px solid rgba(140,82,255,.55);border-radius:10px;padding:8px;margin-top:4px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box;}",
     ".gjm-slot-editor-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
     ".gjm-slot-beats{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;}",
@@ -367,6 +372,13 @@
     "El numerador i el denominador només indiquen la quantitat i la figura del compàs; la mètrica és l'organització natural dels accents i pulsacions tal com la percebem en escoltar la música.",
     "El numerador y el denominador solo indican la cantidad y la figura del compás; la métrica es la organización natural de los acentos y pulsos tal como la percibimos al escuchar la música."
   ), secMetric);
+
+  var secRandomMute = mk("div", "gjm-help-sec", null, helpBox);
+  var secRandomMuteTitle = mk("strong", null, "4. " + L("Random Mute", "Random Mute"), secRandomMute);
+  var secRandomMuteText = mk("span", null, L(
+    "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament per entrenar el pols intern. Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
+    "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente para entrenar el pulso interno. Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
+  ), secRandomMute);
 
   function closeHelpModal() {
     helpBackdrop.classList.remove("on");
@@ -592,7 +604,6 @@
     updateMeterBadge();
   }
 
-  /* Editor estàtic d'accents (ACC / ON / MUT) per a cada número del bloc */
   function paintSlotStaticEditor() {
     amalgSlotEditorHost.innerHTML = "";
     if (expandedAmalgSlot < 0 || expandedAmalgSlot >= amalgCount) return;
@@ -690,7 +701,6 @@
           }
         };
 
-        /* Fila de repeticions seguides (×1 .. ×16) */
         var rowReps = mk("div", null, null, box);
         rowReps.style.cssText = "display:flex;align-items:center;justify-content:center;width:100%;min-width:0;";
         var selReps = mk("select", "gjm-sel", null, rowReps);
@@ -709,7 +719,6 @@
           if (amalgOn && amalgIdx === idx) applyAmalgBar(idx);
         };
 
-        /* Botó únic Accents / Acentos */
         var btnFootWrap = mk("div", "gjm-slot-foot-btn", null, box);
         var isEdOpen = (expandedAmalgSlot === idx);
         var btnEditMarks = mk("button", "gjm-pill" + (isEdOpen ? " on" : ""), "🎛 " + L("Accents", "Acentos"), btnFootWrap);
@@ -887,6 +896,55 @@
     btnIntro.classList.toggle("on", introBarsOn);
   };
 
+  /* Card 5: Random Mute (0% - 100%) */
+  var c5 = mk("div", "gjm-card", null, colRight);
+  var rmTopRow = mk("div", "gjm-tr-row", null, c5);
+  rmTopRow.style.justifyContent = "space-between";
+  var rmLbl = mk("span", "gjm-clbl", L("Silenci aleatori de pulsacions", "Silencio aleatorio de pulsos"), rmTopRow);
+  var btnRandomMute = mk("button", "gjm-pill", "🎲 Random Mute: 0%", rmTopRow);
+  btnRandomMute.type = "button";
+  btnRandomMute.style.cssText = "padding:6px 10px;font-size:11px;";
+
+  var rmPanel = mk("div", "gjm-rm-panel", null, c5);
+  var rmHead = mk("div", "gjm-rm-head", null, rmPanel);
+  var rmDesc = mk("span", null, L("Percentatge de silenci", "Porcentaje de silencio"), rmHead);
+  var rmPctLbl = mk("span", "gjm-rm-pct", "0%", rmHead);
+
+  var rmSlider = mk("input", "gjm-slider", null, rmPanel);
+  rmSlider.type = "range";
+  rmSlider.min = "0";
+  rmSlider.max = "100";
+  rmSlider.step = "1";
+  rmSlider.value = "0";
+
+  var rmPresets = mk("div", "gjm-rm-presets", null, rmPanel);
+  var presetBtns = [];
+  [0, 25, 50, 75, 100].forEach(function (pctVal) {
+    var pb = mk("button", "gjm-pill" + (pctVal === 0 ? " on" : ""), pctVal + "%", rmPresets);
+    pb.type = "button";
+    pb.style.cssText = "padding:4px 8px;font-size:10.5px;flex:1 1 auto;text-align:center;";
+    pb.onclick = function () { setRandomMute(pctVal); };
+    presetBtns.push({ btn: pb, pct: pctVal });
+  });
+
+  function setRandomMute(val) {
+    randomMutePct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+    rmSlider.value = String(randomMutePct);
+    rmPctLbl.textContent = randomMutePct + "%";
+    btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
+    btnRandomMute.classList.toggle("on", randomMutePct > 0);
+    presetBtns.forEach(function (item) {
+      item.btn.classList.toggle("on", item.pct === randomMutePct);
+    });
+  }
+
+  btnRandomMute.onclick = function () {
+    rmPanel.classList.toggle("on");
+  };
+  rmSlider.oninput = function () {
+    setRandomMute(parseInt(this.value, 10) || 0);
+  };
+
   function syncMetroLang() {
     brandTitle.textContent = "⏱ GJPS · STUDIO METRONOME PRO";
     helpTitle.textContent = "ℹ " + L("Instruccions · Metrònom Pro", "Instrucciones · Metrónomo Pro");
@@ -904,6 +962,11 @@
     secMetricText.textContent = L(
       "El numerador i el denominador només indiquen la quantitat i la figura del compàs; la mètrica és l'organització natural dels accents i pulsacions tal com la percebem en escoltar la música.",
       "El numerador y el denominador solo indican la cantidad y la figura del compás; la métrica es la organización natural de los acentos y pulsos tal como la percibimos al escuchar la música."
+    );
+    secRandomMuteTitle.textContent = "4. " + L("Random Mute", "Random Mute");
+    secRandomMuteText.textContent = L(
+      "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament per entrenar el pols intern. Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
+      "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente para entrenar el pulso interno. Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
     );
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
@@ -930,6 +993,9 @@
     });
     btnIntro.textContent = isNarrowIntro ? "⏳ +2" : L("⏳ +2 comp. inici", "⏳ +2 comp. inicio");
     btnIntro.title = L("Fa sonar 2 compassos d'entrada (-2, -1) només en iniciar", "Hace sonar 2 compases de entrada (-2, -1) solo al iniciar");
+    rmLbl.textContent = L("Silenci aleatori de pulsacions", "Silencio aleatorio de pulsos");
+    rmDesc.textContent = L("Percentatge de silenci", "Porcentaje de silencio");
+    btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
     updateThemeBtnLabel();
     updateMeterBadge();
     if (amalgOn) {
@@ -1075,10 +1141,14 @@
         schedulePolyCycle(nextNoteTime, secPerBeat * polyB);
       }
       if (!isSub) {
+        var soundLevel = accLevel;
+        if (!inIntro && soundLevel > 0 && randomMutePct > 0 && (Math.random() * 100) < randomMutePct) {
+          soundLevel = 0;
+        }
         var hitTime = nextNoteTime;
         var visOffsetSec = -0.2;
         var targetAudioTime = hitTime + visOffsetSec;
-        triggerSound(hitTime, accLevel, false);
+        triggerSound(hitTime, soundLevel, false);
 
         (function (bIdx, isIntroBeat, iNum, sNum, rNum, tTarget) {
           function tickVis() {
