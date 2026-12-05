@@ -56,6 +56,7 @@
   var randomMutePct = 0;
   var randomMuteGradual = false;
   var randomMuteOnsetSec = 30;
+  var currentLiveMutePct = 0;
   var playStartAudioTime = 0;
   var completedBars = 0;
   var currentStep = 0, nextNoteTime = 0, lookaheadTimer = null;
@@ -72,6 +73,25 @@
 
   var trTimer = null, trSec = 0;
   var swTimer = null, swSec = 0, swOn = false;
+
+  var gradualOptions = [
+    { sec: 15, lbl: "15s" },
+    { sec: 30, lbl: "30s" },
+    { sec: 60, lbl: "1 min" },
+    { sec: 120, lbl: "2 min" },
+    { sec: 180, lbl: "3 min" },
+    { sec: 300, lbl: "5 min" },
+    { sec: 420, lbl: "7 min" },
+    { sec: 600, lbl: "10 min" }
+  ];
+
+  function formatGradualDuration(sec) {
+    for (var i = 0; i < gradualOptions.length; i++) {
+      if (gradualOptions[i].sec === sec) return gradualOptions[i].lbl;
+    }
+    if (sec % 60 === 0) return (sec / 60) + " min";
+    return sec + "s";
+  }
 
   /* ── OCULTAR CONTROLS DE MODE EDICIÓ DE LA PÀGINA MENTRE ÉS OBERT ────────── */
   var __gjHiddenEditEls = [];
@@ -426,8 +446,8 @@
   var secRandomMute = mk("div", "gjm-help-sec", null, helpBox);
   var secRandomMuteTitle = mk("strong", null, "4. " + L("Random Mute i Gradual", "Random Mute y Gradual"), secRandomMute);
   var secRandomMuteText = mk("span", null, L(
-    "Escull un percentatge (0 % – 100 %) de pulsacions actives per silenciar aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb Gradual actiu, el percentatge comença al 0 % i puja progressivament fins al valor triat dins el temps seleccionat.",
-    "Elige un porcentaje (0 % – 100 %) de pulsos activos para silenciar aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con Gradual activo, el porcentaje empieza en el 0 % y sube progresivamente hasta el valor elegido dentro del tiempo seleccionado."
+    "Escull un percentatge (0 % – 100 %) de pulsacions actives per silenciar aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb Gradual actiu, el percentatge comença al 0 % i puja progressivament fins al valor triat dins el temps seleccionat (fins a 10 minuts).",
+    "Elige un porcentaje (0 % – 100 %) de pulsos activos para silenciar aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con Gradual activo, el porcentaje empieza en el 0 % y sube progresivamente hasta el valor elegido dentro del tiempo seleccionado (hasta 10 minutos)."
   ), secRandomMute);
 
   function closeHelpModal() {
@@ -525,16 +545,25 @@
   var btnPlay = mk("button", "gjm-play", "▶ " + L("Inicia", "Iniciar"), actRow); btnPlay.type = "button";
   var btnTap = mk("button", "gjm-tap", "👆 Tap Tempo", actRow); btnTap.type = "button";
 
-  var isMobileView = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
-
-  /* Targeta Random Mute: sempre dins colLeft perquè en PC i tablet quedi sota BPM/accions */
+  /* Targeta Random Mute: sota BPM/accions en PC i tablet, i visible en mòbil */
   var c5 = mk("div", "gjm-card", null, colLeft);
   var rmTopRow = mk("div", "gjm-tr-row", null, c5);
   rmTopRow.style.justifyContent = "space-between";
   var rmLbl = mk("span", "gjm-clbl", L("Silenci aleatori de pulsacions", "Silencio aleatorio de pulsos"), rmTopRow);
   var btnRandomMute = mk("button", "gjm-pill", "🎲 Random Mute: 0%", rmTopRow);
   btnRandomMute.type = "button";
-  btnRandomMute.style.cssText = "padding:6px 10px;font-size:11px;";
+  btnRandomMute.style.cssText = "padding:6px 10px;font-size:11px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+
+  function updateRandomMuteButtonLabel() {
+    var durLbl = formatGradualDuration(randomMuteOnsetSec);
+    if (randomMuteGradual) {
+      var liveVal = isPlaying ? Math.round(currentLiveMutePct) : 0;
+      btnRandomMute.textContent = "🎲 Random: " + liveVal + "% → " + randomMutePct + "% · 📈 " + durLbl;
+    } else {
+      btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
+    }
+    btnRandomMute.classList.toggle("on", randomMutePct > 0 || randomMuteGradual);
+  }
 
   var rmPanel = mk("div", "gjm-rm-panel", null, c5);
   var rmHead = mk("div", "gjm-rm-head", null, rmPanel);
@@ -568,31 +597,27 @@
   btnGradual.type = "button";
   btnGradual.style.cssText = "padding:5px 9px;font-size:10.5px;";
   var selGradSec = mk("select", "gjm-sel", null, rmGradRow);
-  [
-    { sec: 15, lbl: "15s" },
-    { sec: 30, lbl: "30s" },
-    { sec: 60, lbl: "1 min" },
-    { sec: 120, lbl: "2 min" }
-  ].forEach(function (gOpt) {
+  gradualOptions.forEach(function (gOpt) {
     var optG = mk("option", null, gOpt.lbl, selGradSec);
     optG.value = String(gOpt.sec);
     if (gOpt.sec === 30) optG.selected = true;
   });
   selGradSec.onchange = function () {
     randomMuteOnsetSec = parseInt(this.value, 10) || 30;
+    updateRandomMuteButtonLabel();
   };
   btnGradual.onclick = function () {
     randomMuteGradual = !randomMuteGradual;
     btnGradual.classList.toggle("on", randomMuteGradual);
     btnGradual.textContent = randomMuteGradual ? "📈 Gradual: ON" : "📈 Gradual: OFF";
+    updateRandomMuteButtonLabel();
   };
 
   function setRandomMute(val) {
     randomMutePct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
     rmSlider.value = String(randomMutePct);
     rmPctLbl.textContent = randomMutePct + "%";
-    btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
-    btnRandomMute.classList.toggle("on", randomMutePct > 0);
+    updateRandomMuteButtonLabel();
     presetBtns.forEach(function (item) {
       item.btn.classList.toggle("on", item.pct === randomMutePct);
     });
@@ -1049,8 +1074,8 @@
     );
     secRandomMuteTitle.textContent = "4. " + L("Random Mute i Gradual", "Random Mute y Gradual");
     secRandomMuteText.textContent = L(
-      "Escull un percentatge (0 % – 100 %) de pulsacions actives per silenciar aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb Gradual actiu, el percentatge comença al 0 % i puja progressivament fins al valor triat dins el temps seleccionat.",
-      "Elige un porcentaje (0 % – 100 %) de pulsos activos para silenciar aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con Gradual activo, el porcentaje empieza en el 0 % y sube progresivamente hasta el valor elegido dentro del tiempo seleccionado."
+      "Escull un percentatge (0 % – 100 %) de pulsacions actives per silenciar aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb Gradual actiu, el percentatge comença al 0 % i puja progressivament fins al valor triat dins el temps seleccionat (fins a 10 minuts).",
+      "Elige un porcentaje (0 % – 100 %) de pulsos activos para silenciar aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con Gradual activo, el porcentaje empieza en el 0 % y sube progresivamente hasta el valor elegido dentro del tiempo seleccionado (hasta 10 minutos)."
     );
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
@@ -1081,7 +1106,7 @@
     rmDesc.textContent = L("Percentatge de silenci", "Porcentaje de silencio");
     btnGradual.textContent = randomMuteGradual ? "📈 Gradual: ON" : "📈 Gradual: OFF";
     btnRmClose.title = L("Tanca", "Cerrar");
-    btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
+    updateRandomMuteButtonLabel();
     updateThemeBtnLabel();
     updateMeterBadge();
     if (amalgOn) {
@@ -1246,10 +1271,12 @@
         var targetAudioTime = hitTime + visOffsetSec;
         triggerSound(hitTime, soundLevel, false);
 
-        (function (bIdx, isIntroBeat, iNum, sNum, rNum, tTarget) {
+        (function (bIdx, isIntroBeat, iNum, sNum, rNum, tTarget, livePctSnapshot) {
           function tickVis() {
             if (!isPlaying || !audioCtx) return;
             if (audioCtx.currentTime >= tTarget) {
+              currentLiveMutePct = (!isIntroBeat && completedBars >= 1) ? livePctSnapshot : 0;
+              if (randomMuteGradual) updateRandomMuteButtonLabel();
               updateBarBadge(isIntroBeat, isIntroBeat ? iNum : sNum, rNum);
               var pads = padsHost.querySelectorAll(".gjm-pad");
               pads.forEach(function (p) {
@@ -1262,7 +1289,7 @@
             requestAnimationFrame(tickVis);
           }
           requestAnimationFrame(tickVis);
-        })(beatIdx, inIntro, introBarNum, studyBarNum, curRound, targetAudioTime);
+        })(beatIdx, inIntro, introBarNum, studyBarNum, curRound, targetAudioTime, effPct);
       } else if (accLevel > 0) {
         triggerSound(nextNoteTime, 1, true);
       }
@@ -1357,10 +1384,11 @@
   function startMetroPro() {
     var p = initAudio();
     requestScreenWakeLock();
-    isPlaying = true; currentStep = 0; completedBars = 0; barCounter = 0; roundCounter = 1;
+    isPlaying = true; currentStep = 0; completedBars = 0; barCounter = 0; roundCounter = 1; currentLiveMutePct = 0;
     if (amalgOn) { amalgIdx = 0; amalgRepCounter = 1; applyAmalgBar(0); }
     introStepsLeft = (trainerOn && introBarsOn) ? (2 * beats * subdiv) : 0;
     if (trainerOn) startTrainerClock();
+    updateRandomMuteButtonLabel();
     btnPlay.classList.add("running"); btnPlay.textContent = "⏹ " + L("Atura", "Parar");
     function beginLoop() {
       if (!isPlaying || !audioCtx) return;
@@ -1379,6 +1407,7 @@
   function stopMetroPro() {
     isPlaying = false;
     completedBars = 0;
+    currentLiveMutePct = 0;
     rmPanel.classList.remove("on");
     releaseScreenWakeLock(); introStepsLeft = 0;
     clearInterval(lookaheadTimer); lookaheadTimer = null;
@@ -1394,6 +1423,7 @@
       amalgRepCounter = 1;
       applyAmalgBar(0);
     }
+    updateRandomMuteButtonLabel();
     btnPlay.classList.remove("running"); btnPlay.textContent = "▶ " + L("Inicia", "Iniciar");
   }
   function closeMetroPro() {
