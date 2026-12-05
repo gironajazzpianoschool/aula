@@ -76,6 +76,15 @@
     return String(str || "").replace(/♭/g, "b").replace(/♯/g, "#");
   }
 
+  /* Força MAJÚSCULES en el xifrat d'acords (excepte separador || del polichord) */
+  function enforceChordUppercase(str) {
+    var raw = String(str || "");
+    if (!raw) return "";
+    return raw.split("||").map(function (part) {
+      return part.toUpperCase();
+    }).join("||");
+  }
+
   function transposeNoteToken(tok, semitones) {
     if (!tok) return tok;
     var cleanTok = normalizeInputAcc(tok.trim());
@@ -124,35 +133,35 @@
       var leftPart = txt.slice(0, slashIdx).trim();
       var bassPart = txt.slice(slashIdx + 1).trim();
       var nextLeft = transposeChordString(leftPart, semitones);
-      var nextBass = /^[A-G][#b]?$/.test(bassPart) ? transposeNoteToken(bassPart, semitones) : bassPart;
+      var nextBass = /^[A-G][#b]?$/i.test(bassPart) ? transposeNoteToken(bassPart, semitones) : bassPart;
       return nextLeft + "/" + nextBass;
     }
 
-    var m = /^([A-G](?:#|b)?)(.*)$/.exec(txt);
+    var m = /^([A-G](?:#|b)?)(.*)$/i.exec(txt);
     if (!m) return txt;
-    var pc = NOTE_TO_PC[m[1]];
+    var rootUp = m[1].toUpperCase();
+    var pc = NOTE_TO_PC[rootUp];
     if (pc === undefined) return txt;
     var nextPc = ((pc + semitones) % 12 + 12) % 12;
-    var useFlat = preferFlats(m[1]);
+    var useFlat = preferFlats(rootUp);
     if (semitones < 0) useFlat = true;
-    else if (semitones > 0 && !/b/.test(m[1])) useFlat = false;
+    else if (semitones > 0 && !/b/i.test(rootUp)) useFlat = false;
     var nextRoot = useFlat ? NOTE_NAMES_FLAT[nextPc] : NOTE_NAMES_SHARP[nextPc];
     return nextRoot + (m[2] || "");
   }
 
-  /* Retorna pes harmònic de tensions per ordenar de més aguda a dalt a més greu a baix */
   function tensionPitchRank(tok) {
-    var t = normalizeInputAcc(tok || "").trim();
-    var m = /^(b|#)?(\d+)$/.exec(t);
+    var t = normalizeInputAcc(tok || "").trim().toUpperCase();
+    var m = /^(B|#)?(\d+)$/.exec(t);
     if (!m) return 0;
     var acc = m[1] || "";
     var deg = parseInt(m[2], 10) || 0;
-    var accOffset = acc === "#" ? 0.4 : (acc === "b" ? -0.4 : 0);
+    var accOffset = acc === "#" ? 0.4 : (acc === "B" ? -0.4 : 0);
     return deg + accOffset;
   }
 
   function parseSingleChordStructure(chordStr) {
-    var txt = normalizeInputAcc((chordStr || "").trim());
+    var txt = normalizeInputAcc((chordStr || "").trim()).toUpperCase();
     if (!txt) return { root: "", bass: "", isMaj7: false, dom7: false, susNum: "", altTag: "", tensions: [] };
     if (txt === "%" || txt === "NC" || txt === "N.C.") {
       return { root: txt, bass: "", isMaj7: false, dom7: false, susNum: "", altTag: "", tensions: [] };
@@ -165,7 +174,7 @@
       txt = txt.slice(0, slashIdx).trim();
     }
 
-    var mRoot = /^([A-G](?:#|b)?)(.*)$/.exec(txt);
+    var mRoot = /^([A-G](?:#|B)?)(.*)$/.exec(txt);
     if (!mRoot) {
       return { root: txt, bass: bass, isMaj7: false, dom7: false, susNum: "", altTag: "", tensions: [] };
     }
@@ -174,30 +183,29 @@
     var rest = mRoot[2] || "";
 
     var isMaj7 = false;
-    if (/Δ7|maj7|M7/i.test(rest)) {
+    if (/Δ7|MAJ7|M7/i.test(rest)) {
       isMaj7 = true;
-      rest = rest.replace(/Δ7|maj7|M7/ig, "");
-    } else if (/Δ|maj|M/i.test(rest)) {
+      rest = rest.replace(/Δ7|MAJ7|M7/ig, "");
+    } else if (/Δ|MAJ|M/i.test(rest)) {
       isMaj7 = true;
-      rest = rest.replace(/Δ|maj|M/ig, "");
+      rest = rest.replace(/Δ|MAJ|M/ig, "");
     }
 
     var susNum = "";
-    var mSus = /sus\s*(2|4)/i.exec(rest);
+    var mSus = /SUS\s*(2|4)/i.exec(rest);
     if (mSus) {
       susNum = mSus[1];
-      rest = rest.replace(/sus\s*(2|4)/ig, "");
+      rest = rest.replace(/SUS\s*(2|4)/ig, "");
     }
 
     var altTag = "";
-    if (/alt/i.test(rest)) {
-      altTag = "alt";
-      rest = rest.replace(/alt/ig, "");
+    if (/ALT/i.test(rest)) {
+      altTag = "ALT";
+      rest = rest.replace(/ALT/ig, "");
     }
 
-    /* Minor (- o m) */
     var isMinor = false;
-    var mMin = /^(m|-)/.exec(rest);
+    var mMin = /^(M|-)/.exec(rest);
     if (mMin) {
       isMinor = true;
       rest = rest.slice(mMin[0].length);
@@ -209,9 +217,8 @@
       rest = rest.replace(/^7/, "");
     }
 
-    /* Extreu tensions com b9, #9, #11, b13, 9, 11, 13, b5, #5, 6, add9 */
     var tensions = [];
-    var tRegex = /((?:b|#)?(?:13|11|9|6|5))|add\s*(9|11|13|2|4)/gi;
+    var tRegex = /((?:B|#)?(?:13|11|9|6|5))|ADD\s*(9|11|13|2|4)/gi;
     var match;
     var lastIdx = 0;
     var leftovers = [];
@@ -222,7 +229,7 @@
       if (match[1]) {
         tensions.push(match[1]);
       } else if (match[2]) {
-        tensions.push("add" + match[2]);
+        tensions.push("ADD" + match[2]);
       }
       lastIdx = tRegex.lastIndex;
     }
@@ -234,7 +241,6 @@
       dom7 = false;
     }
 
-    /* Ordena tensions de més aguda a dalt a més greu a baix */
     tensions.sort(function (a, b) {
       return tensionPitchRank(b) - tensionPitchRank(a);
     });
@@ -252,17 +258,16 @@
   }
 
   function renderFlatGlyph(parentEl, smallClass) {
-    var sp = mk("span", "gjc-flat " + (smallClass || ""), "♭", parentEl);
-    return sp;
+    return mk("span", "gjc-flat " + (smallClass || ""), "♭", parentEl);
   }
 
   function appendTextWithFlats(parentEl, text, opts) {
     var o = opts || {};
     var str = String(text || "");
-    var parts = str.split(/(b|♭)/);
+    var parts = str.split(/(b|B|♭)/);
     parts.forEach(function (p) {
       if (!p) return;
-      if (p === "b" || p === "♭") {
+      if (p === "b" || p === "B" || p === "♭") {
         renderFlatGlyph(parentEl, o.flatCls || "");
       } else {
         mk("span", o.txtCls || "", p, parentEl);
@@ -278,7 +283,7 @@
 
     if (st.root) {
       var rootEl = mk("span", "gjc-ch-root", null, row);
-      appendTextWithFlats(rootEl, st.root, { flatCls: "gjc-flat-sm" });
+      appendTextWithFlats(rootEl, st.root, { flatCls: "gjc-flat-root" });
     }
 
     if (st.extraSuffix) {
@@ -298,7 +303,7 @@
 
     if (st.susNum) {
       var susEl = mk("span", "gjc-ch-sus", null, row);
-      mk("span", "gjc-sus-lbl", "sus", susEl);
+      mk("span", "gjc-sus-lbl", "SUS", susEl);
       mk("span", "gjc-sus-num", st.susNum, susEl);
     }
 
@@ -317,7 +322,7 @@
     if (st.bass) {
       var slashEl = mk("span", "gjc-ch-slash", null, row);
       mk("span", null, "/", slashEl);
-      appendTextWithFlats(slashEl, st.bass, { flatCls: "gjc-flat-sm" });
+      appendTextWithFlats(slashEl, st.bass, { flatCls: "gjc-flat-root" });
     }
   }
 
@@ -601,7 +606,7 @@
     var bCount = getBeatsPerBar();
     if (selectedSlotIdx < 0) selectedSlotIdx = 0;
     if (selectedSlotIdx >= bCount) selectedSlotIdx = bCount - 1;
-    var clean = (nextVal || "").trim();
+    var clean = enforceChordUppercase(nextVal).trim();
     if (clean === "%") {
       bar.isPercent = true;
       bar.chords = bar.chords.map(function () { return ""; });
@@ -880,22 +885,29 @@
     ".gjc-bar.editable{cursor:pointer;}",
     ".gjc-bar:last-child{border-right:1.8px solid currentColor;}",
 
-    ".gjc-bar.dbl-start{border-left:none;padding-left:11px;}",
-    ".gjc-bar.dbl-start::before{content:'';position:absolute;top:0;left:0;bottom:0;border-left:2px solid #d32f2f;pointer-events:none;z-index:2;}",
-    ".gjc-bar.dbl-start::after{content:'';position:absolute;top:0;left:4.5px;bottom:0;border-left:2px solid #d32f2f;pointer-events:none;z-index:2;}",
-    ".gjc-bar.dbl-end{border-right:none;padding-right:11px;}",
-    ".gjc-bar.dbl-end .gjc-dbl-end-lines{position:absolute;top:0;right:0;bottom:0;width:8px;pointer-events:none;z-index:2;}",
-    ".gjc-bar.dbl-end .gjc-dbl-end-lines::before{content:'';position:absolute;top:0;right:4.5px;bottom:0;border-right:2px solid #d32f2f;}",
-    ".gjc-bar.dbl-end .gjc-dbl-end-lines::after{content:'';position:absolute;top:0;right:0;bottom:0;border-right:2px solid #d32f2f;}",
+    /* Dobles línies normals amb separació clara */
+    ".gjc-bar.dbl-start{border-left:none;padding-left:13px;}",
+    ".gjc-bar.dbl-start::before{content:'';position:absolute;top:0;left:0;bottom:0;border-left:1.8px solid #d32f2f;pointer-events:none;z-index:2;}",
+    ".gjc-bar.dbl-start::after{content:'';position:absolute;top:0;left:6px;bottom:0;border-left:2.4px solid #d32f2f;pointer-events:none;z-index:2;}",
+    ".gjc-bar.dbl-end{border-right:none;padding-right:13px;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines{position:absolute;top:0;right:0;bottom:0;width:10px;pointer-events:none;z-index:2;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines::before{content:'';position:absolute;top:0;right:6px;bottom:0;border-right:2.4px solid #d32f2f;}",
+    ".gjc-bar.dbl-end .gjc-dbl-end-lines::after{content:'';position:absolute;top:0;right:0;bottom:0;border-right:1.8px solid #d32f2f;}",
 
-    ".gjc-bar.rep-start{border-left:3.6px double #d32f2f;padding-left:13px;}",
+    /* Línies de repetició estil iReal Pro: línia gruixuda + línia fina amb angles dalt i baix */
+    ".gjc-bar.rep-start{border-left:none;padding-left:26px;}",
     ".gjc-bar.rep-start::before, .gjc-bar.rep-start::after{display:none;}",
-    ".gjc-bar.rep-start .gjc-rep-dots-start{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2;}",
+    ".gjc-rep-bracket-start{position:absolute;top:-2px;left:0;bottom:-2px;width:13px;pointer-events:none;z-index:2;}",
+    ".gjc-rep-bracket-start svg{width:100%;height:100%;display:block;overflow:visible;}",
+    ".gjc-bar.rep-start .gjc-rep-dots-start{position:absolute;left:15px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;pointer-events:none;z-index:2;}",
     ".gjc-bar.rep-start .gjc-rep-dots-start span{width:4.5px;height:4.5px;border-radius:50%;background:#d32f2f;}",
+    ".gjc-bar.rep-start.has-ts .gjc-bar-slots{padding-left:calc(28px * var(--chord-zoom, 1));}",
 
-    ".gjc-bar.rep-end:last-child{border-right:3.6px double #d32f2f;padding-right:13px;}",
-    ".gjc-bar.rep-end:not(:last-child)::after{content:'';position:absolute;top:0;right:2px;bottom:0;border-right:3.6px double #d32f2f;pointer-events:none;z-index:2;}",
-    ".gjc-bar.rep-end .gjc-rep-dots-end{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2;}",
+    ".gjc-bar.rep-end{border-right:none;padding-right:22px;}",
+    ".gjc-bar.rep-end:not(:last-child)::after{display:none;}",
+    ".gjc-rep-bracket-end{position:absolute;top:-2px;right:0;bottom:-2px;width:13px;pointer-events:none;z-index:2;}",
+    ".gjc-rep-bracket-end svg{width:100%;height:100%;display:block;overflow:visible;}",
+    ".gjc-bar.rep-end .gjc-rep-dots-end{position:absolute;right:15px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;pointer-events:none;z-index:2;}",
     ".gjc-bar.rep-end .gjc-rep-dots-end span{width:4.5px;height:4.5px;border-radius:50%;background:#d32f2f;}",
 
     ".gjc-bar.selected{background:rgba(232,176,75,.09);box-shadow:inset 0 0 0 1.4px rgba(232,176,75,.75);border-radius:4px;}",
@@ -903,7 +915,7 @@
     ".gjc-sec-box{position:absolute;top:-24px;left:-1px;background:#d32f2f;color:#ffffff;font-size:calc(17px * var(--chord-zoom, 1));font-weight:700;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
     ".gjc-top-text{position:absolute;top:-21px;left:42px;right:24px;font-size:12px;font-weight:600;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;opacity:.95;}",
 
-    ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(27px * var(--chord-zoom, 1));font-weight:600;line-height:.92;color:#d32f2f;letter-spacing:-.02em;}",
+    ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(26px * var(--chord-zoom, 1));font-weight:600;line-height:.92;color:#d32f2f;letter-spacing:-.02em;z-index:3;}",
     ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(33px * var(--chord-zoom, 1));}",
 
     ".gjc-ending{position:absolute;top:-21px;left:34px;right:2px;font-size:calc(14px * var(--chord-zoom, 1));font-weight:700;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:1px 7px 1px 5px;line-height:1.1;z-index:3;}",
@@ -922,27 +934,28 @@
     ".gjc-ch-root{font-size:1em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-ch-suf{font-size:.72em;font-weight:500;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
-    /* Bemoll tipogràfic ♭ més petit i net */
+    /* Bemolls (# o ♭): més grans al costat d'una nota natural i ben ajustats a tensions */
     ".gjc-flat{font-style:normal;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.04em);}",
-    ".gjc-flat-sm{font-size:.74em;margin:0 0.5px;}",
-    ".gjc-flat-ten{font-size:.82em;margin-right:0.5px;}",
+    ".gjc-flat-root{font-size:.88em;margin:0 1px 0 0.5px;}",
+    ".gjc-flat-sm{font-size:.78em;margin:0 0.5px;}",
+    ".gjc-flat-ten{font-size:.94em;margin-right:0.5px;}",
 
     /* Major 7 (Δ7) lleugerament elevat */
     ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:2px;transform:translateY(-0.24em);font-size:.58em;font-weight:500;}",
     ".gjc-maj-tri{line-height:1;}",
     ".gjc-maj-7{font-size:.96em;line-height:1;margin-left:0.5px;}",
 
-    /* 7 dominant més gran i destacat */
-    ".gjc-ch-dom7{font-size:.86em;font-weight:600;line-height:1;margin-left:1.5px;transform:translateY(-0.08em);display:inline-flex;align-items:center;}",
+    /* 7 dominant: més fi (pes 400-500) i una mica més avall, sense tocar el terra de la nota */
+    ".gjc-ch-dom7{font-size:.74em;font-weight:400;line-height:1;margin-left:1.5px;transform:translateY(0.06em);display:inline-flex;align-items:center;}",
 
     /* sus2 / sus4 amb el número centrat a la línia horitzontal mitjana de les lletres */
     ".gjc-ch-sus{display:inline-flex;align-items:center;line-height:1;margin-left:2px;font-size:.66em;font-weight:500;}",
     ".gjc-sus-lbl{line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-sus-num{line-height:1;margin-left:1.5px;display:inline-flex;align-items:center;transform:translateY(0.02em);}",
 
-    /* Tensions múltiples apilades (més aguda a dalt, més greu a baix) */
-    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2px;line-height:1.02;gap:1px;}",
-    ".gjc-ch-ten-item{font-size:.42em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
+    /* Tensions múltiples apilades (més aguda a dalt, més greu a baix) amb mida més llegible */
+    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2px;line-height:1.06;gap:1.5px;}",
+    ".gjc-ch-ten-item{font-size:.5em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
 
     ".gjc-ch-alt{font-size:.54em;font-weight:500;line-height:1;margin-left:2px;display:inline-flex;align-items:center;}",
     ".gjc-ch-slash{font-size:.76em;font-weight:500;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
@@ -952,7 +965,6 @@
     ".gjc-poly-top, .gjc-poly-bot{display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:1px 2px;}",
     ".gjc-poly-bar{display:block;width:100%;min-width:22px;height:1.6px;background:currentColor;margin:2px 0;opacity:.92;}",
 
-    /* Amplada estreta conservant la mateixa altura */
     ".gjc-slot.narrow-slot .gjc-ch-wrap{transform:scaleX(0.68);}",
 
     ".gjc-slot.active-slot{background:rgba(76,201,240,.22);outline:1.5px solid #4cc9f0;}",
@@ -966,7 +978,7 @@
     ".gjc-dock-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
     ".gjc-chord-box{flex:1 1 150px;min-width:120px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
     ".gjc-chord-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}",
-    ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:700;outline:none;}",
+    ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:700;outline:none;text-transform:uppercase;}",
     ".gjc-live-prev{min-width:56px;padding:2px 8px;border-radius:8px;background:var(--card);border:1px dashed var(--hair-2);display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1;}",
     ".gjc-keys-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;}",
     ".gjc-key{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 3px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;user-select:none;transition:all .1s;white-space:nowrap;}",
@@ -1266,9 +1278,11 @@
   var chordBox = mk("div", "gjc-chord-box", null, dockTop);
   var chordLblEl = mk("span", "gjc-chord-lbl", L("ACORD", "ACORDE"), chordBox);
   var chordInp = mk("input", "gjc-chord-inp", null, chordBox);
-  chordInp.placeholder = "C-7, Cm7, F7#11, Dsus2, D||C...";
+  chordInp.placeholder = "C-7, CM7, F7#11, DSUS2, D||C...";
   chordInp.oninput = function () {
-    setActiveChordFromInput(this.value);
+    var upper = enforceChordUppercase(this.value);
+    if (this.value !== upper) this.value = upper;
+    setActiveChordFromInput(upper);
   };
 
   var livePrevEl = mk("span", "gjc-live-prev", "", dockTop);
@@ -1286,7 +1300,7 @@
   topTextBox.style.cssText = "flex:1 1 140px;min-width:110px;";
   var topTextLbl = mk("span", "gjc-chord-lbl", L("TEXT A SOBRE", "TEXTO ENCIMA"), topTextBox);
   var topTextInp = mk("input", "gjc-chord-inp", null, topTextBox);
-  topTextInp.style.fontSize = "12.5px";
+  topTextInp.style.cssText = "font-size:12.5px;text-transform:none;";
   topTextInp.placeholder = L("Ex: D.C. al Coda, Solo...", "Ej: D.C. al Coda, Solo...");
   topTextInp.oninput = function () {
     var b = getActiveBar();
@@ -1406,13 +1420,13 @@
 
   var CHORD_KEYS = [
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
-    { t: "b", cls: "acc" }, { t: "#", cls: "acc" }, { t: "-", cls: "acc" }, { t: "m", cls: "acc" },
+    { t: "B", cls: "acc" }, { t: "#", cls: "acc" }, { t: "-", cls: "acc" }, { t: "M", cls: "acc" },
     { t: "Δ7", cls: "acc" }, { t: "7", cls: "acc" }, { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
-    { t: "sus2", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" },
-    { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b13", cls: "acc" },
-    { t: "/", cls: "acc" }, { t: "Poli", cls: "act", kind: "poly" },
+    { t: "SUS2", cls: "acc" }, { t: "SUS4", cls: "acc" }, { t: "Ø", cls: "acc" }, { t: "O", cls: "acc" }, { t: "ADD9", cls: "acc" }, { t: "ALT", cls: "acc" },
+    { t: "B5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "B9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "B13", cls: "acc" },
+    { t: "/", cls: "acc" }, { t: "POLI", cls: "act", kind: "poly" },
     { t: "%", cls: "act", kind: "percent" }, { t: "⌫", cls: "act", kind: "backspace" },
-    { t: "◀", cls: "act", kind: "prev" }, { t: "▶", cls: "act", kind: "nextSlot" }, { t: "Next ▶", cls: "next", kind: "nextBar" }
+    { t: "◀", cls: "act", kind: "prev" }, { t: "▶", cls: "act", kind: "nextSlot" }, { t: "NEXT ▶", cls: "next", kind: "nextBar" }
   ];
 
   function paintKeypad() {
@@ -1458,44 +1472,44 @@
       });
     } else {
       var symKeys = [
-        { lbl: "Sec: IN", action: function () { toggleSection("IN"); } },
-        { lbl: "Sec: A", action: function () { toggleSection("A"); } },
-        { lbl: "Sec: B", action: function () { toggleSection("B"); } },
-        { lbl: "Sec: C", action: function () { toggleSection("C"); } },
-        { lbl: "Sec: SOLO", action: function () { toggleSection("SOLO"); } },
-        { lbl: "Sec: CODA", action: function () { toggleSection("CODA"); } },
-        { lbl: "Casella 1. 2. 3. 4.", action: function () {
+        { lbl: "SEC: IN", action: function () { toggleSection("IN"); } },
+        { lbl: "SEC: A", action: function () { toggleSection("A"); } },
+        { lbl: "SEC: B", action: function () { toggleSection("B"); } },
+        { lbl: "SEC: C", action: function () { toggleSection("C"); } },
+        { lbl: "SEC: SOLO", action: function () { toggleSection("SOLO"); } },
+        { lbl: "SEC: CODA", action: function () { toggleSection("CODA"); } },
+        { lbl: "CASELLA 1. 2. 3. 4.", action: function () {
           var b = getActiveBar();
           var cycle = ["", "1.", "2.", "3.", "4."];
           var idx = cycle.indexOf(b.ending || "");
           b.ending = cycle[(idx + 1) % cycle.length];
           renderAll();
         } },
-        { lbl: "|| Doble inici", action: function () {
+        { lbl: "|| DOBLE INICI", action: function () {
           var b = getActiveBar();
           b.doubleBarStart = !b.doubleBarStart;
           if (b.doubleBarStart) b.repeatStart = false;
           renderAll();
         } },
-        { lbl: "Doble fi ||", action: function () {
+        { lbl: "DOBLE FI ||", action: function () {
           var b = getActiveBar();
           b.doubleBarEnd = !b.doubleBarEnd;
           if (b.doubleBarEnd) { b.repeatEnd = false; b.repeatTimes = 0; }
           renderAll();
         } },
-        { lbl: "|: Rep. inici", action: function () {
+        { lbl: "|: REP. INICI", action: function () {
           var b = getActiveBar();
           b.repeatStart = !b.repeatStart;
           if (b.repeatStart) b.doubleBarStart = false;
           renderAll();
         } },
-        { lbl: ":| Rep. fi", action: function () {
+        { lbl: ":| REP. FI", action: function () {
           var b = getActiveBar();
           b.repeatEnd = !b.repeatEnd;
           if (b.repeatEnd) { b.doubleBarEnd = false; if (!b.repeatTimes) b.repeatTimes = 2; }
           renderAll();
         } },
-        { lbl: "2x / 3x / 4x", action: function () {
+        { lbl: "2X / 3X / 4X", action: function () {
           var b = getActiveBar();
           var cycle = [0, 2, 3, 4];
           var idx = cycle.indexOf(b.repeatTimes || 0);
@@ -1503,13 +1517,13 @@
           if (b.repeatTimes > 0) { b.repeatEnd = true; b.doubleBarEnd = false; }
           renderAll();
         } },
-        { lbl: "↔ Estret (parella)", action: toggleNarrowPairForActiveSlot },
-        { lbl: "⊕ Coda", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
-        { lbl: "% Compàs", action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
-        { lbl: "↵ Salt fila", action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
-        { lbl: "+ Compàs", action: function () { addBarAfterSelected(); } },
-        { lbl: "🗑 Esborra", cls: "danger", action: function () { deleteSelectedBar(); } },
-        { lbl: "Next ▶", cls: "next", action: function () { moveBar(1, true); } }
+        { lbl: "↔ ESTRET (PARELLA)", action: toggleNarrowPairForActiveSlot },
+        { lbl: "⊕ CODA", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
+        { lbl: "% COMPÀS", action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
+        { lbl: "↵ SALT FILA", action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
+        { lbl: "+ COMPÀS", action: function () { addBarAfterSelected(); } },
+        { lbl: "🗑 ESBORRA", cls: "danger", action: function () { deleteSelectedBar(); } },
+        { lbl: "NEXT ▶", cls: "next", action: function () { moveBar(1, true); } }
       ];
       symKeys.forEach(function (sk) {
         var btn = mk("button", "gjc-key " + (sk.cls || "act"), sk.lbl, keysGrid);
@@ -1618,6 +1632,67 @@
     return idx;
   }
 
+  /* Crea la barra de repetició estil iReal Pro (línia gruixuda + línia fina amb angles a dalt i a baix) */
+  function createRepeatBracketSvg(direction) {
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 14 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+
+    var thick = document.createElementNS(svgNS, "line");
+    var thin = document.createElementNS(svgNS, "line");
+    var capTop = document.createElementNS(svgNS, "line");
+    var capBot = document.createElementNS(svgNS, "line");
+
+    if (direction === "start") {
+      thick.setAttribute("x1", "2.2"); thick.setAttribute("y1", "0");
+      thick.setAttribute("x2", "2.2"); thick.setAttribute("y2", "100");
+      thick.setAttribute("stroke", "#d32f2f");
+      thick.setAttribute("stroke-width", "3.2");
+
+      thin.setAttribute("x1", "7.6"); thin.setAttribute("y1", "0");
+      thin.setAttribute("x2", "7.6"); thin.setAttribute("y2", "100");
+      thin.setAttribute("stroke", "#d32f2f");
+      thin.setAttribute("stroke-width", "1.4");
+
+      capTop.setAttribute("x1", "1.5"); capTop.setAttribute("y1", "1");
+      capTop.setAttribute("x2", "11.5"); capTop.setAttribute("y2", "1");
+      capTop.setAttribute("stroke", "#d32f2f");
+      capTop.setAttribute("stroke-width", "2");
+
+      capBot.setAttribute("x1", "1.5"); capBot.setAttribute("y1", "99");
+      capBot.setAttribute("x2", "11.5"); capBot.setAttribute("y2", "99");
+      capBot.setAttribute("stroke", "#d32f2f");
+      capBot.setAttribute("stroke-width", "2");
+    } else {
+      thick.setAttribute("x1", "11.8"); thick.setAttribute("y1", "0");
+      thick.setAttribute("x2", "11.8"); thick.setAttribute("y2", "100");
+      thick.setAttribute("stroke", "#d32f2f");
+      thick.setAttribute("stroke-width", "3.2");
+
+      thin.setAttribute("x1", "6.4"); thin.setAttribute("y1", "0");
+      thin.setAttribute("x2", "6.4"); thin.setAttribute("y2", "100");
+      thin.setAttribute("stroke", "#d32f2f");
+      thin.setAttribute("stroke-width", "1.4");
+
+      capTop.setAttribute("x1", "2.5"); capTop.setAttribute("y1", "1");
+      capTop.setAttribute("x2", "12.5"); capTop.setAttribute("y2", "1");
+      capTop.setAttribute("stroke", "#d32f2f");
+      capTop.setAttribute("stroke-width", "2");
+
+      capBot.setAttribute("x1", "2.5"); capBot.setAttribute("y1", "99");
+      capBot.setAttribute("x2", "12.5"); capBot.setAttribute("y2", "99");
+      capBot.setAttribute("stroke", "#d32f2f");
+      capBot.setAttribute("stroke-width", "2");
+    }
+
+    svg.appendChild(thick);
+    svg.appendChild(thin);
+    svg.appendChild(capTop);
+    svg.appendChild(capBot);
+    return svg;
+  }
+
   function renderSystemsInto(targetHost, songObj, interactive, semitonesOffset) {
     targetHost.innerHTML = "";
     ensureBarSlots(songObj);
@@ -1650,11 +1725,15 @@
           mk("span", "gjc-dbl-end-lines", "", barEl);
         }
         if (bar.repeatStart) {
+          var brStart = mk("span", "gjc-rep-bracket-start", null, barEl);
+          brStart.appendChild(createRepeatBracketSvg("start"));
           var dotsS = mk("span", "gjc-rep-dots-start", null, barEl);
           mk("span", null, "", dotsS);
           mk("span", null, "", dotsS);
         }
         if (bar.repeatEnd) {
+          var brEnd = mk("span", "gjc-rep-bracket-end", null, barEl);
+          brEnd.appendChild(createRepeatBracketSvg("end"));
           var dotsE = mk("span", "gjc-rep-dots-end", null, barEl);
           mk("span", null, "", dotsE);
           mk("span", null, "", dotsE);
@@ -1678,6 +1757,9 @@
 
         if (bIdx === 0) {
           var tsStack = mk("span", "gjc-ts-stack", null, barEl);
+          if (bar.repeatStart) {
+            tsStack.style.left = "23px";
+          }
           mk("span", null, tsTop, tsStack);
           mk("span", null, tsBot, tsStack);
         }
@@ -1897,7 +1979,6 @@
         curYTop -= (rowHeight + rowGap);
       });
 
-      /* Peu de pàgina de l'escola a la part inferior */
       var footerW = schoolFooter.length * 4.5;
       var footerX = Math.max(marginX, (pageWidth - footerW) / 2);
       drawText("F3", 9, footerX, 26, schoolFooter, "0.35 0.35 0.35");
@@ -2209,12 +2290,13 @@
 
       var curDisp = getActiveChordRaw();
       var dispTrans = (curDisp && curDisp !== "%") ? transposeChordString(curDisp, transposeSemi) : curDisp;
+      var dispUpper = enforceChordUppercase(dispTrans || "");
       if (document.activeElement !== chordInp) {
-        chordInp.value = dispTrans || "";
+        chordInp.value = dispUpper;
       }
 
-      if (dispTrans) {
-        renderChordFormattedInto(livePrevEl, dispTrans);
+      if (dispUpper) {
+        renderChordFormattedInto(livePrevEl, dispUpper);
       } else {
         livePrevEl.innerHTML = "<span style='opacity:.35;font-size:12px;'>—</span>";
       }
@@ -2448,11 +2530,8 @@
     }
 
     if (e.key && e.key.length === 1) {
-      var ch = e.key;
-      if (/^[a-g]$/i.test(ch)) {
-        e.preventDefault();
-        setActiveChordFromInput(getActiveChordRaw() + ch.toUpperCase());
-      } else if (/^[A-G0-9#b\-/Δøo%]$/.test(ch)) {
+      var ch = e.key.toUpperCase();
+      if (/^[A-G0-9#B\-/ΔØO%]$/.test(ch)) {
         e.preventDefault();
         setActiveChordFromInput(getActiveChordRaw() + ch);
       }
