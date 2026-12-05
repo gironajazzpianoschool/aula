@@ -14,6 +14,15 @@
     return el;
   };
 
+  /* Carrega la font jazzística multiplataforma (idèntica a PC, Mac, iOS i Android) */
+  if (!document.getElementById("gjChordJazzFontLink")) {
+    var fontLink = document.createElement("link");
+    fontLink.id = "gjChordJazzFontLink";
+    fontLink.rel = "stylesheet";
+    fontLink.href = "https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap";
+    document.head.appendChild(fontLink);
+  }
+
   function getChartLang() {
     try {
       if (window.LS && typeof window.LS.lang === "string" && window.LS.lang) {
@@ -267,12 +276,41 @@
     };
   }
 
+  /* Bemoll dibuixat amb traç jazzístic cal·ligràfic propi que encaixa amb la font */
   function renderFlatGlyph(parentEl, smallClass) {
-    return mk("span", "gjc-flat " + (smallClass || ""), "♭", parentEl);
+    var wrap = mk("span", "gjc-flat " + (smallClass || ""), null, parentEl);
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 14 24");
+    svg.setAttribute("class", "gjc-flat-svg");
+    var path = document.createElementNS(svgNS, "path");
+    path.setAttribute("d", "M 4.2 2.2 L 3.4 20.6 C 7.6 18.8 11.4 15.6 11.4 12.6 C 11.4 10.4 9.5 9.6 7.2 10.7 C 5.5 11.5 4.3 12.8 3.6 14.0");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2.15");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(path);
+    wrap.appendChild(svg);
+    return wrap;
   }
 
+  /* Sostingut dibuixat amb traç jazzístic cal·ligràfic propi */
   function renderSharpGlyph(parentEl, smallClass) {
-    return mk("span", "gjc-sharp " + (smallClass || ""), "#", parentEl);
+    var wrap = mk("span", "gjc-sharp " + (smallClass || ""), null, parentEl);
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 16 24");
+    svg.setAttribute("class", "gjc-sharp-svg");
+    var p1 = document.createElementNS(svgNS, "path");
+    p1.setAttribute("d", "M 5.6 3.5 L 4.4 20.5 M 11.4 3.0 L 10.2 20.0 M 2.2 9.4 L 13.8 8.0 M 1.8 15.6 L 13.4 14.2");
+    p1.setAttribute("fill", "none");
+    p1.setAttribute("stroke", "currentColor");
+    p1.setAttribute("stroke-width", "2.0");
+    p1.setAttribute("stroke-linecap", "round");
+    svg.appendChild(p1);
+    wrap.appendChild(svg);
+    return wrap;
   }
 
   function appendAccidentalsInto(parentEl, text, opts) {
@@ -298,10 +336,10 @@
     svg.setAttribute("viewBox", "0 0 24 22");
     svg.setAttribute("class", "gjc-tri-svg");
     var poly = document.createElementNS(svgNS, "polygon");
-    poly.setAttribute("points", "12.8,2.2 2.2,19.8 21.8,19.8");
+    poly.setAttribute("points", "12.4,2.4 2.4,19.6 21.6,19.6");
     poly.setAttribute("fill", "none");
     poly.setAttribute("stroke", "currentColor");
-    poly.setAttribute("stroke-width", "1.75");
+    poly.setAttribute("stroke-width", "1.9");
     poly.setAttribute("stroke-linejoin", "round");
     svg.appendChild(poly);
     return svg;
@@ -318,20 +356,20 @@
     slash.setAttribute("x1", "27"); slash.setAttribute("y1", "5");
     slash.setAttribute("x2", "9"); slash.setAttribute("y2", "27");
     slash.setAttribute("stroke", "currentColor");
-    slash.setAttribute("stroke-width", "2.0");
+    slash.setAttribute("stroke-width", "2.1");
     slash.setAttribute("stroke-linecap", "round");
 
     var c1 = document.createElementNS(svgNS, "circle");
     c1.setAttribute("cx", "10.5"); c1.setAttribute("cy", "9.5"); c1.setAttribute("r", "3.3");
     c1.setAttribute("fill", "none");
     c1.setAttribute("stroke", "currentColor");
-    c1.setAttribute("stroke-width", "1.8");
+    c1.setAttribute("stroke-width", "1.9");
 
     var c2 = document.createElementNS(svgNS, "circle");
     c2.setAttribute("cx", "25.5"); c2.setAttribute("cy", "22.5"); c2.setAttribute("r", "3.3");
     c2.setAttribute("fill", "none");
     c2.setAttribute("stroke", "currentColor");
-    c2.setAttribute("stroke-width", "1.8");
+    c2.setAttribute("stroke-width", "1.9");
 
     svg.appendChild(slash);
     svg.appendChild(c1);
@@ -954,16 +992,16 @@
     ".gjc-body{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}",
     ".gjc-body.editing-pad{padding-bottom:215px;}",
 
-    /* Tipografia jazzística estil iReal Pro (mode Jazz cal·ligràfic) */
-    ".gjc-sheet{--chord-zoom:1;--jazz-font:'Bradley Hand','Segoe Print','Comic Sans MS','Chalkboard SE','Marker Felt',cursive;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;font-family:var(--jazz-font);width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
+    /* Tipografia jazzística multiplataforma (Patrick Hand): G clara, 7 sense barra horitzontal, traç de marcador */
+    ".gjc-sheet{--chord-zoom:1;--jazz-font:'Patrick Hand','Comic Sans MS',sans-serif;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;font-family:var(--jazz-font);width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
     "[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
     "[data-theme='blue'] .gjc-sheet{background:#0e1d36;color:#eef5ff;border-color:#2b4978;}",
     ".gjc-sheet-head{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:8px;min-width:0;}",
     ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:28px;min-width:0;}",
-    ".gjc-sheet-title{font-family:var(--jazz-font);font-size:calc(clamp(25px,2.7vw,34px) * var(--chord-zoom, 1));font-weight:700;letter-spacing:-.01em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
-    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:14px;font-family:var(--jazz-font);font-size:calc(17px * var(--chord-zoom, 1));font-weight:600;opacity:.95;min-width:0;}",
+    ".gjc-sheet-title{font-family:var(--jazz-font);font-size:calc(clamp(28px,3vw,38px) * var(--chord-zoom, 1));font-weight:400;letter-spacing:.01em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
+    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:14px;font-family:var(--jazz-font);font-size:calc(18px * var(--chord-zoom, 1));font-weight:400;opacity:.95;min-width:0;}",
     ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
-    ".gjc-sheet-comp{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-sheet-comp{font-weight:400;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
     ".gjc-systems{display:flex;flex-direction:column;gap:22px;}",
     ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:28px;}",
@@ -1000,67 +1038,70 @@
 
     ".gjc-sec-box{position:absolute;top:-25px;left:-1px;background:#d32f2f;color:#ffffff;font-family:'Avenir Next','Futura','Helvetica Neue',sans-serif;font-size:calc(16px * var(--chord-zoom, 1));font-weight:700;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
 
-    /* Text a sobre del compàs: font més gran, color commutable blanc/vermell i alineació esquerra/dreta */
-    ".gjc-top-text{position:absolute;top:-24px;left:6px;right:6px;font-family:var(--jazz-font);font-size:calc(15.5px * var(--chord-zoom, 1));font-weight:700;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.1;}",
+    /* Text a sobre del compàs */
+    ".gjc-top-text{position:absolute;top:-24px;left:6px;right:6px;font-family:var(--jazz-font);font-size:calc(16.5px * var(--chord-zoom, 1));font-weight:400;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.1;}",
     ".gjc-top-text.col-white{color:#f5f6fa;}",
     "[data-theme='sepia'] .gjc-top-text.col-white{color:#1d1914;}",
     ".gjc-top-text.col-red{color:#e53935;}",
     ".gjc-top-text.align-left{text-align:left;}",
     ".gjc-top-text.align-right{text-align:right;}",
 
-    ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-family:var(--jazz-font);font-size:calc(27px * var(--chord-zoom, 1));font-weight:700;line-height:.92;color:#d32f2f;letter-spacing:-.02em;z-index:3;}",
+    ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-family:var(--jazz-font);font-size:calc(29px * var(--chord-zoom, 1));font-weight:400;line-height:.88;color:#d32f2f;letter-spacing:-.02em;z-index:3;}",
     ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(33px * var(--chord-zoom, 1));}",
 
-    ".gjc-ending{position:absolute;top:-22px;left:34px;right:2px;font-family:var(--jazz-font);font-size:calc(14.5px * var(--chord-zoom, 1));font-weight:700;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:1px 7px 1px 5px;line-height:1.1;z-index:3;}",
+    ".gjc-ending{position:absolute;top:-22px;left:34px;right:2px;font-family:var(--jazz-font);font-size:calc(15.5px * var(--chord-zoom, 1));font-weight:400;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:1px 7px 1px 5px;line-height:1.1;z-index:3;}",
 
     ".gjc-coda{position:absolute;top:-25px;right:3px;width:21px;height:21px;border:1.8px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;z-index:3;background:inherit;}",
     ".gjc-coda::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1.6px;background:#d32f2f;transform:translateX(-50%);}",
     ".gjc-coda::after{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:1.6px;background:#d32f2f;transform:translateY(-50%);}",
 
-    ".gjc-bar-note{position:absolute;bottom:-15px;right:5px;font-family:var(--jazz-font);font-size:12px;font-weight:600;opacity:.85;}",
+    ".gjc-bar-note{position:absolute;bottom:-15px;right:5px;font-family:var(--jazz-font);font-size:13px;font-weight:400;opacity:.85;}",
 
     /* Tipografia jazzística iReal Pro i components harmònics */
     ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(58px * var(--chord-zoom, 1));align-items:center;align-content:center;column-gap:4px;}",
-    ".gjc-slot{min-width:0;min-height:calc(52px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-family:var(--jazz-font);font-size:calc(clamp(26px,3.1vw,40px) * var(--chord-zoom, 1));font-weight:600;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
+    ".gjc-slot{min-width:0;min-height:calc(52px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-family:var(--jazz-font);font-size:calc(clamp(29px,3.4vw,44px) * var(--chord-zoom, 1));font-weight:400;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
     ".gjc-ch-wrap{display:inline-flex;align-items:center;transform-origin:left center;line-height:1;}",
     ".gjc-ch-single{display:inline-flex;align-items:center;line-height:1;gap:1px;}",
-    ".gjc-ch-root{font-family:var(--jazz-font);font-size:1em;font-weight:700;line-height:1;display:inline-flex;align-items:center;}",
-    ".gjc-ch-suf{font-family:var(--jazz-font);font-size:.74em;font-weight:600;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-root{font-family:var(--jazz-font);font-size:1em;font-weight:400;line-height:1;display:inline-flex;align-items:center;}",
+    ".gjc-ch-suf{font-family:var(--jazz-font);font-size:.76em;font-weight:400;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
-    /* Bemolls (♭) i sostinguts (#): més grans al costat d'una nota natural i amb estètica musical */
-    ".gjc-flat{font-style:normal;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.04em);}",
-    ".gjc-flat-root{font-size:1.0em;margin:0 1.5px 0 1px;}",
-    ".gjc-flat-sm{font-size:.84em;margin:0 0.5px;}",
-    ".gjc-flat-ten{font-size:1.02em;margin-right:1px;}",
+    /* Bemolls (SVG cal·ligràfic propi que encaixa exactament amb la font jazz) */
+    ".gjc-flat{display:inline-flex;align-items:center;justify-content:center;line-height:1;transform:translateY(-0.05em);}",
+    ".gjc-flat-svg{width:0.46em;height:0.80em;display:block;overflow:visible;}",
+    ".gjc-flat-root{font-size:1.02em;margin:0 1px 0 0.5px;}",
+    ".gjc-flat-sm{font-size:.86em;margin:0 0.5px;}",
+    ".gjc-flat-ten{font-size:.98em;margin-right:1px;}",
 
-    ".gjc-sharp{font-family:'Times New Roman','Georgia',serif;font-style:normal;font-weight:500;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.05em);}",
-    ".gjc-sharp-root{font-size:.96em;margin:0 1.5px 0 1px;}",
-    ".gjc-sharp-sm{font-size:.82em;margin:0 0.5px;}",
-    ".gjc-sharp-ten{font-size:1.0em;margin-right:1px;}",
+    /* Sostinguts (SVG cal·ligràfic propi) */
+    ".gjc-sharp{display:inline-flex;align-items:center;justify-content:center;line-height:1;transform:translateY(-0.04em);}",
+    ".gjc-sharp-svg{width:0.50em;height:0.78em;display:block;overflow:visible;}",
+    ".gjc-sharp-root{font-size:.98em;margin:0 1.5px 0 1px;}",
+    ".gjc-sharp-sm{font-size:.84em;margin:0 0.5px;}",
+    ".gjc-sharp-ten{font-size:.96em;margin-right:1px;}",
 
     /* Major 7 (triangle jazzístic + 7) lleugerament elevat */
-    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:2px;transform:translateY(-0.24em);font-family:var(--jazz-font);font-size:.6em;font-weight:600;}",
+    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:2px;transform:translateY(-0.22em);font-family:var(--jazz-font);font-size:.62em;font-weight:400;}",
     ".gjc-maj-tri{display:inline-flex;align-items:center;line-height:1;}",
-    ".gjc-tri-svg{width:0.96em;height:0.96em;display:block;transform:translateY(0.03em);}",
-    ".gjc-maj-7{font-size:.92em;line-height:1;margin-left:1px;}",
+    ".gjc-tri-svg{width:0.92em;height:0.92em;display:block;transform:translateY(0.03em);}",
+    ".gjc-maj-7{font-size:.94em;line-height:1;margin-left:1.5px;}",
 
     /* Mateixa font i posició del 7 per a dominants i menors7 */
-    ".gjc-ch-7-jazz{font-family:var(--jazz-font);font-size:.74em;font-weight:500;line-height:1;margin-left:1.5px;transform:translateY(0.05em);display:inline-flex;align-items:center;}",
+    ".gjc-ch-7-jazz{font-family:var(--jazz-font);font-size:.76em;font-weight:400;line-height:1;margin-left:1.5px;transform:translateY(0.04em);display:inline-flex;align-items:center;}",
 
     /* sus2 / sus4 amb el número centrat a la línia horitzontal mitjana de les lletres */
-    ".gjc-ch-sus{display:inline-flex;align-items:center;line-height:1;margin-left:2px;font-family:var(--jazz-font);font-size:.66em;font-weight:600;}",
+    ".gjc-ch-sus{display:inline-flex;align-items:center;line-height:1;margin-left:2px;font-family:var(--jazz-font);font-size:.68em;font-weight:400;}",
     ".gjc-sus-lbl{line-height:1;display:inline-flex;align-items:center;}",
-    ".gjc-sus-num{line-height:1;margin-left:1.5px;display:inline-flex;align-items:center;transform:translateY(0.02em);}",
+    ".gjc-sus-num{line-height:1;margin-left:1.5px;display:inline-flex;align-items:center;transform:translateY(0.01em);}",
 
-    /* Tensions múltiples apilades (més aguda a dalt, més greu a baix) amb mida més àmplia */
-    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2.5px;font-family:var(--jazz-font);line-height:1.08;gap:2px;}",
-    ".gjc-ch-ten-item{font-size:.58em;font-weight:600;line-height:1;display:inline-flex;align-items:center;}",
+    /* Tensions múltiples apilades (més aguda a dalt, més greu a baix) */
+    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2.5px;font-family:var(--jazz-font);line-height:1.06;gap:1.5px;}",
+    ".gjc-ch-ten-item{font-size:.60em;font-weight:400;line-height:1;display:inline-flex;align-items:center;}",
 
-    ".gjc-ch-alt{font-family:var(--jazz-font);font-size:.56em;font-weight:600;line-height:1;margin-left:2px;display:inline-flex;align-items:center;}",
-    ".gjc-ch-slash{font-family:var(--jazz-font);font-size:.76em;font-weight:600;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-alt{font-family:var(--jazz-font);font-size:.60em;font-weight:400;line-height:1;margin-left:2px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-slash{font-family:var(--jazz-font);font-size:.80em;font-weight:400;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
     /* Polichord en format fracció: acord a dalt, línia horitzontal, acord a baix */
-    ".gjc-polychord{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;margin:0 2px;font-size:.62em;}",
+    ".gjc-polychord{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;margin:0 2px;font-size:.64em;}",
     ".gjc-poly-top, .gjc-poly-bot{display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:1px 2px;}",
     ".gjc-poly-bar{display:block;width:100%;min-width:22px;height:1.6px;background:currentColor;margin:2px 0;opacity:.92;}",
 
@@ -1071,7 +1112,7 @@
     ".gjc-sheet.view-only .gjc-slot.empty-slot::after{display:none !important;}",
     ".gjc-percent{width:100%;height:calc(54px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:center;opacity:.95;}",
     ".gjc-pct-svg{width:calc(36px * var(--chord-zoom, 1));height:calc(32px * var(--chord-zoom, 1));display:block;}",
-    ".gjc-rep-badge{position:absolute;bottom:-16px;left:5px;font-family:var(--jazz-font);font-size:13px;font-weight:700;color:#d32f2f;}",
+    ".gjc-rep-badge{position:absolute;bottom:-16px;left:5px;font-family:var(--jazz-font);font-size:14px;font-weight:400;color:#d32f2f;}",
 
     ".gjc-editor-dock{position:fixed;bottom:10px;left:281px;right:14px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483647;box-shadow:0 -8px 28px rgba(0,0,0,.78);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
     ".gjc-editor-dock.no-sidebar{left:14px;}",
@@ -1079,7 +1120,7 @@
     ".gjc-chord-box{flex:1 1 150px;min-width:120px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
     ".gjc-chord-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}",
     ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:700;outline:none;}",
-    ".gjc-live-prev{min-width:56px;padding:2px 8px;border-radius:8px;background:var(--card);border:1px dashed var(--hair-2);display:inline-flex;align-items:center;justify-content:center;font-family:var(--jazz-font);font-size:21px;line-height:1;}",
+    ".gjc-live-prev{min-width:56px;padding:2px 8px;border-radius:8px;background:var(--card);border:1px dashed var(--hair-2);display:inline-flex;align-items:center;justify-content:center;font-family:'Patrick Hand','Comic Sans MS',sans-serif;font-size:23px;line-height:1;}",
     ".gjc-keys-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;}",
     ".gjc-key{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 3px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;user-select:none;transition:all .1s;white-space:nowrap;}",
     ".gjc-key:hover{border-color:var(--gold);color:var(--gold);}",
@@ -1097,7 +1138,7 @@
     ".gjc-sheet.fit-view .gjc-systems{gap:20px;}",
     ".gjc-sheet.fit-view .gjc-system{padding-top:26px;}",
     ".gjc-sheet.fit-view .gjc-bar{min-height:calc(90px * var(--chord-zoom, 1));padding:7px 8px;}",
-    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(52px * var(--chord-zoom, 1));font-size:calc(clamp(26px,3.1vw,40px) * var(--chord-zoom, 1));}",
+    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(52px * var(--chord-zoom, 1));font-size:calc(clamp(29px,3.4vw,44px) * var(--chord-zoom, 1));}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
     "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
@@ -1114,14 +1155,14 @@
     "  .gjc-meta-drawer.open{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
     "  .gjc-meta-drawer .gjc-sel, .gjc-meta-drawer .gjc-inp, .gjc-meta-drawer .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
     "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
-    "  .gjc-sheet-title{font-size:calc(21px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-sheet-sub{font-size:calc(14.5px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
+    "  .gjc-sheet-title{font-size:calc(23px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-sheet-sub{font-size:calc(15.5px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
     "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(70px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
     "  .gjc-sec-box{top:-20px !important;font-size:calc(14px * var(--chord-zoom, 1)) !important;padding:2px 7px !important;}",
-    "  .gjc-top-text{top:-20px !important;font-size:calc(13.5px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-ts-stack{left:2px !important;font-size:calc(20px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-top-text{top:-20px !important;font-size:calc(14.5px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-ts-stack{left:2px !important;font-size:calc(22px * var(--chord-zoom, 1)) !important;}",
     "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(23px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{min-height:calc(44px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(18px,4.6vw,23px) * var(--chord-zoom, 1)) !important;padding:0 1px !important;}",
+    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{min-height:calc(44px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(20px,5.1vw,26px) * var(--chord-zoom, 1)) !important;padding:0 1px !important;}",
     "  .gjc-slot.narrow-slot .gjc-ch-wrap{transform:scaleX(0.68);}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
@@ -1983,6 +2024,19 @@
     }
   }
 
+  /* Dibuixa un cercle vàlid en PDF amb corbes de Bézier cúbiques (sense l'operador invàlid 'arc') */
+  function appendPdfCircle(ops, cx, cy, r) {
+    var k = 0.5522847498 * r;
+    ops.push(
+      "0 0 0 RG 1.2 w " +
+      (cx + r).toFixed(2) + " " + cy.toFixed(2) + " m " +
+      (cx + r).toFixed(2) + " " + (cy + k).toFixed(2) + " " + (cx + k).toFixed(2) + " " + (cy + r).toFixed(2) + " " + cx.toFixed(2) + " " + (cy + r).toFixed(2) + " c " +
+      (cx - k).toFixed(2) + " " + (cy + r).toFixed(2) + " " + (cx - r).toFixed(2) + " " + (cy + k).toFixed(2) + " " + (cx - r).toFixed(2) + " " + cy.toFixed(2) + " c " +
+      (cx - r).toFixed(2) + " " + (cy - k).toFixed(2) + " " + (cx - k).toFixed(2) + " " + (cy - r).toFixed(2) + " " + cx.toFixed(2) + " " + (cy - r).toFixed(2) + " c " +
+      (cx + k).toFixed(2) + " " + (cy - r).toFixed(2) + " " + (cx + r).toFixed(2) + " " + (cy - k).toFixed(2) + " " + (cx + r).toFixed(2) + " " + cy.toFixed(2) + " c S\n"
+    );
+  }
+
   /* Dibuixa un acord en PDF respectant la jerarquia real de mides (fonamental, bemoll de nota natural, 7, tensions apilades i baix) */
   function drawStructuredChordInPdf(ops, drawTextFn, chordStr, xStart, yBase, mainSizePt) {
     var poly = splitPolychord(chordStr);
@@ -2215,8 +2269,8 @@
             var pcx = xLeft + colW * 0.5;
             var pcy = yBottom + rowHeight * 0.5;
             addOp("0 0 0 RG 1.4 w " + (pcx + 7).toFixed(2) + " " + (pcy + 8).toFixed(2) + " m " + (pcx - 7).toFixed(2) + " " + (pcy - 8).toFixed(2) + " l S\n");
-            addOp("0 0 0 RG 1.2 w " + (pcx - 6.5).toFixed(2) + " " + (pcy + 6.5).toFixed(2) + " 2.4 0 360 arc S\n");
-            addOp("0 0 0 RG 1.2 w " + (pcx + 6.5).toFixed(2) + " " + (pcy - 6.5).toFixed(2) + " 2.4 0 360 arc S\n");
+            appendPdfCircle(ops, pcx - 6.5, pcy + 6.5, 2.4);
+            appendPdfCircle(ops, pcx + 6.5, pcy - 6.5, 2.4);
           } else {
             var innerW = colW - padLeft - 6;
             var beatW = innerW / bCount;
