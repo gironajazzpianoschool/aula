@@ -76,18 +76,20 @@
     return String(str || "").replace(/♭/g, "b").replace(/♯/g, "#");
   }
 
-  /* Força MAJÚSCULES en el xifrat d'acords (excepte separador || del polichord) */
-  function enforceChordUppercase(str) {
+  /* Només posa en majúscula la lletra de l'acord (a-g -> A-G), conservant 'b' de bemoll */
+  function capitalizeChordRoots(str) {
     var raw = String(str || "");
     if (!raw) return "";
     return raw.split("||").map(function (part) {
-      return part.toUpperCase();
+      return part.replace(/(^|[\/])([a-g])/g, function (_, pre, ch) {
+        return pre + ch.toUpperCase();
+      });
     }).join("||");
   }
 
   function transposeNoteToken(tok, semitones) {
     if (!tok) return tok;
-    var cleanTok = normalizeInputAcc(tok.trim());
+    var cleanTok = capitalizeChordRoots(normalizeInputAcc(tok.trim()));
     var m = /^([A-G](?:#|b)?)(.*)$/.exec(cleanTok);
     if (!m) return tok;
     var pc = NOTE_TO_PC[m[1]];
@@ -119,7 +121,7 @@
   }
 
   function transposeChordString(chordText, semitones) {
-    var txt = normalizeInputAcc((chordText || "").trim());
+    var txt = capitalizeChordRoots(normalizeInputAcc((chordText || "").trim()));
     if (!txt || !semitones) return txt;
     if (txt === "%" || txt === "NC" || txt === "N.C.") return txt;
 
@@ -137,34 +139,36 @@
       return nextLeft + "/" + nextBass;
     }
 
-    var m = /^([A-G](?:#|b)?)(.*)$/i.exec(txt);
+    var m = /^([A-G][#b]?)(.*)$/i.exec(txt);
     if (!m) return txt;
-    var rootUp = m[1].toUpperCase();
+    var rootUp = m[1].charAt(0).toUpperCase() + m[1].slice(1);
     var pc = NOTE_TO_PC[rootUp];
     if (pc === undefined) return txt;
     var nextPc = ((pc + semitones) % 12 + 12) % 12;
     var useFlat = preferFlats(rootUp);
     if (semitones < 0) useFlat = true;
-    else if (semitones > 0 && !/b/i.test(rootUp)) useFlat = false;
+    else if (semitones > 0 && !/b/.test(rootUp)) useFlat = false;
     var nextRoot = useFlat ? NOTE_NAMES_FLAT[nextPc] : NOTE_NAMES_SHARP[nextPc];
     return nextRoot + (m[2] || "");
   }
 
   function tensionPitchRank(tok) {
-    var t = normalizeInputAcc(tok || "").trim().toUpperCase();
-    var m = /^(B|#)?(\d+)$/.exec(t);
+    var t = normalizeInputAcc(tok || "").trim();
+    var m = /^(b|#)?(\d+)$/.exec(t);
     if (!m) return 0;
     var acc = m[1] || "";
     var deg = parseInt(m[2], 10) || 0;
-    var accOffset = acc === "#" ? 0.4 : (acc === "B" ? -0.4 : 0);
+    var accOffset = acc === "#" ? 0.4 : (acc === "b" ? -0.4 : 0);
     return deg + accOffset;
   }
 
   function parseSingleChordStructure(chordStr) {
-    var txt = normalizeInputAcc((chordStr || "").trim()).toUpperCase();
-    if (!txt) return { root: "", bass: "", isMaj7: false, dom7: false, susNum: "", altTag: "", tensions: [] };
+    var txt = capitalizeChordRoots(normalizeInputAcc((chordStr || "").trim()));
+    if (!txt) {
+      return { root: "", bass: "", isMaj7: false, dom7: false, minor7: false, susNum: "", altTag: "", extraSuffix: "", tensions: [] };
+    }
     if (txt === "%" || txt === "NC" || txt === "N.C.") {
-      return { root: txt, bass: "", isMaj7: false, dom7: false, susNum: "", altTag: "", tensions: [] };
+      return { root: txt, bass: "", isMaj7: false, dom7: false, minor7: false, susNum: "", altTag: "", extraSuffix: "", tensions: [] };
     }
 
     var bass = "";
@@ -174,51 +178,51 @@
       txt = txt.slice(0, slashIdx).trim();
     }
 
-    var mRoot = /^([A-G](?:#|B)?)(.*)$/.exec(txt);
+    var mRoot = /^([A-G][#b]?)(.*)$/.exec(txt);
     if (!mRoot) {
-      return { root: txt, bass: bass, isMaj7: false, dom7: false, susNum: "", altTag: "", tensions: [] };
+      return { root: txt, bass: bass, isMaj7: false, dom7: false, minor7: false, susNum: "", altTag: "", extraSuffix: "", tensions: [] };
     }
 
     var rootNote = mRoot[1];
     var rest = mRoot[2] || "";
 
     var isMaj7 = false;
-    if (/Δ7|MAJ7|M7/i.test(rest)) {
+    if (/Δ7|maj7|M7/i.test(rest)) {
       isMaj7 = true;
-      rest = rest.replace(/Δ7|MAJ7|M7/ig, "");
-    } else if (/Δ|MAJ|M/i.test(rest)) {
+      rest = rest.replace(/Δ7|maj7|M7/ig, "");
+    } else if (/Δ|maj|M/i.test(rest)) {
       isMaj7 = true;
-      rest = rest.replace(/Δ|MAJ|M/ig, "");
+      rest = rest.replace(/Δ|maj|M/ig, "");
     }
 
     var susNum = "";
-    var mSus = /SUS\s*(2|4)/i.exec(rest);
+    var mSus = /sus\s*(2|4)/i.exec(rest);
     if (mSus) {
       susNum = mSus[1];
-      rest = rest.replace(/SUS\s*(2|4)/ig, "");
+      rest = rest.replace(/sus\s*(2|4)/ig, "");
     }
 
     var altTag = "";
-    if (/ALT/i.test(rest)) {
-      altTag = "ALT";
-      rest = rest.replace(/ALT/ig, "");
+    if (/alt/i.test(rest)) {
+      altTag = "alt";
+      rest = rest.replace(/alt/ig, "");
     }
 
     var isMinor = false;
-    var mMin = /^(M|-)/.exec(rest);
+    var mMin = /^(m|-)/.exec(rest);
     if (mMin) {
       isMinor = true;
       rest = rest.slice(mMin[0].length);
     }
 
-    var dom7 = false;
-    if (!isMinor && !isMaj7 && /^7(?=$|[^0-9])/.test(rest)) {
-      dom7 = true;
+    var has7 = false;
+    if (!isMaj7 && /^7(?=$|[^0-9])/.test(rest)) {
+      has7 = true;
       rest = rest.replace(/^7/, "");
     }
 
     var tensions = [];
-    var tRegex = /((?:B|#)?(?:13|11|9|6|5))|ADD\s*(9|11|13|2|4)/gi;
+    var tRegex = /((?:b|#)?(?:13|11|9|6|5))|add\s*(9|11|13|2|4)/gi;
     var match;
     var lastIdx = 0;
     var leftovers = [];
@@ -229,16 +233,21 @@
       if (match[1]) {
         tensions.push(match[1]);
       } else if (match[2]) {
-        tensions.push("ADD" + match[2]);
+        tensions.push("add" + match[2]);
       }
       lastIdx = tRegex.lastIndex;
     }
     if (lastIdx < rest.length) leftovers.push(rest.slice(lastIdx));
 
     var extraSuffix = leftovers.join("").trim();
+    var dom7 = false;
+    var minor7 = false;
+
     if (isMinor) {
-      extraSuffix = (dom7 ? "-7" : "-") + extraSuffix;
-      dom7 = false;
+      extraSuffix = "-" + extraSuffix;
+      minor7 = has7;
+    } else {
+      dom7 = has7;
     }
 
     tensions.sort(function (a, b) {
@@ -250,6 +259,7 @@
       bass: bass,
       isMaj7: isMaj7,
       dom7: dom7,
+      minor7: minor7,
       susNum: susNum,
       altTag: altTag,
       extraSuffix: extraSuffix,
@@ -261,18 +271,72 @@
     return mk("span", "gjc-flat " + (smallClass || ""), "♭", parentEl);
   }
 
-  function appendTextWithFlats(parentEl, text, opts) {
+  function renderSharpGlyph(parentEl, smallClass) {
+    return mk("span", "gjc-sharp " + (smallClass || ""), "#", parentEl);
+  }
+
+  function appendAccidentalsInto(parentEl, text, opts) {
     var o = opts || {};
     var str = String(text || "");
-    var parts = str.split(/(b|B|♭)/);
+    var parts = str.split(/(b|♭|#)/);
     parts.forEach(function (p) {
       if (!p) return;
-      if (p === "b" || p === "B" || p === "♭") {
+      if (p === "b" || p === "♭") {
         renderFlatGlyph(parentEl, o.flatCls || "");
+      } else if (p === "#") {
+        renderSharpGlyph(parentEl, o.sharpCls || "");
       } else {
         mk("span", o.txtCls || "", p, parentEl);
       }
     });
+  }
+
+  /* Crea un triangle musical d'estil jazz (SVG amb traç fi i lleugerament inclinat) */
+  function createJazzTriangleSvg() {
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 22");
+    svg.setAttribute("class", "gjc-tri-svg");
+    var poly = document.createElementNS(svgNS, "polygon");
+    poly.setAttribute("points", "12.5,2.5 2.5,19.5 21.5,19.5");
+    poly.setAttribute("fill", "none");
+    poly.setAttribute("stroke", "currentColor");
+    poly.setAttribute("stroke-width", "1.85");
+    poly.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(poly);
+    return svg;
+  }
+
+  /* Crea el símbol % musical d'estil lead sheet / jazz (barra inclinada amb dos punts de traç musical) */
+  function createJazzPercentSvg() {
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 36 32");
+    svg.setAttribute("class", "gjc-pct-svg");
+
+    var slash = document.createElementNS(svgNS, "line");
+    slash.setAttribute("x1", "27"); slash.setAttribute("y1", "5");
+    slash.setAttribute("x2", "9"); slash.setAttribute("y2", "27");
+    slash.setAttribute("stroke", "currentColor");
+    slash.setAttribute("stroke-width", "2.1");
+    slash.setAttribute("stroke-linecap", "round");
+
+    var c1 = document.createElementNS(svgNS, "circle");
+    c1.setAttribute("cx", "10.5"); c1.setAttribute("cy", "9.5"); c1.setAttribute("r", "3.4");
+    c1.setAttribute("fill", "none");
+    c1.setAttribute("stroke", "currentColor");
+    c1.setAttribute("stroke-width", "1.9");
+
+    var c2 = document.createElementNS(svgNS, "circle");
+    c2.setAttribute("cx", "25.5"); c2.setAttribute("cy", "22.5"); c2.setAttribute("r", "3.4");
+    c2.setAttribute("fill", "none");
+    c2.setAttribute("stroke", "currentColor");
+    c2.setAttribute("stroke-width", "1.9");
+
+    svg.appendChild(slash);
+    svg.appendChild(c1);
+    svg.appendChild(c2);
+    return svg;
   }
 
   function renderSingleChordStructureInto(targetEl, chordStr) {
@@ -283,27 +347,38 @@
 
     if (st.root) {
       var rootEl = mk("span", "gjc-ch-root", null, row);
-      appendTextWithFlats(rootEl, st.root, { flatCls: "gjc-flat-root" });
+      appendAccidentalsInto(rootEl, st.root, {
+        flatCls: "gjc-flat-root",
+        sharpCls: "gjc-sharp-root"
+      });
     }
 
     if (st.extraSuffix) {
       var sufEl = mk("span", "gjc-ch-suf", null, row);
-      appendTextWithFlats(sufEl, st.extraSuffix, { flatCls: "gjc-flat-sm" });
+      appendAccidentalsInto(sufEl, st.extraSuffix, {
+        flatCls: "gjc-flat-sm",
+        sharpCls: "gjc-sharp-sm"
+      });
+    }
+
+    if (st.minor7) {
+      mk("span", "gjc-ch-7-jazz", "7", row);
     }
 
     if (st.isMaj7) {
       var majEl = mk("span", "gjc-ch-maj7", null, row);
-      mk("span", "gjc-maj-tri", "Δ", majEl);
+      var triWrap = mk("span", "gjc-maj-tri", null, majEl);
+      triWrap.appendChild(createJazzTriangleSvg());
       mk("span", "gjc-maj-7", "7", majEl);
     }
 
     if (st.dom7) {
-      mk("span", "gjc-ch-dom7", "7", row);
+      mk("span", "gjc-ch-7-jazz", "7", row);
     }
 
     if (st.susNum) {
       var susEl = mk("span", "gjc-ch-sus", null, row);
-      mk("span", "gjc-sus-lbl", "SUS", susEl);
+      mk("span", "gjc-sus-lbl", "sus", susEl);
       mk("span", "gjc-sus-num", st.susNum, susEl);
     }
 
@@ -311,7 +386,10 @@
       var tensStack = mk("span", "gjc-ch-tens-stack", null, row);
       st.tensions.forEach(function (tItem) {
         var tLine = mk("span", "gjc-ch-ten-item", null, tensStack);
-        appendTextWithFlats(tLine, tItem, { flatCls: "gjc-flat-ten" });
+        appendAccidentalsInto(tLine, tItem, {
+          flatCls: "gjc-flat-ten",
+          sharpCls: "gjc-sharp-ten"
+        });
       });
     }
 
@@ -322,7 +400,10 @@
     if (st.bass) {
       var slashEl = mk("span", "gjc-ch-slash", null, row);
       mk("span", null, "/", slashEl);
-      appendTextWithFlats(slashEl, st.bass, { flatCls: "gjc-flat-root" });
+      appendAccidentalsInto(slashEl, st.bass, {
+        flatCls: "gjc-flat-root",
+        sharpCls: "gjc-sharp-root"
+      });
     }
   }
 
@@ -359,6 +440,8 @@
       narrowSlots: narrowSlots,
       section: "",
       topText: "",
+      topTextColor: "white",
+      topTextAlign: "left",
       repeatStart: false,
       repeatEnd: false,
       doubleBarStart: false,
@@ -386,14 +469,14 @@
 
   function createSampleSongs() {
     var s1Bars = [
-      { chords: ["C-7", "", "", ""], narrowSlots: [false, false, false, false], section: "A", topText: "", repeatStart: true, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
-      { chords: ["F7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
-      { chords: ["BbΔ7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
-      { chords: ["EbΔ7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", repeatStart: false, repeatEnd: true, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 2, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: true },
-      { chords: ["Aø", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
-      { chords: ["D7b9#9", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
-      { chords: ["G-7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
-      { chords: ["", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: true, lineBreak: true }
+      { chords: ["C-7", "", "", ""], narrowSlots: [false, false, false, false], section: "A", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: true, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["F7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["BbΔ7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["EbΔ7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: false, repeatEnd: true, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 2, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: true },
+      { chords: ["Aø", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["D7b9#9", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["G-7", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: false, lineBreak: false },
+      { chords: ["", "", "", ""], narrowSlots: [false, false, false, false], section: "", topText: "", topTextColor: "white", topTextAlign: "left", repeatStart: false, repeatEnd: false, doubleBarStart: false, doubleBarEnd: false, repeatTimes: 0, ending: "", coda: false, segno: false, note: "", isPercent: true, lineBreak: true }
     ];
 
     return [
@@ -577,6 +660,8 @@
       if (bar.narrowSlots.length > bCount) bar.narrowSlots.length = bCount;
 
       if (bar.topText === undefined) bar.topText = "";
+      if (!bar.topTextColor) bar.topTextColor = "white";
+      if (!bar.topTextAlign) bar.topTextAlign = "left";
       if (bar.doubleBarStart === undefined) bar.doubleBarStart = false;
       if (bar.doubleBarEnd === undefined) bar.doubleBarEnd = false;
     }
@@ -606,7 +691,7 @@
     var bCount = getBeatsPerBar();
     if (selectedSlotIdx < 0) selectedSlotIdx = 0;
     if (selectedSlotIdx >= bCount) selectedSlotIdx = bCount - 1;
-    var clean = enforceChordUppercase(nextVal).trim();
+    var clean = capitalizeChordRoots(nextVal).trim();
     if (clean === "%") {
       bar.isPercent = true;
       bar.chords = bar.chords.map(function () { return ""; });
@@ -872,16 +957,17 @@
     ".gjc-sheet{--chord-zoom:1;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;font-family:'Avenir Next','Futura','Helvetica Neue',Helvetica,Arial,sans-serif;width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
     "[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
     "[data-theme='blue'] .gjc-sheet{background:#0e1d36;color:#eef5ff;border-color:#2b4978;}",
-    ".gjc-sheet-head{display:flex;flex-direction:column;gap:3px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:7px;min-width:0;}",
+    ".gjc-sheet-head{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:8px;min-width:0;}",
     ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:28px;min-width:0;}",
     ".gjc-sheet-title{font-size:calc(clamp(24px,2.6vw,32px) * var(--chord-zoom, 1));font-weight:700;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
-    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(14px * var(--chord-zoom, 1));font-weight:500;opacity:.92;min-width:0;}",
+    /* Estil i compositor més grans i llegibles */
+    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:calc(16.5px * var(--chord-zoom, 1));font-weight:500;opacity:.95;min-width:0;}",
     ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
-    ".gjc-sheet-comp{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-sheet-comp{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
     ".gjc-systems{display:flex;flex-direction:column;gap:22px;}",
-    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:26px;}",
-    ".gjc-bar{position:relative;min-height:calc(92px * var(--chord-zoom, 1));padding:7px 8px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
+    ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:28px;}",
+    ".gjc-bar{position:relative;min-height:calc(94px * var(--chord-zoom, 1));padding:7px 8px;border-left:1.8px solid currentColor;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;transition:background .12s;overflow:visible;}",
     ".gjc-bar.editable{cursor:pointer;}",
     ".gjc-bar:last-child{border-right:1.8px solid currentColor;}",
 
@@ -894,7 +980,7 @@
     ".gjc-bar.dbl-end .gjc-dbl-end-lines::before{content:'';position:absolute;top:0;right:6px;bottom:0;border-right:2.4px solid #d32f2f;}",
     ".gjc-bar.dbl-end .gjc-dbl-end-lines::after{content:'';position:absolute;top:0;right:0;bottom:0;border-right:1.8px solid #d32f2f;}",
 
-    /* Línies de repetició estil iReal Pro: línia gruixuda + línia fina amb angles dalt i baix */
+    /* Línies de repetició estil iReal Pro amb angles dalt i baix */
     ".gjc-bar.rep-start{border-left:none;padding-left:26px;}",
     ".gjc-bar.rep-start::before, .gjc-bar.rep-start::after{display:none;}",
     ".gjc-rep-bracket-start{position:absolute;top:-2px;left:0;bottom:-2px;width:13px;pointer-events:none;z-index:2;}",
@@ -912,15 +998,22 @@
 
     ".gjc-bar.selected{background:rgba(232,176,75,.09);box-shadow:inset 0 0 0 1.4px rgba(232,176,75,.75);border-radius:4px;}",
 
-    ".gjc-sec-box{position:absolute;top:-24px;left:-1px;background:#d32f2f;color:#ffffff;font-size:calc(17px * var(--chord-zoom, 1));font-weight:700;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
-    ".gjc-top-text{position:absolute;top:-21px;left:42px;right:24px;font-size:12px;font-weight:600;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;opacity:.95;}",
+    ".gjc-sec-box{position:absolute;top:-25px;left:-1px;background:#d32f2f;color:#ffffff;font-size:calc(17px * var(--chord-zoom, 1));font-weight:700;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
+
+    /* Text a sobre del compàs: font més gran, color commutable blanc/vermell i alineació esquerra/dreta */
+    ".gjc-top-text{position:absolute;top:-23px;left:6px;right:6px;font-size:calc(15px * var(--chord-zoom, 1));font-weight:700;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.1;}",
+    ".gjc-top-text.col-white{color:#f5f6fa;}",
+    "[data-theme='sepia'] .gjc-top-text.col-white{color:#1d1914;}",
+    ".gjc-top-text.col-red{color:#e53935;}",
+    ".gjc-top-text.align-left{text-align:left;}",
+    ".gjc-top-text.align-right{text-align:right;}",
 
     ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(26px * var(--chord-zoom, 1));font-weight:600;line-height:.92;color:#d32f2f;letter-spacing:-.02em;z-index:3;}",
     ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(33px * var(--chord-zoom, 1));}",
 
-    ".gjc-ending{position:absolute;top:-21px;left:34px;right:2px;font-size:calc(14px * var(--chord-zoom, 1));font-weight:700;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:1px 7px 1px 5px;line-height:1.1;z-index:3;}",
+    ".gjc-ending{position:absolute;top:-22px;left:34px;right:2px;font-size:calc(14px * var(--chord-zoom, 1));font-weight:700;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:1px 7px 1px 5px;line-height:1.1;z-index:3;}",
 
-    ".gjc-coda{position:absolute;top:-24px;right:3px;width:21px;height:21px;border:1.8px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;z-index:3;background:inherit;}",
+    ".gjc-coda{position:absolute;top:-25px;right:3px;width:21px;height:21px;border:1.8px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;z-index:3;background:inherit;}",
     ".gjc-coda::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1.6px;background:#d32f2f;transform:translateX(-50%);}",
     ".gjc-coda::after{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:1.6px;background:#d32f2f;transform:translateY(-50%);}",
 
@@ -934,30 +1027,36 @@
     ".gjc-ch-root{font-size:1em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-ch-suf{font-size:.72em;font-weight:500;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
-    /* Bemolls (# o ♭): més grans al costat d'una nota natural i ben ajustats a tensions */
+    /* Bemolls (♭) i sostinguts (#): més grans al costat d'una nota natural i amb estètica musical */
     ".gjc-flat{font-style:normal;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.04em);}",
-    ".gjc-flat-root{font-size:.88em;margin:0 1px 0 0.5px;}",
-    ".gjc-flat-sm{font-size:.78em;margin:0 0.5px;}",
-    ".gjc-flat-ten{font-size:.94em;margin-right:0.5px;}",
+    ".gjc-flat-root{font-size:.98em;margin:0 1.5px 0 1px;}",
+    ".gjc-flat-sm{font-size:.84em;margin:0 0.5px;}",
+    ".gjc-flat-ten{font-size:1.04em;margin-right:1px;}",
 
-    /* Major 7 (Δ7) lleugerament elevat */
-    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:2px;transform:translateY(-0.24em);font-size:.58em;font-weight:500;}",
-    ".gjc-maj-tri{line-height:1;}",
-    ".gjc-maj-7{font-size:.96em;line-height:1;margin-left:0.5px;}",
+    ".gjc-sharp{font-family:'Times New Roman','Georgia',serif;font-style:normal;font-weight:500;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.05em);}",
+    ".gjc-sharp-root{font-size:.96em;margin:0 1.5px 0 1px;}",
+    ".gjc-sharp-sm{font-size:.82em;margin:0 0.5px;}",
+    ".gjc-sharp-ten{font-size:1.02em;margin-right:1px;}",
 
-    /* 7 dominant: més fi (pes 400-500) i una mica més avall, sense tocar el terra de la nota */
-    ".gjc-ch-dom7{font-size:.74em;font-weight:400;line-height:1;margin-left:1.5px;transform:translateY(0.06em);display:inline-flex;align-items:center;}",
+    /* Major 7 (triangle jazzístic + 7) lleugerament elevat */
+    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:2px;transform:translateY(-0.24em);font-size:.6em;font-weight:500;}",
+    ".gjc-maj-tri{display:inline-flex;align-items:center;line-height:1;}",
+    ".gjc-tri-svg{width:0.96em;height:0.96em;display:block;transform:translateY(0.03em);}",
+    ".gjc-maj-7{font-size:.92em;line-height:1;margin-left:1px;}",
+
+    /* Mateixa font i posició del 7 per a dominants i menors7 */
+    ".gjc-ch-7-jazz{font-size:.74em;font-weight:400;line-height:1;margin-left:1.5px;transform:translateY(0.06em);display:inline-flex;align-items:center;}",
 
     /* sus2 / sus4 amb el número centrat a la línia horitzontal mitjana de les lletres */
     ".gjc-ch-sus{display:inline-flex;align-items:center;line-height:1;margin-left:2px;font-size:.66em;font-weight:500;}",
     ".gjc-sus-lbl{line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-sus-num{line-height:1;margin-left:1.5px;display:inline-flex;align-items:center;transform:translateY(0.02em);}",
 
-    /* Tensions múltiples apilades (més aguda a dalt, més greu a baix) amb mida més llegible */
-    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2px;line-height:1.06;gap:1.5px;}",
-    ".gjc-ch-ten-item{font-size:.5em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
+    /* Tensions múltiples apilades (més aguda a dalt, més greu a baix) amb mida més àmplia */
+    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2.5px;line-height:1.08;gap:2px;}",
+    ".gjc-ch-ten-item{font-size:.58em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
 
-    ".gjc-ch-alt{font-size:.54em;font-weight:500;line-height:1;margin-left:2px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-alt{font-size:.56em;font-weight:500;line-height:1;margin-left:2px;display:inline-flex;align-items:center;}",
     ".gjc-ch-slash{font-size:.76em;font-weight:500;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
     /* Polichord en format fracció: acord a dalt, línia horitzontal, acord a baix */
@@ -970,7 +1069,8 @@
     ".gjc-slot.active-slot{background:rgba(76,201,240,.22);outline:1.5px solid #4cc9f0;}",
     ".gjc-slot.empty-slot::after{content:'·';opacity:.32;font-size:16px;line-height:1;}",
     ".gjc-sheet.view-only .gjc-slot.empty-slot::after{display:none !important;}",
-    ".gjc-percent{width:100%;height:calc(54px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:center;font-size:calc(30px * var(--chord-zoom, 1));font-weight:600;opacity:.92;}",
+    ".gjc-percent{width:100%;height:calc(54px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:center;opacity:.95;}",
+    ".gjc-pct-svg{width:calc(36px * var(--chord-zoom, 1));height:calc(32px * var(--chord-zoom, 1));display:block;}",
     ".gjc-rep-badge{position:absolute;bottom:-16px;left:5px;font-size:12.5px;font-weight:700;color:#d32f2f;}",
 
     ".gjc-editor-dock{position:fixed;bottom:10px;left:281px;right:14px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483647;box-shadow:0 -8px 28px rgba(0,0,0,.78);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
@@ -978,7 +1078,7 @@
     ".gjc-dock-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
     ".gjc-chord-box{flex:1 1 150px;min-width:120px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
     ".gjc-chord-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}",
-    ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:700;outline:none;text-transform:uppercase;}",
+    ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:700;outline:none;}",
     ".gjc-live-prev{min-width:56px;padding:2px 8px;border-radius:8px;background:var(--card);border:1px dashed var(--hair-2);display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1;}",
     ".gjc-keys-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;}",
     ".gjc-key{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 3px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;user-select:none;transition:all .1s;white-space:nowrap;}",
@@ -995,9 +1095,9 @@
 
     ".gjc-sheet.fit-view{padding:18px 22px 22px;gap:18px;}",
     ".gjc-sheet.fit-view .gjc-systems{gap:20px;}",
-    ".gjc-sheet.fit-view .gjc-system{padding-top:24px;}",
-    ".gjc-sheet.fit-view .gjc-bar{min-height:calc(88px * var(--chord-zoom, 1));padding:7px 8px;}",
-    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(50px * var(--chord-zoom, 1));font-size:calc(clamp(25px,3vw,38px) * var(--chord-zoom, 1));}",
+    ".gjc-sheet.fit-view .gjc-system{padding-top:26px;}",
+    ".gjc-sheet.fit-view .gjc-bar{min-height:calc(90px * var(--chord-zoom, 1));padding:7px 8px;}",
+    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(52px * var(--chord-zoom, 1));font-size:calc(clamp(25px,3vw,38px) * var(--chord-zoom, 1));}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
     "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
@@ -1015,9 +1115,10 @@
     "  .gjc-meta-drawer .gjc-sel, .gjc-meta-drawer .gjc-inp, .gjc-meta-drawer .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
     "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
     "  .gjc-sheet-title{font-size:calc(20px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-sheet-sub{font-size:calc(12.5px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
-    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(68px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
+    "  .gjc-sheet-sub{font-size:calc(14px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
+    "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(70px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
     "  .gjc-sec-box{top:-20px !important;font-size:calc(14.5px * var(--chord-zoom, 1)) !important;padding:2px 7px !important;}",
+    "  .gjc-top-text{top:-20px !important;font-size:calc(13px * var(--chord-zoom, 1)) !important;}",
     "  .gjc-ts-stack{left:2px !important;font-size:calc(19px * var(--chord-zoom, 1)) !important;}",
     "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(23px * var(--chord-zoom, 1)) !important;}",
     "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{min-height:calc(44px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(17px,4.5vw,22px) * var(--chord-zoom, 1)) !important;padding:0 1px !important;}",
@@ -1278,11 +1379,11 @@
   var chordBox = mk("div", "gjc-chord-box", null, dockTop);
   var chordLblEl = mk("span", "gjc-chord-lbl", L("ACORD", "ACORDE"), chordBox);
   var chordInp = mk("input", "gjc-chord-inp", null, chordBox);
-  chordInp.placeholder = "C-7, CM7, F7#11, DSUS2, D||C...";
+  chordInp.placeholder = "C-7, Cm7, F7#11, sus2, D||C...";
   chordInp.oninput = function () {
-    var upper = enforceChordUppercase(this.value);
-    if (this.value !== upper) this.value = upper;
-    setActiveChordFromInput(upper);
+    var cap = capitalizeChordRoots(this.value);
+    if (this.value !== cap) this.value = cap;
+    setActiveChordFromInput(cap);
   };
 
   var livePrevEl = mk("span", "gjc-live-prev", "", dockTop);
@@ -1297,15 +1398,33 @@
   btnNarrowPair.onclick = toggleNarrowPairForActiveSlot;
 
   var topTextBox = mk("div", "gjc-chord-box", null, dockTop);
-  topTextBox.style.cssText = "flex:1 1 140px;min-width:110px;";
+  topTextBox.style.cssText = "flex:1.4 1 170px;min-width:130px;";
   var topTextLbl = mk("span", "gjc-chord-lbl", L("TEXT A SOBRE", "TEXTO ENCIMA"), topTextBox);
   var topTextInp = mk("input", "gjc-chord-inp", null, topTextBox);
-  topTextInp.style.cssText = "font-size:12.5px;text-transform:none;";
+  topTextInp.style.cssText = "font-size:13px;";
   topTextInp.placeholder = L("Ex: D.C. al Coda, Solo...", "Ej: D.C. al Coda, Solo...");
   topTextInp.oninput = function () {
     var b = getActiveBar();
     b.topText = this.value;
     renderSystemsInto(systemsHost, currentSong, isEditMode, transposeSemi);
+  };
+
+  var btnTopTextColor = mk("button", "gjc-pill", "⚪ " + L("Blanc", "Blanco"), dockTop);
+  btnTopTextColor.type = "button";
+  btnTopTextColor.title = L("Commuta color del text a sobre (blanc / vermell)", "Alterna color del texto encima (blanco / rojo)");
+  btnTopTextColor.onclick = function () {
+    var b = getActiveBar();
+    b.topTextColor = (b.topTextColor === "red") ? "white" : "red";
+    renderAll();
+  };
+
+  var btnTopTextAlign = mk("button", "gjc-pill", "⬅ " + L("Inici", "Inicio"), dockTop);
+  btnTopTextAlign.type = "button";
+  btnTopTextAlign.title = L("Commuta alineació del text a sobre (inici / final de compàs)", "Alterna alineación del texto encima (inicio / final de compás)");
+  btnTopTextAlign.onclick = function () {
+    var b = getActiveBar();
+    b.topTextAlign = (b.topTextAlign === "right") ? "left" : "right";
+    renderAll();
   };
 
   var btnClearChord = mk("button", "gjc-pill", "✕", dockTop); btnClearChord.type = "button";
@@ -1382,8 +1501,8 @@
     helpTitle.textContent = "ℹ " + L("Instruccions · Chord Chart", "Instrucciones · Chord Chart");
     helpBodyTxt.innerHTML = "";
     mk("p", null, L(
-      "• Polichords: fes servir el botó 'Poli (a/b)' o escriu dos acords separats per '||', per exemple 'D||C' o 'F#Δ7||E7'. Es mostraran com una fracció amb l'acord superior a dalt i l'inferior a baix.",
-      "• Poliacordes: usa el botón 'Poli (a/b)' o escribe dos acordes separados por '||', por ejemplo 'D||C' o 'F#Δ7||E7'. Se mostrarán como una fracción con el acorde superior arriba y el inferior abajo."
+      "• Polichords: fes servir el botó 'Poli' o escriu dos acords separats per '||', per exemple 'D||C' o 'F#Δ7||E7'. Es mostraran com una fracció amb l'acord superior a dalt i l'inferior a baix.",
+      "• Poliacordes: usa el botón 'Poli' o escribe dos acordes separados por '||', por ejemplo 'D||C' o 'F#Δ7||E7'. Se mostrarán como una fracción con el acorde superior arriba y el inferior abajo."
     ), helpBodyTxt);
     mk("p", null, L(
       "• Tensions apilades: si poses tensions com b9 i #9 (o b9 i b13), es mostren apilades verticalment amb la més aguda a dalt.",
@@ -1420,13 +1539,13 @@
 
   var CHORD_KEYS = [
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
-    { t: "B", cls: "acc" }, { t: "#", cls: "acc" }, { t: "-", cls: "acc" }, { t: "M", cls: "acc" },
+    { t: "b", cls: "acc" }, { t: "#", cls: "acc" }, { t: "-", cls: "acc" }, { t: "m", cls: "acc" },
     { t: "Δ7", cls: "acc" }, { t: "7", cls: "acc" }, { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
-    { t: "SUS2", cls: "acc" }, { t: "SUS4", cls: "acc" }, { t: "Ø", cls: "acc" }, { t: "O", cls: "acc" }, { t: "ADD9", cls: "acc" }, { t: "ALT", cls: "acc" },
-    { t: "B5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "B9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "B13", cls: "acc" },
-    { t: "/", cls: "acc" }, { t: "POLI", cls: "act", kind: "poly" },
+    { t: "sus2", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" },
+    { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b13", cls: "acc" },
+    { t: "/", cls: "acc" }, { t: "Poli", cls: "act", kind: "poly" },
     { t: "%", cls: "act", kind: "percent" }, { t: "⌫", cls: "act", kind: "backspace" },
-    { t: "◀", cls: "act", kind: "prev" }, { t: "▶", cls: "act", kind: "nextSlot" }, { t: "NEXT ▶", cls: "next", kind: "nextBar" }
+    { t: "◀", cls: "act", kind: "prev" }, { t: "▶", cls: "act", kind: "nextSlot" }, { t: "Next ▶", cls: "next", kind: "nextBar" }
   ];
 
   function paintKeypad() {
@@ -1472,44 +1591,44 @@
       });
     } else {
       var symKeys = [
-        { lbl: "SEC: IN", action: function () { toggleSection("IN"); } },
-        { lbl: "SEC: A", action: function () { toggleSection("A"); } },
-        { lbl: "SEC: B", action: function () { toggleSection("B"); } },
-        { lbl: "SEC: C", action: function () { toggleSection("C"); } },
-        { lbl: "SEC: SOLO", action: function () { toggleSection("SOLO"); } },
-        { lbl: "SEC: CODA", action: function () { toggleSection("CODA"); } },
-        { lbl: "CASELLA 1. 2. 3. 4.", action: function () {
+        { lbl: "Sec: IN", action: function () { toggleSection("IN"); } },
+        { lbl: "Sec: A", action: function () { toggleSection("A"); } },
+        { lbl: "Sec: B", action: function () { toggleSection("B"); } },
+        { lbl: "Sec: C", action: function () { toggleSection("C"); } },
+        { lbl: "Sec: SOLO", action: function () { toggleSection("SOLO"); } },
+        { lbl: "Sec: CODA", action: function () { toggleSection("CODA"); } },
+        { lbl: "Casella 1. 2. 3. 4.", action: function () {
           var b = getActiveBar();
           var cycle = ["", "1.", "2.", "3.", "4."];
           var idx = cycle.indexOf(b.ending || "");
           b.ending = cycle[(idx + 1) % cycle.length];
           renderAll();
         } },
-        { lbl: "|| DOBLE INICI", action: function () {
+        { lbl: "|| Doble inici", action: function () {
           var b = getActiveBar();
           b.doubleBarStart = !b.doubleBarStart;
           if (b.doubleBarStart) b.repeatStart = false;
           renderAll();
         } },
-        { lbl: "DOBLE FI ||", action: function () {
+        { lbl: "Doble fi ||", action: function () {
           var b = getActiveBar();
           b.doubleBarEnd = !b.doubleBarEnd;
           if (b.doubleBarEnd) { b.repeatEnd = false; b.repeatTimes = 0; }
           renderAll();
         } },
-        { lbl: "|: REP. INICI", action: function () {
+        { lbl: "|: Rep. inici", action: function () {
           var b = getActiveBar();
           b.repeatStart = !b.repeatStart;
           if (b.repeatStart) b.doubleBarStart = false;
           renderAll();
         } },
-        { lbl: ":| REP. FI", action: function () {
+        { lbl: ":| Rep. fi", action: function () {
           var b = getActiveBar();
           b.repeatEnd = !b.repeatEnd;
           if (b.repeatEnd) { b.doubleBarEnd = false; if (!b.repeatTimes) b.repeatTimes = 2; }
           renderAll();
         } },
-        { lbl: "2X / 3X / 4X", action: function () {
+        { lbl: "2x / 3x / 4x", action: function () {
           var b = getActiveBar();
           var cycle = [0, 2, 3, 4];
           var idx = cycle.indexOf(b.repeatTimes || 0);
@@ -1517,13 +1636,13 @@
           if (b.repeatTimes > 0) { b.repeatEnd = true; b.doubleBarEnd = false; }
           renderAll();
         } },
-        { lbl: "↔ ESTRET (PARELLA)", action: toggleNarrowPairForActiveSlot },
-        { lbl: "⊕ CODA", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
-        { lbl: "% COMPÀS", action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
-        { lbl: "↵ SALT FILA", action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
-        { lbl: "+ COMPÀS", action: function () { addBarAfterSelected(); } },
-        { lbl: "🗑 ESBORRA", cls: "danger", action: function () { deleteSelectedBar(); } },
-        { lbl: "NEXT ▶", cls: "next", action: function () { moveBar(1, true); } }
+        { lbl: "↔ Estret (parella)", action: toggleNarrowPairForActiveSlot },
+        { lbl: "⊕ Coda", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
+        { lbl: "% Compàs", action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
+        { lbl: "↵ Salt fila", action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
+        { lbl: "+ Compàs", action: function () { addBarAfterSelected(); } },
+        { lbl: "🗑 Esborra", cls: "danger", action: function () { deleteSelectedBar(); } },
+        { lbl: "Next ▶", cls: "next", action: function () { moveBar(1, true); } }
       ];
       symKeys.forEach(function (sk) {
         var btn = mk("button", "gjc-key " + (sk.cls || "act"), sk.lbl, keysGrid);
@@ -1632,7 +1751,6 @@
     return idx;
   }
 
-  /* Crea la barra de repetició estil iReal Pro (línia gruixuda + línia fina amb angles a dalt i a baix) */
   function createRepeatBracketSvg(direction) {
     var svgNS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(svgNS, "svg");
@@ -1751,8 +1869,14 @@
         }
 
         if (bar.topText) {
-          var topTxtEl = mk("span", "gjc-top-text", bar.topText, barEl);
-          if (!bar.section) topTxtEl.style.left = "4px";
+          var colCls = (bar.topTextColor === "red") ? " col-red" : " col-white";
+          var alnCls = (bar.topTextAlign === "right") ? " align-right" : " align-left";
+          var topTxtEl = mk("span", "gjc-top-text" + colCls + alnCls, bar.topText, barEl);
+          if (bar.topTextAlign === "right") {
+            if (bar.coda) topTxtEl.style.right = "28px";
+          } else {
+            if (bar.section) topTxtEl.style.left = "44px";
+          }
         }
 
         if (bIdx === 0) {
@@ -1774,7 +1898,8 @@
         }
 
         if (bar.isPercent) {
-          mk("div", "gjc-percent", "%", barEl);
+          var pctWrap = mk("div", "gjc-percent", null, barEl);
+          pctWrap.appendChild(createJazzPercentSvg());
         } else {
           var slotsRow = mk("div", "gjc-bar-slots", null, barEl);
           slotsRow.style.gridTemplateColumns = "repeat(" + bCount + ", minmax(0, 1fr))";
@@ -1895,9 +2020,9 @@
       var approxTitleW = titleStr.length * 10.5;
       var titleX = Math.max(marginX, (pageWidth - approxTitleW) / 2);
       drawText("F2", 20, titleX, pageHeight - 52, titleStr, "0 0 0");
-      drawText("F3", 10.5, marginX, pageHeight - 70, feelStr, "0.15 0.15 0.15");
-      var approxCompW = compStr.length * 5.6;
-      drawText("F2", 10.5, Math.max(marginX + 120, pageWidth - marginX - approxCompW), pageHeight - 70, compStr, "0 0 0");
+      drawText("F3", 12.5, marginX, pageHeight - 70, feelStr, "0.15 0.15 0.15");
+      var approxCompW = compStr.length * 6.5;
+      drawText("F2", 12.5, Math.max(marginX + 140, pageWidth - marginX - approxCompW), pageHeight - 70, compStr, "0 0 0");
 
       addOp("0 0 0 RG 1.2 w " + marginX + " " + (pageHeight - 77) + " m " + (pageWidth - marginX) + " " + (pageHeight - 77) + " l S\n");
 
@@ -1944,8 +2069,11 @@
           }
 
           if (bar.topText) {
-            var topX = bar.section ? (xLeft + 24) : (xLeft + 3);
-            drawText("F3", 8.5, topX, curYTop + 7, bar.topText, "0.1 0.1 0.1");
+            var topRgb = (bar.topTextColor === "red") ? "0.83 0.14 0.14" : "0.1 0.1 0.1";
+            var topX = (bar.topTextAlign === "right")
+              ? Math.max(xLeft + 4, xRight - bar.topText.length * 5.2 - 4)
+              : (bar.section ? (xLeft + 26) : (xLeft + 4));
+            drawText("F3", 10, topX, curYTop + 7, bar.topText, topRgb);
           }
 
           var padLeft = 8;
@@ -2277,6 +2405,15 @@
       var actBar = getActiveBar();
       ensureBarSlots(currentSong);
       btnNarrowPair.classList.toggle("on", isSlotOrPairNarrow(actBar, selectedSlotIdx));
+
+      var isRedTop = actBar.topTextColor === "red";
+      btnTopTextColor.classList.toggle("on", isRedTop);
+      btnTopTextColor.textContent = (isRedTop ? "🔴 " : "⚪ ") + (isRedTop ? L("Vermell", "Rojo") : L("Blanc", "Blanco"));
+
+      var isRightTop = actBar.topTextAlign === "right";
+      btnTopTextAlign.classList.toggle("on", isRightTop);
+      btnTopTextAlign.textContent = (isRightTop ? "➡ " : "⬅ ") + (isRightTop ? L("Final", "Final") : L("Inici", "Inicio"));
+
       inpTitle.value = currentSong.title || "";
       inpFeel.value = currentSong.feel || "";
       inpComposer.value = currentSong.composer || "";
@@ -2290,13 +2427,13 @@
 
       var curDisp = getActiveChordRaw();
       var dispTrans = (curDisp && curDisp !== "%") ? transposeChordString(curDisp, transposeSemi) : curDisp;
-      var dispUpper = enforceChordUppercase(dispTrans || "");
+      var dispCap = capitalizeChordRoots(dispTrans || "");
       if (document.activeElement !== chordInp) {
-        chordInp.value = dispUpper;
+        chordInp.value = dispCap;
       }
 
-      if (dispUpper) {
-        renderChordFormattedInto(livePrevEl, dispUpper);
+      if (dispCap) {
+        renderChordFormattedInto(livePrevEl, dispCap);
       } else {
         livePrevEl.innerHTML = "<span style='opacity:.35;font-size:12px;'>—</span>";
       }
@@ -2530,8 +2667,11 @@
     }
 
     if (e.key && e.key.length === 1) {
-      var ch = e.key.toUpperCase();
-      if (/^[A-G0-9#B\-/ΔØO%]$/.test(ch)) {
+      var ch = e.key;
+      if (/^[a-g]$/i.test(ch)) {
+        e.preventDefault();
+        setActiveChordFromInput(getActiveChordRaw() + ch.toUpperCase());
+      } else if (/^[A-G0-9#b\-/Δøo%]$/.test(ch)) {
         e.preventDefault();
         setActiveChordFromInput(getActiveChordRaw() + ch);
       }
