@@ -291,23 +291,23 @@
     });
   }
 
-  /* Crea un triangle musical d'estil jazz (SVG amb traç fi i lleugerament inclinat) */
+  /* Triangle musical d'estil jazz lead sheet */
   function createJazzTriangleSvg() {
     var svgNS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("viewBox", "0 0 24 22");
     svg.setAttribute("class", "gjc-tri-svg");
     var poly = document.createElementNS(svgNS, "polygon");
-    poly.setAttribute("points", "12.5,2.5 2.5,19.5 21.5,19.5");
+    poly.setAttribute("points", "12.8,2.2 2.2,19.8 21.8,19.8");
     poly.setAttribute("fill", "none");
     poly.setAttribute("stroke", "currentColor");
-    poly.setAttribute("stroke-width", "1.85");
+    poly.setAttribute("stroke-width", "1.75");
     poly.setAttribute("stroke-linejoin", "round");
     svg.appendChild(poly);
     return svg;
   }
 
-  /* Crea el símbol % musical d'estil lead sheet / jazz (barra inclinada amb dos punts de traç musical) */
+  /* Símbol % musical d'estil lead sheet jazz */
   function createJazzPercentSvg() {
     var svgNS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(svgNS, "svg");
@@ -318,20 +318,20 @@
     slash.setAttribute("x1", "27"); slash.setAttribute("y1", "5");
     slash.setAttribute("x2", "9"); slash.setAttribute("y2", "27");
     slash.setAttribute("stroke", "currentColor");
-    slash.setAttribute("stroke-width", "2.1");
+    slash.setAttribute("stroke-width", "2.0");
     slash.setAttribute("stroke-linecap", "round");
 
     var c1 = document.createElementNS(svgNS, "circle");
-    c1.setAttribute("cx", "10.5"); c1.setAttribute("cy", "9.5"); c1.setAttribute("r", "3.4");
+    c1.setAttribute("cx", "10.5"); c1.setAttribute("cy", "9.5"); c1.setAttribute("r", "3.3");
     c1.setAttribute("fill", "none");
     c1.setAttribute("stroke", "currentColor");
-    c1.setAttribute("stroke-width", "1.9");
+    c1.setAttribute("stroke-width", "1.8");
 
     var c2 = document.createElementNS(svgNS, "circle");
-    c2.setAttribute("cx", "25.5"); c2.setAttribute("cy", "22.5"); c2.setAttribute("r", "3.4");
+    c2.setAttribute("cx", "25.5"); c2.setAttribute("cy", "22.5"); c2.setAttribute("r", "3.3");
     c2.setAttribute("fill", "none");
     c2.setAttribute("stroke", "currentColor");
-    c2.setAttribute("stroke-width", "1.9");
+    c2.setAttribute("stroke-width", "1.8");
 
     svg.appendChild(slash);
     svg.appendChild(c1);
@@ -954,16 +954,16 @@
     ".gjc-body{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}",
     ".gjc-body.editing-pad{padding-bottom:215px;}",
 
-    ".gjc-sheet{--chord-zoom:1;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;font-family:'Avenir Next','Futura','Helvetica Neue',Helvetica,Arial,sans-serif;width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
+    /* Tipografia jazzística estil iReal Pro (mode Jazz cal·ligràfic) */
+    ".gjc-sheet{--chord-zoom:1;--jazz-font:'Bradley Hand','Segoe Print','Comic Sans MS','Chalkboard SE','Marker Felt',cursive;background:#0b0c10;color:#f5f6fa;border:1.5px solid var(--hair-2);border-radius:16px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;font-family:var(--jazz-font);width:calc(100% * var(--chord-zoom, 1));min-width:calc(100% * var(--chord-zoom, 1));flex-shrink:0;touch-action:pan-x pan-y pinch-zoom;}",
     "[data-theme='sepia'] .gjc-sheet{background:#fbf6ea;color:#1d1914;border-color:#d5c7ae;}",
     "[data-theme='blue'] .gjc-sheet{background:#0e1d36;color:#eef5ff;border-color:#2b4978;}",
     ".gjc-sheet-head{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid rgba(140,150,170,.28);padding-bottom:8px;min-width:0;}",
     ".gjc-sheet-title-row{display:flex;align-items:baseline;justify-content:center;position:relative;min-height:28px;min-width:0;}",
-    ".gjc-sheet-title{font-size:calc(clamp(24px,2.6vw,32px) * var(--chord-zoom, 1));font-weight:700;letter-spacing:-.015em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
-    /* Estil i compositor més grans i llegibles */
-    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:calc(16.5px * var(--chord-zoom, 1));font-weight:500;opacity:.95;min-width:0;}",
+    ".gjc-sheet-title{font-family:var(--jazz-font);font-size:calc(clamp(25px,2.7vw,34px) * var(--chord-zoom, 1));font-weight:700;letter-spacing:-.01em;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}",
+    ".gjc-sheet-sub{display:flex;align-items:center;justify-content:space-between;gap:14px;font-family:var(--jazz-font);font-size:calc(17px * var(--chord-zoom, 1));font-weight:600;opacity:.95;min-width:0;}",
     ".gjc-sheet-feel{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
-    ".gjc-sheet-comp{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+    ".gjc-sheet-comp{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
 
     ".gjc-systems{display:flex;flex-direction:column;gap:22px;}",
     ".gjc-system{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-items:stretch;position:relative;padding-top:28px;}",
@@ -998,66 +998,66 @@
 
     ".gjc-bar.selected{background:rgba(232,176,75,.09);box-shadow:inset 0 0 0 1.4px rgba(232,176,75,.75);border-radius:4px;}",
 
-    ".gjc-sec-box{position:absolute;top:-25px;left:-1px;background:#d32f2f;color:#ffffff;font-size:calc(17px * var(--chord-zoom, 1));font-weight:700;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
+    ".gjc-sec-box{position:absolute;top:-25px;left:-1px;background:#d32f2f;color:#ffffff;font-family:'Avenir Next','Futura','Helvetica Neue',sans-serif;font-size:calc(16px * var(--chord-zoom, 1));font-weight:700;line-height:1.05;padding:3px 9px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
 
     /* Text a sobre del compàs: font més gran, color commutable blanc/vermell i alineació esquerra/dreta */
-    ".gjc-top-text{position:absolute;top:-23px;left:6px;right:6px;font-size:calc(15px * var(--chord-zoom, 1));font-weight:700;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.1;}",
+    ".gjc-top-text{position:absolute;top:-24px;left:6px;right:6px;font-family:var(--jazz-font);font-size:calc(15.5px * var(--chord-zoom, 1));font-weight:700;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.1;}",
     ".gjc-top-text.col-white{color:#f5f6fa;}",
     "[data-theme='sepia'] .gjc-top-text.col-white{color:#1d1914;}",
     ".gjc-top-text.col-red{color:#e53935;}",
     ".gjc-top-text.align-left{text-align:left;}",
     ".gjc-top-text.align-right{text-align:right;}",
 
-    ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-size:calc(26px * var(--chord-zoom, 1));font-weight:600;line-height:.92;color:#d32f2f;letter-spacing:-.02em;z-index:3;}",
+    ".gjc-ts-stack{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-family:var(--jazz-font);font-size:calc(27px * var(--chord-zoom, 1));font-weight:700;line-height:.92;color:#d32f2f;letter-spacing:-.02em;z-index:3;}",
     ".gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(33px * var(--chord-zoom, 1));}",
 
-    ".gjc-ending{position:absolute;top:-22px;left:34px;right:2px;font-size:calc(14px * var(--chord-zoom, 1));font-weight:700;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:1px 7px 1px 5px;line-height:1.1;z-index:3;}",
+    ".gjc-ending{position:absolute;top:-22px;left:34px;right:2px;font-family:var(--jazz-font);font-size:calc(14.5px * var(--chord-zoom, 1));font-weight:700;color:#d32f2f;border-top:2px solid #d32f2f;border-left:2px solid #d32f2f;padding:1px 7px 1px 5px;line-height:1.1;z-index:3;}",
 
     ".gjc-coda{position:absolute;top:-25px;right:3px;width:21px;height:21px;border:1.8px solid #d32f2f;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;z-index:3;background:inherit;}",
     ".gjc-coda::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1.6px;background:#d32f2f;transform:translateX(-50%);}",
     ".gjc-coda::after{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:1.6px;background:#d32f2f;transform:translateY(-50%);}",
 
-    ".gjc-bar-note{position:absolute;bottom:-15px;right:5px;font-size:11px;font-weight:600;opacity:.85;}",
+    ".gjc-bar-note{position:absolute;bottom:-15px;right:5px;font-family:var(--jazz-font);font-size:12px;font-weight:600;opacity:.85;}",
 
-    /* Tipografia fina estil jazz i components harmònics */
+    /* Tipografia jazzística iReal Pro i components harmònics */
     ".gjc-bar-slots{position:relative;display:grid;width:100%;min-height:calc(58px * var(--chord-zoom, 1));align-items:center;align-content:center;column-gap:4px;}",
-    ".gjc-slot{min-width:0;min-height:calc(52px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-size:calc(clamp(25px,3vw,38px) * var(--chord-zoom, 1));font-weight:500;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
+    ".gjc-slot{min-width:0;min-height:calc(52px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-family:var(--jazz-font);font-size:calc(clamp(26px,3.1vw,40px) * var(--chord-zoom, 1));font-weight:600;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
     ".gjc-ch-wrap{display:inline-flex;align-items:center;transform-origin:left center;line-height:1;}",
     ".gjc-ch-single{display:inline-flex;align-items:center;line-height:1;gap:1px;}",
-    ".gjc-ch-root{font-size:1em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
-    ".gjc-ch-suf{font-size:.72em;font-weight:500;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-root{font-family:var(--jazz-font);font-size:1em;font-weight:700;line-height:1;display:inline-flex;align-items:center;}",
+    ".gjc-ch-suf{font-family:var(--jazz-font);font-size:.74em;font-weight:600;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
     /* Bemolls (♭) i sostinguts (#): més grans al costat d'una nota natural i amb estètica musical */
     ".gjc-flat{font-style:normal;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.04em);}",
-    ".gjc-flat-root{font-size:.98em;margin:0 1.5px 0 1px;}",
+    ".gjc-flat-root{font-size:1.0em;margin:0 1.5px 0 1px;}",
     ".gjc-flat-sm{font-size:.84em;margin:0 0.5px;}",
-    ".gjc-flat-ten{font-size:1.04em;margin-right:1px;}",
+    ".gjc-flat-ten{font-size:1.02em;margin-right:1px;}",
 
     ".gjc-sharp{font-family:'Times New Roman','Georgia',serif;font-style:normal;font-weight:500;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.05em);}",
     ".gjc-sharp-root{font-size:.96em;margin:0 1.5px 0 1px;}",
     ".gjc-sharp-sm{font-size:.82em;margin:0 0.5px;}",
-    ".gjc-sharp-ten{font-size:1.02em;margin-right:1px;}",
+    ".gjc-sharp-ten{font-size:1.0em;margin-right:1px;}",
 
     /* Major 7 (triangle jazzístic + 7) lleugerament elevat */
-    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:2px;transform:translateY(-0.24em);font-size:.6em;font-weight:500;}",
+    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:2px;transform:translateY(-0.24em);font-family:var(--jazz-font);font-size:.6em;font-weight:600;}",
     ".gjc-maj-tri{display:inline-flex;align-items:center;line-height:1;}",
     ".gjc-tri-svg{width:0.96em;height:0.96em;display:block;transform:translateY(0.03em);}",
     ".gjc-maj-7{font-size:.92em;line-height:1;margin-left:1px;}",
 
     /* Mateixa font i posició del 7 per a dominants i menors7 */
-    ".gjc-ch-7-jazz{font-size:.74em;font-weight:400;line-height:1;margin-left:1.5px;transform:translateY(0.06em);display:inline-flex;align-items:center;}",
+    ".gjc-ch-7-jazz{font-family:var(--jazz-font);font-size:.74em;font-weight:500;line-height:1;margin-left:1.5px;transform:translateY(0.05em);display:inline-flex;align-items:center;}",
 
     /* sus2 / sus4 amb el número centrat a la línia horitzontal mitjana de les lletres */
-    ".gjc-ch-sus{display:inline-flex;align-items:center;line-height:1;margin-left:2px;font-size:.66em;font-weight:500;}",
+    ".gjc-ch-sus{display:inline-flex;align-items:center;line-height:1;margin-left:2px;font-family:var(--jazz-font);font-size:.66em;font-weight:600;}",
     ".gjc-sus-lbl{line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-sus-num{line-height:1;margin-left:1.5px;display:inline-flex;align-items:center;transform:translateY(0.02em);}",
 
     /* Tensions múltiples apilades (més aguda a dalt, més greu a baix) amb mida més àmplia */
-    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2.5px;line-height:1.08;gap:2px;}",
-    ".gjc-ch-ten-item{font-size:.58em;font-weight:500;line-height:1;display:inline-flex;align-items:center;}",
+    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:2.5px;font-family:var(--jazz-font);line-height:1.08;gap:2px;}",
+    ".gjc-ch-ten-item{font-size:.58em;font-weight:600;line-height:1;display:inline-flex;align-items:center;}",
 
-    ".gjc-ch-alt{font-size:.56em;font-weight:500;line-height:1;margin-left:2px;display:inline-flex;align-items:center;}",
-    ".gjc-ch-slash{font-size:.76em;font-weight:500;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-alt{font-family:var(--jazz-font);font-size:.56em;font-weight:600;line-height:1;margin-left:2px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-slash{font-family:var(--jazz-font);font-size:.76em;font-weight:600;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
     /* Polichord en format fracció: acord a dalt, línia horitzontal, acord a baix */
     ".gjc-polychord{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;margin:0 2px;font-size:.62em;}",
@@ -1071,7 +1071,7 @@
     ".gjc-sheet.view-only .gjc-slot.empty-slot::after{display:none !important;}",
     ".gjc-percent{width:100%;height:calc(54px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:center;opacity:.95;}",
     ".gjc-pct-svg{width:calc(36px * var(--chord-zoom, 1));height:calc(32px * var(--chord-zoom, 1));display:block;}",
-    ".gjc-rep-badge{position:absolute;bottom:-16px;left:5px;font-size:12.5px;font-weight:700;color:#d32f2f;}",
+    ".gjc-rep-badge{position:absolute;bottom:-16px;left:5px;font-family:var(--jazz-font);font-size:13px;font-weight:700;color:#d32f2f;}",
 
     ".gjc-editor-dock{position:fixed;bottom:10px;left:281px;right:14px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483647;box-shadow:0 -8px 28px rgba(0,0,0,.78);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
     ".gjc-editor-dock.no-sidebar{left:14px;}",
@@ -1079,7 +1079,7 @@
     ".gjc-chord-box{flex:1 1 150px;min-width:120px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
     ".gjc-chord-lbl{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}",
     ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:700;outline:none;}",
-    ".gjc-live-prev{min-width:56px;padding:2px 8px;border-radius:8px;background:var(--card);border:1px dashed var(--hair-2);display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1;}",
+    ".gjc-live-prev{min-width:56px;padding:2px 8px;border-radius:8px;background:var(--card);border:1px dashed var(--hair-2);display:inline-flex;align-items:center;justify-content:center;font-family:var(--jazz-font);font-size:21px;line-height:1;}",
     ".gjc-keys-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;}",
     ".gjc-key{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 3px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;user-select:none;transition:all .1s;white-space:nowrap;}",
     ".gjc-key:hover{border-color:var(--gold);color:var(--gold);}",
@@ -1097,7 +1097,7 @@
     ".gjc-sheet.fit-view .gjc-systems{gap:20px;}",
     ".gjc-sheet.fit-view .gjc-system{padding-top:26px;}",
     ".gjc-sheet.fit-view .gjc-bar{min-height:calc(90px * var(--chord-zoom, 1));padding:7px 8px;}",
-    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(52px * var(--chord-zoom, 1));font-size:calc(clamp(25px,3vw,38px) * var(--chord-zoom, 1));}",
+    ".gjc-sheet.fit-view .gjc-slot{min-height:calc(52px * var(--chord-zoom, 1));font-size:calc(clamp(26px,3.1vw,40px) * var(--chord-zoom, 1));}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
     "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
@@ -1114,14 +1114,14 @@
     "  .gjc-meta-drawer.open{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:5px !important;}",
     "  .gjc-meta-drawer .gjc-sel, .gjc-meta-drawer .gjc-inp, .gjc-meta-drawer .gjc-pill{max-width:none !important;width:100% !important;justify-content:center !important;}",
     "  .gjc-sheet, .gjc-sheet.fit-view{padding:10px 6px 14px !important;}",
-    "  .gjc-sheet-title{font-size:calc(20px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-sheet-sub{font-size:calc(14px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
+    "  .gjc-sheet-title{font-size:calc(21px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-sheet-sub{font-size:calc(14.5px * var(--chord-zoom, 1)) !important;gap:6px !important;}",
     "  .gjc-bar, .gjc-sheet.fit-view .gjc-bar{min-height:calc(70px * var(--chord-zoom, 1)) !important;padding:5px 3px !important;}",
-    "  .gjc-sec-box{top:-20px !important;font-size:calc(14.5px * var(--chord-zoom, 1)) !important;padding:2px 7px !important;}",
-    "  .gjc-top-text{top:-20px !important;font-size:calc(13px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-ts-stack{left:2px !important;font-size:calc(19px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-sec-box{top:-20px !important;font-size:calc(14px * var(--chord-zoom, 1)) !important;padding:2px 7px !important;}",
+    "  .gjc-top-text{top:-20px !important;font-size:calc(13.5px * var(--chord-zoom, 1)) !important;}",
+    "  .gjc-ts-stack{left:2px !important;font-size:calc(20px * var(--chord-zoom, 1)) !important;}",
     "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(23px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{min-height:calc(44px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(17px,4.5vw,22px) * var(--chord-zoom, 1)) !important;padding:0 1px !important;}",
+    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{min-height:calc(44px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(18px,4.6vw,23px) * var(--chord-zoom, 1)) !important;padding:0 1px !important;}",
     "  .gjc-slot.narrow-slot .gjc-ch-wrap{transform:scaleX(0.68);}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
@@ -1983,6 +1983,134 @@
     }
   }
 
+  /* Dibuixa un acord en PDF respectant la jerarquia real de mides (fonamental, bemoll de nota natural, 7, tensions apilades i baix) */
+  function drawStructuredChordInPdf(ops, drawTextFn, chordStr, xStart, yBase, mainSizePt) {
+    var poly = splitPolychord(chordStr);
+    if (poly) {
+      var topY = yBase + mainSizePt * 0.42;
+      var botY = yBase - mainSizePt * 0.34;
+      var wTop = drawStructuredChordInPdf(ops, drawTextFn, poly.top, xStart, topY, mainSizePt * 0.62);
+      var wBot = drawStructuredChordInPdf(ops, drawTextFn, poly.bottom, xStart, botY, mainSizePt * 0.62);
+      var barW = Math.max(16, Math.max(wTop, wBot));
+      var barY = yBase + mainSizePt * 0.04;
+      ops.push("0 0 0 RG 1 w " + xStart.toFixed(2) + " " + barY.toFixed(2) + " m " + (xStart + barW).toFixed(2) + " " + barY.toFixed(2) + " l S\n");
+      return barW;
+    }
+
+    var st = parseSingleChordStructure(chordStr);
+    if (!st.root && !st.bass) return 0;
+
+    var curX = xStart;
+
+    function drawAccidentalText(str, sizePt, yPos, rgb) {
+      var parts = String(str || "").split(/(b|#)/);
+      parts.forEach(function (p) {
+        if (!p) return;
+        if (p === "b") {
+          drawTextFn("F3", sizePt * 1.04, curX, yPos, "b", rgb);
+          curX += sizePt * 0.54;
+        } else if (p === "#") {
+          drawTextFn("F2", sizePt * 0.96, curX, yPos, "#", rgb);
+          curX += sizePt * 0.56;
+        } else {
+          drawTextFn("F2", sizePt, curX, yPos, p, rgb);
+          curX += p.length * sizePt * 0.62;
+        }
+      });
+    }
+
+    if (st.root) {
+      drawAccidentalText(st.root, mainSizePt, yBase, "0 0 0");
+    }
+
+    if (st.extraSuffix) {
+      var sufSize = mainSizePt * 0.72;
+      var partsSuf = String(st.extraSuffix).split(/(b|#)/);
+      partsSuf.forEach(function (p) {
+        if (!p) return;
+        if (p === "b") {
+          drawTextFn("F3", sufSize * 0.92, curX, yBase, "b", "0 0 0");
+          curX += sufSize * 0.52;
+        } else if (p === "#") {
+          drawTextFn("F2", sufSize * 0.88, curX, yBase, "#", "0 0 0");
+          curX += sufSize * 0.54;
+        } else {
+          drawTextFn("F1", sufSize, curX, yBase, p, "0 0 0");
+          curX += p.length * sufSize * 0.56;
+        }
+      });
+    }
+
+    if (st.minor7) {
+      var m7Size = mainSizePt * 0.68;
+      drawTextFn("F1", m7Size, curX + 1, yBase - mainSizePt * 0.04, "7", "0 0 0");
+      curX += m7Size * 0.68;
+    }
+
+    if (st.isMaj7) {
+      var majSize = mainSizePt * 0.58;
+      var triY = yBase + mainSizePt * 0.24;
+      ops.push("0 0 0 RG 1 w " + (curX + 1).toFixed(2) + " " + triY.toFixed(2) + " m " + (curX + 5).toFixed(2) + " " + (triY + 7.5).toFixed(2) + " l " + (curX + 9).toFixed(2) + " " + triY.toFixed(2) + " l h S\n");
+      drawTextFn("F1", majSize * 0.92, curX + 10.5, triY + 1, "7", "0 0 0");
+      curX += 18;
+    }
+
+    if (st.dom7) {
+      var d7Size = mainSizePt * 0.68;
+      drawTextFn("F1", d7Size, curX + 1, yBase - mainSizePt * 0.04, "7", "0 0 0");
+      curX += d7Size * 0.68;
+    }
+
+    if (st.susNum) {
+      var susSize = mainSizePt * 0.62;
+      drawTextFn("F1", susSize, curX + 1.5, yBase, "sus" + st.susNum, "0 0 0");
+      curX += ("sus" + st.susNum).length * susSize * 0.56;
+    }
+
+    if (st.tensions && st.tensions.length) {
+      var tenSize = mainSizePt * 0.52;
+      var maxTenW = 0;
+      var baseTenX = curX + 2;
+      st.tensions.forEach(function (tItem, idx) {
+        var offsetY = (st.tensions.length > 1)
+          ? (yBase + (st.tensions.length - 1 - idx) * (tenSize * 1.15) - tenSize * 0.3)
+          : (yBase + tenSize * 0.25);
+        var tx = baseTenX;
+        var tParts = String(tItem).split(/(b|#)/);
+        tParts.forEach(function (tp) {
+          if (!tp) return;
+          if (tp === "b") {
+            drawTextFn("F3", tenSize * 0.95, tx, offsetY, "b", "0 0 0");
+            tx += tenSize * 0.5;
+          } else if (tp === "#") {
+            drawTextFn("F2", tenSize * 0.92, tx, offsetY, "#", "0 0 0");
+            tx += tenSize * 0.52;
+          } else {
+            drawTextFn("F1", tenSize, tx, offsetY, tp, "0 0 0");
+            tx += tp.length * tenSize * 0.56;
+          }
+        });
+        if (tx - baseTenX > maxTenW) maxTenW = tx - baseTenX;
+      });
+      curX = baseTenX + maxTenW;
+    }
+
+    if (st.altTag) {
+      var altSize = mainSizePt * 0.56;
+      drawTextFn("F1", altSize, curX + 2, yBase + 2, st.altTag, "0 0 0");
+      curX += st.altTag.length * altSize * 0.58;
+    }
+
+    if (st.bass) {
+      var slSize = mainSizePt * 0.74;
+      drawTextFn("F1", slSize, curX + 1, yBase, "/", "0 0 0");
+      curX += slSize * 0.45;
+      drawAccidentalText(st.bass, mainSizePt * 0.85, yBase, "0 0 0");
+    }
+
+    return Math.max(10, curX - xStart);
+  }
+
   function buildRealPdfBlob(songList, useCurrentTranspose) {
     var pageWidth = 595.28;
     var pageHeight = 841.89;
@@ -2019,15 +2147,15 @@
 
       var approxTitleW = titleStr.length * 10.5;
       var titleX = Math.max(marginX, (pageWidth - approxTitleW) / 2);
-      drawText("F2", 20, titleX, pageHeight - 52, titleStr, "0 0 0");
-      drawText("F3", 12.5, marginX, pageHeight - 70, feelStr, "0.15 0.15 0.15");
+      drawText("F2", 21, titleX, pageHeight - 52, titleStr, "0 0 0");
+      drawText("F3", 13, marginX, pageHeight - 70, feelStr, "0.15 0.15 0.15");
       var approxCompW = compStr.length * 6.5;
-      drawText("F2", 12.5, Math.max(marginX + 140, pageWidth - marginX - approxCompW), pageHeight - 70, compStr, "0 0 0");
+      drawText("F2", 13, Math.max(marginX + 140, pageWidth - marginX - approxCompW), pageHeight - 70, compStr, "0 0 0");
 
       addOp("0 0 0 RG 1.2 w " + marginX + " " + (pageHeight - 77) + " m " + (pageWidth - marginX) + " " + (pageHeight - 77) + " l S\n");
 
       var curYTop = pageHeight - 106;
-      var rowHeight = 52;
+      var rowHeight = 54;
       var rowGap = 24;
       var colW = contentW / 4;
 
@@ -2073,18 +2201,22 @@
             var topX = (bar.topTextAlign === "right")
               ? Math.max(xLeft + 4, xRight - bar.topText.length * 5.2 - 4)
               : (bar.section ? (xLeft + 26) : (xLeft + 4));
-            drawText("F3", 10, topX, curYTop + 7, bar.topText, topRgb);
+            drawText("F3", 10.5, topX, curYTop + 7, bar.topText, topRgb);
           }
 
           var padLeft = 8;
           if (bIdx === 0) {
-            drawText("F2", 11.5, xLeft + 6, yBottom + rowHeight * 0.56, tsTop, "0.83 0.18 0.18");
-            drawText("F2", 11.5, xLeft + 6, yBottom + rowHeight * 0.26, tsBot, "0.83 0.18 0.18");
+            drawText("F2", 12, xLeft + 6, yBottom + rowHeight * 0.56, tsTop, "0.83 0.18 0.18");
+            drawText("F2", 12, xLeft + 6, yBottom + rowHeight * 0.26, tsBot, "0.83 0.18 0.18");
             padLeft = 20;
           }
 
           if (bar.isPercent) {
-            drawText("F2", 18, xLeft + colW * 0.44, yBottom + rowHeight * 0.36, "%", "0 0 0");
+            var pcx = xLeft + colW * 0.5;
+            var pcy = yBottom + rowHeight * 0.5;
+            addOp("0 0 0 RG 1.4 w " + (pcx + 7).toFixed(2) + " " + (pcy + 8).toFixed(2) + " m " + (pcx - 7).toFixed(2) + " " + (pcy - 8).toFixed(2) + " l S\n");
+            addOp("0 0 0 RG 1.2 w " + (pcx - 6.5).toFixed(2) + " " + (pcy + 6.5).toFixed(2) + " 2.4 0 360 arc S\n");
+            addOp("0 0 0 RG 1.2 w " + (pcx + 6.5).toFixed(2) + " " + (pcy - 6.5).toFixed(2) + " 2.4 0 360 arc S\n");
           } else {
             var innerW = colW - padLeft - 6;
             var beatW = innerW / bCount;
@@ -2092,14 +2224,7 @@
               var tCh = rawChord ? transposeChordString(rawChord, semOffset) : "";
               if (!tCh) return;
               var cx = xLeft + padLeft + sIdx * beatW;
-              var poly = splitPolychord(tCh);
-              if (poly) {
-                drawText("F1", 10.5, cx, yBottom + rowHeight * 0.58, poly.top, "0 0 0");
-                addOp("0 0 0 RG 0.9 w " + cx.toFixed(2) + " " + (yBottom + rowHeight * 0.49).toFixed(2) + " m " + (cx + beatW * 0.85).toFixed(2) + " " + (yBottom + rowHeight * 0.49).toFixed(2) + " l S\n");
-                drawText("F1", 10.5, cx, yBottom + rowHeight * 0.22, poly.bottom, "0 0 0");
-              } else {
-                drawText("F1", 17.5, cx, yBottom + rowHeight * 0.36, tCh, "0 0 0");
-              }
+              drawStructuredChordInPdf(ops, drawText, tCh, cx, yBottom + rowHeight * 0.36, 17.5);
             });
           }
         });
