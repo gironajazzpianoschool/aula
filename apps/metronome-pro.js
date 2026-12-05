@@ -54,6 +54,9 @@
   var audioCtx = null, isPlaying = false, bpm = 100, beats = 4, denom = 4, beatUnit = "q", subdiv = 1, soundKit = "beep";
   var accents = [1, 1, 1, 1];
   var randomMutePct = 0;
+  var randomMuteGradual = false;
+  var randomMuteOnsetSec = 30;
+  var playStartAudioTime = 0;
   var completedBars = 0;
   var currentStep = 0, nextNoteTime = 0, lookaheadTimer = null;
   var tapTimes = [], trainerOn = false, trainerStep = 2, trainerBars = 4, introBarsOn = true, introStepsLeft = 0, barCounter = 0, roundCounter = 1, swingMode = false;
@@ -69,6 +72,46 @@
 
   var trTimer = null, trSec = 0;
   var swTimer = null, swSec = 0, swOn = false;
+
+  /* ── OCULTAR CONTROLS DE MODE EDICIÓ DE LA PÀGINA MENTRE ÉS OBERT ────────── */
+  var __gjHiddenEditEls = [];
+  var editSelectors = [
+    "[data-edit-mode]",
+    "[data-editor-ui]",
+    "[data-page-editor]",
+    ".edit-mode-bar",
+    ".edit-controls",
+    ".editor-toolbar",
+    ".gj-edit-controls",
+    ".gj-edit-bar",
+    "#editToolbar",
+    "#editorBar"
+  ].join(",");
+
+  function hideHostPageEditControls() {
+    restoreHostPageEditControls();
+    try {
+      document.documentElement.classList.add("gjm-hide-host-edit");
+      var nodes = document.querySelectorAll(editSelectors);
+      nodes.forEach(function (el) {
+        if (el.closest && (el.closest("#gjMetroModal") || el.closest(".gjm-help-backdrop"))) return;
+        __gjHiddenEditEls.push({ el: el, prevDisp: el.style.display });
+        el.style.display = "none";
+      });
+    } catch (e) {}
+  }
+
+  function restoreHostPageEditControls() {
+    try {
+      document.documentElement.classList.remove("gjm-hide-host-edit");
+      __gjHiddenEditEls.forEach(function (item) {
+        if (item && item.el) {
+          item.el.style.display = item.prevDisp || "";
+        }
+      });
+    } catch (e) {}
+    __gjHiddenEditEls = [];
+  }
 
   function unitFromDenom(d) {
     var den = parseInt(d, 10) || 4;
@@ -107,6 +150,7 @@
   }
 
   var stBar = mk("style", null, [
+    "html.gjm-hide-host-edit [data-edit-mode],html.gjm-hide-host-edit [data-editor-ui],html.gjm-hide-host-edit [data-page-editor],html.gjm-hide-host-edit .edit-mode-bar,html.gjm-hide-host-edit .edit-controls,html.gjm-hide-host-edit .editor-toolbar,html.gjm-hide-host-edit .gj-edit-controls,html.gjm-hide-host-edit .gj-edit-bar{display:none !important;}",
     "#gjMetroModal{display:none;position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:14px;}",
     "#gjMetroModal.on{display:flex !important;}",
     ".gjm-console{width:min(1040px,96vw);max-height:94dvh;overflow-y:auto;background:var(--card);color:var(--ink);border:1.5px solid var(--hair-2);border-radius:20px;box-shadow:0 28px 80px rgba(0,0,0,.75);padding:18px 22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;}",
@@ -152,6 +196,7 @@
     ".gjm-rm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800;}",
     ".gjm-rm-pct{color:var(--gold);font-variant-numeric:tabular-nums;font-size:13px;}",
     ".gjm-rm-presets{display:flex;gap:5px;flex-wrap:wrap;}",
+    ".gjm-rm-grad-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}",
     ".gjm-rm-close{display:none;}",
     ".gjm-bar-badge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:rgba(232,176,75,.14);border:1px solid var(--gold);color:var(--gold);display:none;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;}",
     ".gjm-bar-badge.on{display:inline-flex;align-items:center;gap:5px;}",
@@ -197,32 +242,34 @@
     ".gjm-help-title{font-size:14.5px;font-weight:800;letter-spacing:.02em;}",
     ".gjm-help-sec{background:var(--bg);border:1px solid var(--hair-2);border-radius:11px;padding:9px 13px;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.38;}",
     ".gjm-help-sec strong{color:var(--gold);font-size:12.5px;}",
-    "@media (min-width:641px) and (max-width:1180px){#gjMetroModal{padding:10px 2vw;}#gjMetroModal .gjm-console{width:97vw;max-width:none;max-height:96vh;padding:18px 20px;gap:12px;}#gjMetroModal .gjm-desk{grid-template-columns:1.05fr 1.15fr;gap:14px;}#gjMetroModal .gjm-pad{width:54px;height:54px;border-radius:15px;font-size:18px;}#gjMetroModal .gjm-bpm-box{padding:16px 18px;}#gjMetroModal .gjm-big{font-size:clamp(46px,6vw,60px);}#gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:14px;font-size:14px;}#gjMetroModal .gjm-pill{padding:7px 6px;font-size:12px;}#gjMetroModal .gjm-pills .gjm-pill[style*='flex:1.8']{font-size:10.5px !important;padding:6px 8px !important;white-space:nowrap !important;min-width:96px !important;}}",
+    /* Tablet i escriptori: mateixa estructura de 2 columnes amb Random Mute sota BPM/accions */
+    "@media (min-width:641px) and (max-width:1180px){#gjMetroModal{padding:10px 2vw;}#gjMetroModal .gjm-console{width:97vw;max-width:none;max-height:96vh;padding:18px 20px;gap:12px;}#gjMetroModal .gjm-desk{grid-template-columns:1fr 1.15fr;gap:14px;}#gjMetroModal .gjm-pad{width:54px;height:54px;border-radius:15px;font-size:18px;}#gjMetroModal .gjm-bpm-box{padding:16px 18px;}#gjMetroModal .gjm-big{font-size:clamp(46px,6vw,60px);}#gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:14px;font-size:14px;}#gjMetroModal .gjm-pill{padding:7px 6px;font-size:12px;}#gjMetroModal .gjm-pills .gjm-pill[style*='flex:1.8']{font-size:10.5px !important;padding:6px 8px !important;white-space:nowrap !important;min-width:96px !important;}}",
+    /* Smartphone */
     "@media (max-width:640px){",
-    "  #gjMetroModal{padding:0 !important;align-items:stretch !important;justify-content:center !important;background:var(--card) !important;overscroll-behavior:none;overflow-x:hidden !important;touch-action:pan-y;width:100vw !important;max-width:100vw !important;left:0 !important;right:0 !important;}",
-    "  #gjMetroModal .gjm-console{width:100% !important;max-width:100% !important;min-height:100dvh !important;height:100dvh !important;max-height:100dvh !important;border-radius:0 !important;border:none !important;box-shadow:none !important;padding:calc(7px + env(safe-area-inset-top,0px)) 11px calc(9px + env(safe-area-inset-bottom,0px)) !important;overflow-y:auto;overflow-x:hidden !important;touch-action:pan-y;-webkit-overflow-scrolling:touch;box-sizing:border-box;gap:6px;align-items:stretch !important;justify-content:space-between;}",
-    "  #gjMetroModal .gjm-top{gap:5px !important;padding-bottom:6px !important;}",
+    "  #gjMetroModal{padding:0 !important;align-items:stretch !important;justify-content:flex-start !important;background:var(--card) !important;overscroll-behavior:none;overflow-x:hidden !important;touch-action:pan-y;width:100vw !important;max-width:100vw !important;left:0 !important;right:0 !important;}",
+    "  #gjMetroModal .gjm-console{width:100% !important;max-width:100% !important;min-height:100dvh !important;height:100dvh !important;max-height:100dvh !important;border-radius:0 !important;border:none !important;box-shadow:none !important;padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px)) !important;overflow-y:auto;overflow-x:hidden !important;touch-action:pan-y;-webkit-overflow-scrolling:touch;box-sizing:border-box;gap:5px;align-items:stretch !important;justify-content:flex-start !important;}",
+    "  #gjMetroModal .gjm-top{gap:5px !important;padding-bottom:5px !important;}",
     "  #gjMetroModal .gjm-brand{gap:5px !important;font-size:10.5px !important;letter-spacing:.04em !important;flex-wrap:nowrap !important;}",
     "  #gjMetroModal .gjm-brand-title{flex:0 1 auto !important;max-width:118px !important;}",
     "  #gjMetroModal .gjm-bar-badge{font-size:9.5px !important;padding:2px 7px !important;max-width:112px !important;flex:0 1 auto !important;}",
-    "  #gjMetroModal .gjm-desk{display:flex;flex-direction:column;gap:6px;width:100% !important;max-width:100% !important;align-items:stretch !important;}",
-    "  #gjMetroModal .gjm-col{gap:6px;}",
-    "  #gjMetroModal .gjm-beats{min-height:44px !important;gap:5px !important;}",
-    "  #gjMetroModal .gjm-beats.two-rows{height:94px !important;min-height:94px !important;}",
+    "  #gjMetroModal .gjm-desk{display:flex;flex-direction:column;gap:5px;width:100% !important;max-width:100% !important;align-items:stretch !important;}",
+    "  #gjMetroModal .gjm-col{gap:5px;}",
+    "  #gjMetroModal .gjm-beats{min-height:40px !important;gap:4px !important;}",
+    "  #gjMetroModal .gjm-beats.two-rows{height:88px !important;min-height:88px !important;}",
     "  #gjMetroModal .gjm-beats-row{gap:5px !important;}",
-    "  #gjMetroModal .gjm-pad{width:42px !important;height:42px !important;border-radius:12px !important;font-size:15px !important;gap:1px !important;}",
-    "  #gjMetroModal .gjm-pad small{font-size:7.5px !important;}",
-    "  #gjMetroModal .gjm-bpm-box{padding:8px 12px !important;gap:5px !important;border-radius:12px !important;}",
-    "  #gjMetroModal .gjm-big{font-size:36px !important;}",
-    "  #gjMetroModal .gjm-tempo-lbl{font-size:9.5px !important;margin-top:1px !important;}",
-    "  #gjMetroModal .gjm-step{width:34px !important;height:34px !important;flex:0 0 34px !important;font-size:16px !important;}",
-    "  #gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:9px 10px !important;font-size:11.5px !important;border-radius:11px !important;}",
-    "  #gjMetroModal .gjm-card{padding:7px 9px !important;gap:5px !important;border-radius:11px !important;}",
+    "  #gjMetroModal .gjm-pad{width:40px !important;height:40px !important;border-radius:11px !important;font-size:14px !important;gap:0 !important;}",
+    "  #gjMetroModal .gjm-pad small{font-size:7px !important;}",
+    "  #gjMetroModal .gjm-bpm-box{padding:7px 11px !important;gap:4px !important;border-radius:11px !important;}",
+    "  #gjMetroModal .gjm-big{font-size:34px !important;}",
+    "  #gjMetroModal .gjm-tempo-lbl{font-size:9px !important;margin-top:1px !important;}",
+    "  #gjMetroModal .gjm-step{width:32px !important;height:32px !important;flex:0 0 32px !important;font-size:15px !important;}",
+    "  #gjMetroModal .gjm-play,#gjMetroModal .gjm-tap{padding:8px 9px !important;font-size:11px !important;border-radius:10px !important;}",
+    "  #gjMetroModal .gjm-card{padding:6px 8px !important;gap:4px !important;border-radius:10px !important;}",
     "  #gjMetroModal .gjm-col,#gjMetroModal .gjm-bpm-box,#gjMetroModal .gjm-bpm-row,#gjMetroModal .gjm-card,#gjMetroModal .gjm-actions,#gjMetroModal .gjm-beats{width:100% !important;max-width:100% !important;box-sizing:border-box !important;}",
     "  #gjMetroModal .gjm-theme-btn{width:30px !important;height:30px !important;min-width:30px !important;min-height:30px !important;flex:0 0 30px !important;font-size:13px !important;}",
     "  #gjMetroModal .gjm-theme-btn.gjm-theme-cycle{margin-right:3px !important;}",
     "  #gjMetroModal .gjm-close{width:30px !important;height:30px !important;min-width:30px !important;min-height:30px !important;flex:0 0 30px !important;font-size:13px !important;}",
-    "  #gjMetroModal .gjm-pill{white-space:nowrap;font-size:10px;padding:5px 6px;min-width:0;}",
+    "  #gjMetroModal .gjm-pill{white-space:nowrap;font-size:10px;padding:4px 6px;min-width:0;}",
     "  #gjMetroModal .gjm-rm-panel.on{display:flex;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100020;width:min(340px,90vw);background:var(--card);border:1.5px solid var(--gold);border-radius:16px;padding:14px 16px;gap:10px;box-shadow:0 24px 64px rgba(0,0,0,.85);}",
     "  #gjMetroModal .gjm-rm-close{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;font-size:11px;border-radius:8px;border:1px solid var(--hair-2);background:var(--bg);color:var(--ink);cursor:pointer;}",
     "  .gjm-poly-sw-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px;align-items:stretch;}",
@@ -231,7 +278,6 @@
     "  .gjm-sw-mini-btns{display:flex;gap:5px;width:100%;}",
     "  .gjm-sw-mini-btns .gjm-pill{flex:1 1 0;text-align:center;}",
     "}",
-    "@media (max-width:860px) and (min-width:641px){.gjm-desk{grid-template-columns:1fr;}.gjm-console{padding:14px;}.gjm-pad{width:42px;height:42px;font-size:14px;}}",
     "@media (max-width:640px){#gjMetroModal .gjm-col,#gjMetroModal .gjm-bpm-box,#gjMetroModal .gjm-card,#gjMetroModal .gjm-actions{width:100% !important;max-width:100% !important;box-sizing:border-box !important;}}",
     "@media (min-width:641px){",
     "  .gjm-poly-sw-row{display:flex;flex-direction:column;gap:8px;}",
@@ -378,10 +424,10 @@
   ), secMetric);
 
   var secRandomMute = mk("div", "gjm-help-sec", null, helpBox);
-  var secRandomMuteTitle = mk("strong", null, "4. " + L("Random Mute", "Random Mute"), secRandomMute);
+  var secRandomMuteTitle = mk("strong", null, "4. " + L("Random Mute i Gradual", "Random Mute y Gradual"), secRandomMute);
   var secRandomMuteText = mk("span", null, L(
-    "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
-    "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
+    "Escull un percentatge (0 % – 100 %) de pulsacions actives per silenciar aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb Gradual actiu, el percentatge comença al 0 % i puja progressivament fins al valor triat dins el temps seleccionat.",
+    "Elige un porcentaje (0 % – 100 %) de pulsos activos para silenciar aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con Gradual activo, el porcentaje empieza en el 0 % y sube progresivamente hasta el valor elegido dentro del tiempo seleccionado."
   ), secRandomMute);
 
   function closeHelpModal() {
@@ -479,7 +525,9 @@
   var btnPlay = mk("button", "gjm-play", "▶ " + L("Inicia", "Iniciar"), actRow); btnPlay.type = "button";
   var btnTap = mk("button", "gjm-tap", "👆 Tap Tempo", actRow); btnTap.type = "button";
 
-  /* Targeta Random Mute: sota BPM/accions en PC/tablet, i a la columna inferior en mòbil */
+  var isMobileView = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+
+  /* Targeta Random Mute: sempre dins colLeft perquè en PC i tablet quedi sota BPM/accions */
   var c5 = mk("div", "gjm-card", null, colLeft);
   var rmTopRow = mk("div", "gjm-tr-row", null, c5);
   rmTopRow.style.justifyContent = "space-between";
@@ -514,6 +562,30 @@
     pb.onclick = function () { setRandomMute(pctVal); };
     presetBtns.push({ btn: pb, pct: pctVal });
   });
+
+  var rmGradRow = mk("div", "gjm-rm-grad-row", null, rmPanel);
+  var btnGradual = mk("button", "gjm-pill", "📈 Gradual: OFF", rmGradRow);
+  btnGradual.type = "button";
+  btnGradual.style.cssText = "padding:5px 9px;font-size:10.5px;";
+  var selGradSec = mk("select", "gjm-sel", null, rmGradRow);
+  [
+    { sec: 15, lbl: "15s" },
+    { sec: 30, lbl: "30s" },
+    { sec: 60, lbl: "1 min" },
+    { sec: 120, lbl: "2 min" }
+  ].forEach(function (gOpt) {
+    var optG = mk("option", null, gOpt.lbl, selGradSec);
+    optG.value = String(gOpt.sec);
+    if (gOpt.sec === 30) optG.selected = true;
+  });
+  selGradSec.onchange = function () {
+    randomMuteOnsetSec = parseInt(this.value, 10) || 30;
+  };
+  btnGradual.onclick = function () {
+    randomMuteGradual = !randomMuteGradual;
+    btnGradual.classList.toggle("on", randomMuteGradual);
+    btnGradual.textContent = randomMuteGradual ? "📈 Gradual: ON" : "📈 Gradual: OFF";
+  };
 
   function setRandomMute(val) {
     randomMutePct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
@@ -975,10 +1047,10 @@
       "El numerador i el denominador només indiquen la quantitat i la figura del compàs; la mètrica és l'organització natural dels accents i pulsacions tal com la percebem en escoltar la música.",
       "El numerador y el denominador solo indican la cantidad y la figura del compás; la métrica es la organización natural de los acentos y pulsos tal como la percibimos al escuchar la música."
     );
-    secRandomMuteTitle.textContent = "4. " + L("Random Mute", "Random Mute");
+    secRandomMuteTitle.textContent = "4. " + L("Random Mute i Gradual", "Random Mute y Gradual");
     secRandomMuteText.textContent = L(
-      "En prémer Random Mute pots escollir un percentatge (0 % – 100 %) de pulsacions actives que se silenciaran aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb el 0 % no es silencia cap pulsació i amb el 100 % se silencien totes.",
-      "Al pulsar Random Mute puedes elegir un porcentaje (0 % – 100 %) de pulsos activos que se silenciarán aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con el 0 % no se silencia ningún pulso y con el 100 % se silencian todos."
+      "Escull un percentatge (0 % – 100 %) de pulsacions actives per silenciar aleatòriament a partir del segon compàs (el primer compàs sempre sona complet). Amb Gradual actiu, el percentatge comença al 0 % i puja progressivament fins al valor triat dins el temps seleccionat.",
+      "Elige un porcentaje (0 % – 100 %) de pulsos activos para silenciar aleatoriamente a partir del segundo compás (el primer compás siempre suena completo). Con Gradual activo, el porcentaje empieza en el 0 % y sube progresivamente hasta el valor elegido dentro del tiempo seleccionado."
     );
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnHelp.setAttribute("aria-label", L("Instruccions", "Instrucciones"));
@@ -1007,6 +1079,7 @@
     btnIntro.title = L("Fa sonar 2 compassos d'entrada (-2, -1) només en iniciar", "Hace sonar 2 compases de entrada (-2, -1) solo al iniciar");
     rmLbl.textContent = L("Silenci aleatori de pulsacions", "Silencio aleatorio de pulsos");
     rmDesc.textContent = L("Percentatge de silenci", "Porcentaje de silencio");
+    btnGradual.textContent = randomMuteGradual ? "📈 Gradual: ON" : "📈 Gradual: OFF";
     btnRmClose.title = L("Tanca", "Cerrar");
     btnRandomMute.textContent = "🎲 Random Mute: " + randomMutePct + "%";
     updateThemeBtnLabel();
@@ -1133,6 +1206,15 @@
       })(p, tNote);
     }
   }
+
+  function getEffectiveMutePct(atTime) {
+    if (randomMutePct <= 0) return 0;
+    if (!randomMuteGradual) return randomMutePct;
+    var elapsed = Math.max(0, atTime - playStartAudioTime);
+    var ratio = Math.min(1, elapsed / Math.max(1, randomMuteOnsetSec));
+    return randomMutePct * ratio;
+  }
+
   function scheduler() {
     if (!audioCtx) return;
     if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
@@ -1155,7 +1237,8 @@
       }
       if (!isSub) {
         var soundLevel = accLevel;
-        if (!inIntro && completedBars >= 1 && soundLevel > 0 && randomMutePct > 0 && (Math.random() * 100) < randomMutePct) {
+        var effPct = getEffectiveMutePct(nextNoteTime);
+        if (!inIntro && completedBars >= 1 && soundLevel > 0 && effPct > 0 && (Math.random() * 100) < effPct) {
           soundLevel = 0;
         }
         var hitTime = nextNoteTime;
@@ -1281,7 +1364,8 @@
     btnPlay.classList.add("running"); btnPlay.textContent = "⏹ " + L("Atura", "Parar");
     function beginLoop() {
       if (!isPlaying || !audioCtx) return;
-      nextNoteTime = audioCtx.currentTime + 0.05;
+      playStartAudioTime = audioCtx.currentTime + 0.05;
+      nextNoteTime = playStartAudioTime;
       if (lookaheadTimer) clearInterval(lookaheadTimer);
       lookaheadTimer = setInterval(scheduler, 15);
       scheduler();
@@ -1317,6 +1401,7 @@
     stopMetroPro();
     closeMetroAudio();
     restorePageTheme();
+    restoreHostPageEditControls();
     if (document.fullscreenElement === mModal && document.exitFullscreen) {
       document.exitFullscreen().catch(function () {});
     }
@@ -1391,6 +1476,7 @@
           btn.onclick = function (e) {
             if (e) e.preventDefault();
             snapshotPageTheme();
+            hideHostPageEditControls();
             syncMetroLang();
             mModal.scrollLeft = 0;
             consoleBox.scrollLeft = 0;
