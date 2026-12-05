@@ -185,13 +185,22 @@
     var rootNote = mRoot[1];
     var rest = mRoot[2] || "";
 
+    /* Detecta menor primer (m o -) perquè mai es confongui amb M (Major) */
+    var isMinor = false;
+    var mMin = /^(?:min|m(?!aj)|-)/.exec(rest);
+    if (mMin) {
+      isMinor = true;
+      rest = rest.slice(mMin[0].length);
+    }
+
+    /* Detecta Major 7 (Δ7, maj7, M7, Δ, maj, M majúscula) */
     var isMaj7 = false;
-    if (/Δ7|maj7|M7/i.test(rest)) {
+    if (/(?:Δ7|maj7|M7)/.test(rest)) {
       isMaj7 = true;
-      rest = rest.replace(/Δ7|maj7|M7/ig, "");
-    } else if (/Δ|maj|M/i.test(rest)) {
+      rest = rest.replace(/(?:Δ7|maj7|M7)/g, "");
+    } else if (/(?:Δ|maj|M(?![a-z]))/.test(rest)) {
       isMaj7 = true;
-      rest = rest.replace(/Δ|maj|M/ig, "");
+      rest = rest.replace(/(?:Δ|maj|M(?![a-z]))/g, "");
     }
 
     var susNum = "";
@@ -205,13 +214,6 @@
     if (/alt/i.test(rest)) {
       altTag = "alt";
       rest = rest.replace(/alt/ig, "");
-    }
-
-    var isMinor = false;
-    var mMin = /^(m|-)/.exec(rest);
-    if (mMin) {
-      isMinor = true;
-      rest = rest.slice(mMin[0].length);
     }
 
     var has7 = false;
@@ -296,10 +298,10 @@
     svg.setAttribute("viewBox", "0 0 24 22");
     svg.setAttribute("class", "gjc-tri-svg");
     var poly = document.createElementNS(svgNS, "polygon");
-    poly.setAttribute("points", "12.2,3.4 3.4,18.8 21.0,18.8");
+    poly.setAttribute("points", "12.2,2.8 2.8,19.2 21.6,19.2");
     poly.setAttribute("fill", "none");
     poly.setAttribute("stroke", "currentColor");
-    poly.setAttribute("stroke-width", "2.05");
+    poly.setAttribute("stroke-width", "2.15");
     poly.setAttribute("stroke-linejoin", "round");
     svg.appendChild(poly);
     return svg;
@@ -464,7 +466,8 @@
         var tLine = mk("span", "gjc-ch-ten-item", null, tensStack);
         appendAccidentalsInto(tLine, tItem, {
           flatCls: "gjc-flat-ten",
-          sharpCls: "gjc-sharp-ten"
+          sharpCls: "gjc-sharp-ten",
+          txtCls: "gjc-ten-num"
         });
       });
     }
@@ -1116,18 +1119,18 @@
     ".gjc-flat{font-family:'Times New Roman','Georgia',serif;font-style:normal;font-weight:700;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.08em);text-shadow:0.35px 0 0 currentColor,-0.25px 0 0 currentColor;}",
     ".gjc-flat-root{font-size:0.74em;margin:0 1px 0 0.5px;}",
     ".gjc-flat-sm{font-size:0.74em;margin:0 0.5px 0 0.5px;}",
-    ".gjc-flat-ten{font-size:0.78em;margin-right:0.5px;}",
+    ".gjc-flat-ten{font-size:1.05em;margin-right:0.5px;}",
 
     /* Sostinguts ajustats en mida, gruix i proximitat */
     ".gjc-sharp{font-family:'Times New Roman','Georgia',serif;font-style:normal;font-weight:700;line-height:1;display:inline-flex;align-items:center;transform:translateY(-0.05em);text-shadow:0.3px 0 0 currentColor;}",
     ".gjc-sharp-root{font-size:0.78em;margin:0 1px 0 0.5px;}",
     ".gjc-sharp-sm{font-size:0.76em;margin:0 0.5px 0 0.5px;}",
-    ".gjc-sharp-ten{font-size:0.82em;margin-right:0.5px;}",
+    ".gjc-sharp-ten{font-size:1.08em;margin-right:0.5px;}",
 
-    /* Triangle major sèptima més petit i subtil */
-    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:1.5px;transform:translateY(-0.20em);font-family:var(--std-font);font-size:.52em;font-weight:700;}",
+    /* Triangle major sèptima ben proporcionat (punt intermedi) */
+    ".gjc-ch-maj7{display:inline-flex;align-items:flex-start;line-height:1;margin-left:1.5px;transform:translateY(-0.18em);font-family:var(--std-font);font-size:.60em;font-weight:700;}",
     ".gjc-maj-tri{display:inline-flex;align-items:center;line-height:1;}",
-    ".gjc-tri-svg{width:0.76em;height:0.76em;display:block;transform:translateY(0.05em);}",
+    ".gjc-tri-svg{width:0.84em;height:0.84em;display:block;transform:translateY(0.04em);}",
     ".gjc-maj-7{font-size:1.02em;line-height:1;margin-left:1px;}",
 
     ".gjc-ch-7-std{font-family:var(--std-font);font-size:.74em;font-weight:600;line-height:1;margin-left:1px;transform:translateY(0.04em);display:inline-flex;align-items:center;}",
@@ -1136,11 +1139,12 @@
     ".gjc-sus-lbl{line-height:1;display:inline-flex;align-items:center;}",
     ".gjc-sus-num{line-height:1;margin-left:1px;display:inline-flex;align-items:center;transform:translateY(0.01em);}",
 
-    /* Tensions una mica més properes a l'acord base */
-    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:1px;font-family:var(--std-font);line-height:1.06;gap:1px;}",
-    ".gjc-ch-ten-item{font-size:.58em;font-weight:700;line-height:1;display:inline-flex;align-items:center;}",
+    /* Tensions: números (9, 11, 13) més petits que el Δ7, mantenint # i b clars */
+    ".gjc-ch-tens-stack{display:inline-flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-left:1.5px;font-family:var(--std-font);line-height:1.04;gap:1px;}",
+    ".gjc-ch-ten-item{font-size:.46em;font-weight:700;line-height:1;display:inline-flex;align-items:center;}",
+    ".gjc-ten-num{font-size:0.96em;line-height:1;}",
 
-    ".gjc-ch-alt{font-family:var(--std-font);font-size:.56em;font-weight:700;line-height:1;margin-left:1.5px;display:inline-flex;align-items:center;}",
+    ".gjc-ch-alt{font-family:var(--std-font);font-size:.54em;font-weight:700;line-height:1;margin-left:1.5px;display:inline-flex;align-items:center;}",
     ".gjc-ch-slash{font-family:var(--std-font);font-size:.76em;font-weight:700;line-height:1;margin-left:1px;display:inline-flex;align-items:center;}",
 
     ".gjc-polychord{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;margin:0 2px;font-size:.62em;}",
@@ -1625,10 +1629,12 @@
     updateThemeBtn();
   }
 
+  /* Notes, alteracions (b, #), menor (-, m) i sèptima (Δ7, 7) en blanc; tensions/modificadors en ambre (acc) */
   var CHORD_KEYS = [
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
-    { t: "b", cls: "acc" }, { t: "#", cls: "acc" }, { t: "-", cls: "acc" }, { t: "m", cls: "acc" },
-    { t: "Δ7", cls: "acc" }, { t: "7", cls: "acc" }, { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
+    { t: "b", cls: "" }, { t: "#", cls: "" }, { t: "-", cls: "" }, { t: "m", cls: "" },
+    { t: "Δ7", cls: "" }, { t: "7", cls: "" },
+    { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
     { t: "sus2", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" },
     { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b13", cls: "acc" },
     { t: "/", cls: "acc" }, { t: "Poli", cls: "act", kind: "poly" },
@@ -2179,11 +2185,11 @@
     }
 
     if (st.isMaj7) {
-      var majSize = mainSizePt * 0.54;
-      var triY = yBase + mainSizePt * 0.22;
-      ops.push("0 0 0 RG 1.05 w " + (curX + 1).toFixed(2) + " " + triY.toFixed(2) + " m " + (curX + 4).toFixed(2) + " " + (triY + 5.8).toFixed(2) + " l " + (curX + 7).toFixed(2) + " " + triY.toFixed(2) + " l h S\n");
-      drawTextFn("F1", majSize * 0.98, curX + 8.5, triY + 0.5, "7", "0 0 0");
-      curX += 15;
+      var majSize = mainSizePt * 0.60;
+      var triY = yBase + mainSizePt * 0.20;
+      ops.push("0 0 0 RG 1.1 w " + (curX + 1).toFixed(2) + " " + triY.toFixed(2) + " m " + (curX + 4.4).toFixed(2) + " " + (triY + 6.6).toFixed(2) + " l " + (curX + 7.8).toFixed(2) + " " + triY.toFixed(2) + " l h S\n");
+      drawTextFn("F1", majSize * 0.98, curX + 9.2, triY + 0.6, "7", "0 0 0");
+      curX += 16.5;
     }
 
     if (st.dom7) {
@@ -2199,26 +2205,26 @@
     }
 
     if (st.tensions && st.tensions.length) {
-      var tenSize = mainSizePt * 0.54;
+      var tenSize = mainSizePt * 0.45;
       var maxTenW = 0;
       var baseTenX = curX + 1;
       st.tensions.forEach(function (tItem, idx) {
         var offsetY = (st.tensions.length > 1)
-          ? (yBase + (st.tensions.length - 1 - idx) * (tenSize * 1.12) - tenSize * 0.28)
-          : (yBase + tenSize * 0.22);
+          ? (yBase + (st.tensions.length - 1 - idx) * (tenSize * 1.15) - tenSize * 0.25)
+          : (yBase + tenSize * 0.25);
         var tx = baseTenX;
         var tParts = String(tItem).split(/(b|#)/);
         tParts.forEach(function (tp) {
           if (!tp) return;
           if (tp === "b") {
-            drawTextFn("F3", tenSize * 0.82, tx, offsetY - 0.3, "b", "0 0 0");
-            tx += tenSize * 0.40;
+            drawTextFn("F3", tenSize * 1.05, tx, offsetY - 0.3, "b", "0 0 0");
+            tx += tenSize * 0.50;
           } else if (tp === "#") {
-            drawTextFn("F2", tenSize * 0.82, tx, offsetY - 0.2, "#", "0 0 0");
-            tx += tenSize * 0.44;
+            drawTextFn("F2", tenSize * 1.05, tx, offsetY - 0.2, "#", "0 0 0");
+            tx += tenSize * 0.54;
           } else {
             drawTextFn("F1", tenSize, tx, offsetY, tp, "0 0 0");
-            tx += tp.length * tenSize * 0.55;
+            tx += tp.length * tenSize * 0.54;
           }
         });
         if (tx - baseTenX > maxTenW) maxTenW = tx - baseTenX;
@@ -2227,7 +2233,7 @@
     }
 
     if (st.altTag) {
-      var altSize = mainSizePt * 0.56;
+      var altSize = mainSizePt * 0.54;
       drawTextFn("F1", altSize, curX + 1.5, yBase + 2, st.altTag, "0 0 0");
       curX += st.altTag.length * altSize * 0.56;
     }
