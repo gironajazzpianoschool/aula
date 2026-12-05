@@ -135,12 +135,13 @@
     el.innerHTML = "";
     var parts = splitChordVisualParts(chordStr);
     if (!parts.main && !parts.ext && !parts.bass) return;
-    mk("span", "gjc-ch-main", parts.main, el);
+    var inner = mk("span", "gjc-ch-wrap", null, el);
+    mk("span", "gjc-ch-main", parts.main, inner);
     if (parts.ext) {
-      mk("span", "gjc-ch-ext", parts.ext, el);
+      mk("span", "gjc-ch-ext", parts.ext, inner);
     }
     if (parts.bass) {
-      mk("span", "gjc-ch-bass", parts.bass, el);
+      mk("span", "gjc-ch-bass", parts.bass, inner);
     }
   }
 
@@ -420,7 +421,6 @@
     ensureBarSlots(currentSong);
     var bCount = getBeatsPerBar();
     var idx = Math.max(0, Math.min(bCount - 1, selectedSlotIdx));
-    /* Grup de 2 temps: 0-1 (temps 1-2) o 2-3 (temps 3-4) */
     var pairStart = (idx % 2 === 0) ? idx : (idx - 1);
     var pairEnd = Math.min(bCount - 1, pairStart + 1);
     var currentState = !!(bar.narrowSlots[idx] || bar.narrowSlots[pairStart] || bar.narrowSlots[pairEnd]);
@@ -627,7 +627,6 @@
     ".gjc-btn-icon:hover{border-color:var(--gold);color:var(--gold);}",
     ".gjc-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--hair-2);border-radius:12px;padding:5px 9px;flex:0 0 auto;min-width:0;box-sizing:border-box;}",
 
-    /* Panell desplegable de metadades i compàs (plegat per defecte) */
     ".gjc-meta-drawer{display:none;align-items:center;gap:6px;flex-wrap:wrap;width:100%;padding-top:6px;margin-top:2px;border-top:1px solid var(--hair-2);}",
     ".gjc-console.editing .gjc-meta-drawer.open{display:flex;}",
 
@@ -719,15 +718,15 @@
 
     ".gjc-bar-note{position:absolute;bottom:-15px;right:5px;font-size:11px;font-weight:600;opacity:.85;}",
 
-    /* Alineació consistent de files i caselles d'acord en PC i mòbil */
-    ".gjc-bar-slots{position:relative;display:grid;width:100%;height:calc(54px * var(--chord-zoom, 1));align-items:center;align-content:center;}",
-    ".gjc-slot{min-width:0;height:calc(48px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-size:calc(clamp(26px,3.2vw,40px) * var(--chord-zoom, 1));font-weight:500;line-height:1;letter-spacing:-.02em;padding:0 3px;user-select:none;text-align:left;white-space:nowrap;overflow:hidden;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
+    /* Mateixa altura en acords normals i estrets; la diferència està en l'amplada */
+    ".gjc-bar-slots{position:relative;display:grid;width:100%;height:calc(54px * var(--chord-zoom, 1));align-items:center;align-content:center;column-gap:4px;}",
+    ".gjc-slot{min-width:0;height:calc(48px * var(--chord-zoom, 1));display:flex;align-items:center;justify-content:flex-start;border-radius:4px;font-size:calc(clamp(26px,3.2vw,40px) * var(--chord-zoom, 1));font-weight:500;line-height:1;padding:0 2px;user-select:none;text-align:left;white-space:nowrap;overflow:visible;-webkit-font-smoothing:antialiased;box-sizing:border-box;}",
+    ".gjc-ch-wrap{display:inline-flex;align-items:baseline;transform-origin:left center;line-height:1;}",
     ".gjc-ch-main{font-size:1em;font-weight:500;line-height:1;display:inline-flex;align-items:baseline;}",
     ".gjc-ch-ext{font-size:.58em;font-weight:500;line-height:1;margin-left:1px;letter-spacing:-.01em;display:inline-flex;align-items:baseline;}",
     ".gjc-ch-bass{font-size:.74em;font-weight:500;line-height:1;margin-left:1px;display:inline-flex;align-items:baseline;}",
 
-    ".gjc-slot.narrow-slot{font-size:calc(clamp(14px,1.55vw,19px) * var(--chord-zoom, 1));letter-spacing:-.03em;padding:0 2px;}",
-    ".gjc-slot.narrow-slot .gjc-ch-ext{font-size:.64em;margin-left:0.5px;}",
+    ".gjc-slot.narrow-slot .gjc-ch-wrap{transform:scaleX(0.68);}",
 
     ".gjc-slot.active-slot{background:rgba(76,201,240,.22);outline:1.5px solid #4cc9f0;}",
     ".gjc-slot.empty-slot::after{content:'·';opacity:.32;font-size:16px;line-height:1;}",
@@ -759,7 +758,6 @@
     ".gjc-sheet.fit-view .gjc-system{padding-top:24px;}",
     ".gjc-sheet.fit-view .gjc-bar{min-height:calc(84px * var(--chord-zoom, 1));padding:7px 8px;}",
     ".gjc-sheet.fit-view .gjc-slot{height:calc(46px * var(--chord-zoom, 1));font-size:calc(clamp(26px,3.2vw,40px) * var(--chord-zoom, 1));}",
-    ".gjc-sheet.fit-view .gjc-slot.narrow-slot{font-size:calc(clamp(14px,1.55vw,19px) * var(--chord-zoom, 1));}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
     "  .gjc-console{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)) !important;gap:6px !important;}",
@@ -782,8 +780,8 @@
     "  .gjc-sec-box{top:-20px !important;font-size:calc(14.5px * var(--chord-zoom, 1)) !important;padding:2px 7px !important;}",
     "  .gjc-ts-stack{left:2px !important;font-size:calc(19px * var(--chord-zoom, 1)) !important;}",
     "  .gjc-bar.has-ts .gjc-bar-slots{padding-left:calc(23px * var(--chord-zoom, 1)) !important;}",
-    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{height:calc(40px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(17px,4.5vw,22px) * var(--chord-zoom, 1)) !important;letter-spacing:-.02em !important;padding:0 1px !important;}",
-    "  .gjc-slot.narrow-slot, .gjc-sheet.fit-view .gjc-slot.narrow-slot{font-size:calc(clamp(11px,2.9vw,13.5px) * var(--chord-zoom, 1)) !important;letter-spacing:-.03em !important;}",
+    "  .gjc-slot, .gjc-sheet.fit-view .gjc-slot{height:calc(40px * var(--chord-zoom, 1)) !important;font-size:calc(clamp(17px,4.5vw,22px) * var(--chord-zoom, 1)) !important;padding:0 1px !important;}",
+    "  .gjc-slot.narrow-slot .gjc-ch-wrap{transform:scaleX(0.68);}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
     "  .gjc-editor-dock{padding:7px 9px !important;gap:5px !important;}",
@@ -931,7 +929,6 @@
     renderAll();
   };
 
-  /* Botó compacte per desplegar el panell d'informació i ajustos de compàs en mode edició */
   var btnToggleMeta = mk("button", "gjc-pill", "ℹ " + L("Dades", "Datos"), toolbar);
   btnToggleMeta.type = "button";
   btnToggleMeta.style.display = "none";
@@ -1049,8 +1046,8 @@
   var btnNarrowPair = mk("button", "gjc-pill", "↔ " + L("Estret (parella)", "Estrecho (pareja)"), dockTop);
   btnNarrowPair.type = "button";
   btnNarrowPair.title = L(
-    "Aplica mida estreta a la parella de temps actual (1-2 o 3-4)",
-    "Aplica tamaño estrecho a la pareja de tiempos actual (1-2 o 3-4)"
+    "Aplica amplada estreta (mateixa altura) a la parella de temps actual (1-2 o 3-4)",
+    "Aplica ancho estrecho (misma altura) a la pareja de tiempos actual (1-2 o 3-4)"
   );
   btnNarrowPair.onclick = toggleNarrowPairForActiveSlot;
 
@@ -1144,8 +1141,8 @@
       "• En modo edición puedes desplegar el botón 'ℹ Datos' para editar título, estilo, autor, carpeta, métrica y compases."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• El botó '↔ Estret (parella)' ajusta la mida dels acords en grups de 2 temps (1-2 o 3-4) per poder combinar acords estrets i acords grans en el mateix compàs.",
-      "• El botón '↔ Estrecho (pareja)' ajusta el tamaño de los acordes en grupos de 2 tiempos (1-2 o 3-4) para poder combinar acordes estrechos y acordes grandes en el mismo compás."
+      "• El botó '↔ Estret (parella)' fa més estreta l'amplada dels acords de la parella (1-2 o 3-4) mantenint exactament la mateixa altura de fila i lletra.",
+      "• El botón '↔ Estrecho (pareja)' hace más estrecho el ancho de los acordes de la pareja (1-2 o 3-4) manteniendo exactamente la misma altura de fila y letra."
     ), helpBodyTxt);
     helpBackdrop.style.display = "flex";
     helpBackdrop.classList.add("on");
@@ -1647,8 +1644,7 @@
               var tCh = rawChord ? transposeChordString(rawChord, semOffset) : "";
               if (!tCh) return;
               var cx = xLeft + padLeft + sIdx * beatW;
-              var sz = isSlotOrPairNarrow(bar, sIdx) ? 11.5 : 17.5;
-              drawText("F1", sz, cx, yBottom + rowHeight * 0.36, tCh, "0 0 0");
+              drawText("F1", 17.5, cx, yBottom + rowHeight * 0.36, tCh, "0 0 0");
             });
           }
         });
