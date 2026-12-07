@@ -701,9 +701,6 @@
   var selectedSlotIdx = 0;
   var keypadMode = "chord";
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-     HISTORIAL PER DESFER PASSOS (UNDO STACK)
-     ═══════════════════════════════════════════════════════════════════════════ */
   var undoStack = [];
   var MAX_UNDO_STEPS = 45;
   var lastTypingUndoTs = 0;
@@ -1205,7 +1202,7 @@
 
     ".gjc-bar.selected{background:rgba(232,176,75,.11);box-shadow:inset 0 0 0 1.6px rgba(232,176,75,.85);border-radius:4px;}",
 
-    ".gjc-sec-box{position:absolute;top:calc(-22px * var(--sheet-scale,1));left:-1px;background:#d32f2f;color:#ffffff;font-family:var(--std-font);font-size:calc(14px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:800;line-height:1.05;padding:2.5px 8px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;}",
+    ".gjc-sec-box{position:absolute;top:calc(-22px * var(--sheet-scale,1));left:-1px;background:#d32f2f;color:#ffffff;font-family:var(--std-font);font-size:calc(14px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:800;line-height:1.05;padding:2.5px 8px;border-radius:4px;letter-spacing:.03em;z-index:3;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact;}",
 
     ".gjc-top-text{position:absolute;top:calc(-21px * var(--sheet-scale,1));left:6px;right:6px;font-family:var(--std-font);font-size:calc(14.5px * var(--chord-zoom, 1) * var(--sheet-scale, 1));font-weight:700;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:1.15;}",
     ".gjc-top-text.col-white{color:#f5f6fa;}",
@@ -1272,7 +1269,7 @@
     ".gjc-pct-svg{width:calc(34px * var(--chord-zoom, 1) * var(--sheet-scale, 1));height:calc(30px * var(--chord-zoom, 1) * var(--sheet-scale, 1));display:block;}",
     ".gjc-rep-badge{position:absolute;bottom:-15px;left:5px;font-family:var(--std-font);font-size:calc(12.5px * var(--sheet-scale, 1));font-weight:700;color:#d32f2f;}",
 
-    ".gjc-editor-dock{position:fixed;bottom:10px;left:281px;right:14px;max-height:42dvh;overflow-y:auto;transform-origin:bottom center;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483647;box-shadow:0 -8px 28px rgba(0,0,0,.78);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
+    ".gjc-editor-dock{position:fixed;bottom:8px;left:281px;right:14px;max-height:42dvh;overflow-y:auto;transform-origin:bottom left;background:var(--bg);border:1.5px solid var(--gold);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:2147483647;box-shadow:0 -8px 28px rgba(0,0,0,.78);box-sizing:border-box;font-size:12px;touch-action:manipulation;}",
     ".gjc-editor-dock.no-sidebar{left:14px;}",
     ".gjc-dock-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
     ".gjc-chord-box{flex:1 1 150px;min-width:120px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--gold);border-radius:10px;padding:3px 8px;}",
@@ -1296,18 +1293,20 @@
     "#gjcPrintHost{display:none;}",
 
     "@media print{",
-    "  @page{size:A4 portrait;margin:8mm 10mm;}",
-    "  html, body{background:#ffffff !important;color:#111111 !important;margin:0 !important;padding:0 !important;width:100% !important;min-height:100% !important;overflow:visible !important;}",
+    "  @page{size:A4 portrait;margin:7mm 9mm;}",
+    "  html, body{background:#ffffff !important;color:#111111 !important;margin:0 !important;padding:0 !important;width:100% !important;min-height:100% !important;overflow:visible !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}",
     "  body > *:not(#gjcPrintHost){display:none !important;visibility:hidden !important;}",
     "  #gjcPrintHost{display:block !important;visibility:visible !important;position:static !important;width:100% !important;min-height:100% !important;background:#ffffff !important;color:#111111 !important;z-index:2147483647;overflow:visible !important;}",
-    "  .gjc-print-page{width:100%;min-height:calc(297mm - 16mm);background:#ffffff !important;color:#111111 !important;padding:0 0 6px 0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;page-break-inside:avoid;break-inside:avoid;font-family:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;overflow:visible;}",
+    "  .gjc-print-page{width:100%;min-height:calc(297mm - 16mm);background:#ffffff !important;color:#111111 !important;padding:0 0 6px 0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;page-break-inside:avoid;break-inside:avoid;page-break-after:always;break-after:page;font-family:'Avenir Next','Futura','Helvetica Neue',Arial,sans-serif;overflow:visible;}",
+    "  .gjc-print-page:last-child{page-break-after:auto;break-after:auto;}",
     "  .gjc-print-page .gjc-sheet{background:#ffffff !important;color:#111111 !important;border:none !important;border-radius:0 !important;padding:0 !important;width:100% !important;min-width:100% !important;box-shadow:none !important;}",
     "  .gjc-print-page .gjc-sheet-head{border-bottom:1.2px solid #222222 !important;}",
+    "  .gjc-print-page .gjc-sec-box{background:#d32f2f !important;color:#ffffff !important;border:1px solid #d32f2f !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}",
     "  .gjc-print-page .gjc-bar{border-left-color:#111111 !important;}",
     "  .gjc-print-page .gjc-bar:last-child{border-right-color:#111111 !important;}",
     "  .gjc-print-page .gjc-top-text.col-white{color:#111111 !important;}",
     "  .gjc-print-page .gjc-slot.empty-slot::after{display:none !important;}",
-    "  .gjc-print-footer{margin-top:auto;padding-top:10px;text-align:center;font-size:10px;font-weight:600;color:#444444 !important;flex:0 0 auto;display:block !important;visibility:visible !important;}",
+    "  .gjc-print-footer{margin-top:auto;padding-top:10px;text-align:center;font-size:9.5px;font-weight:500;color:#7a7f8a !important;flex:0 0 auto;display:block !important;visibility:visible !important;}",
     "}",
 
     "@media screen and (max-width:1180px), screen and (hover:none) and (pointer:coarse){",
@@ -1497,18 +1496,9 @@
     renderAll();
   };
 
-  var btnUndo = mk("button", "gjc-pill undo", "↩ " + L("Desfés", "Deshacer"), toolbar);
-  btnUndo.type = "button";
-  btnUndo.style.display = "none";
-  btnUndo.onclick = performUndo;
-
   var btnQuickAddBar = mk("button", "gjc-pill", "+ " + L("Compàs", "Compás"), toolbar);
   btnQuickAddBar.type = "button";
   btnQuickAddBar.style.display = "none";
-
-  var btnQuickDelBar = mk("button", "gjc-pill danger", "🗑 " + L("Esborra", "Borrar"), toolbar);
-  btnQuickDelBar.type = "button";
-  btnQuickDelBar.style.display = "none";
 
   var btnToggleMeta = mk("button", "gjc-pill", "ℹ " + L("Dades", "Datos"), toolbar);
   btnToggleMeta.type = "button";
@@ -1653,6 +1643,11 @@
   var btnPrev = mk("button", "gjc-pill", "◀", dockTop); btnPrev.type = "button";
   var btnNextSlot = mk("button", "gjc-pill", "▶", dockTop); btnNextSlot.type = "button";
 
+  var btnUndoDock = mk("button", "gjc-pill undo", "↩ " + L("Desfés", "Deshacer"), dockTop);
+  btnUndoDock.type = "button";
+  btnUndoDock.title = L("Desfés l'últim canvi (Ctrl+Z)", "Deshacer el último cambio (Ctrl+Z)");
+  btnUndoDock.onclick = performUndo;
+
   var chordBox = mk("div", "gjc-chord-box", null, dockTop);
   var chordLblEl = mk("span", "gjc-chord-lbl", L("ACORD", "ACORDE"), chordBox);
   var chordInp = mk("input", "gjc-chord-inp", null, chordBox);
@@ -1726,24 +1721,24 @@
     dockEl.style.position = "fixed";
     dockEl.style.left = sideOffset + "px";
     dockEl.style.right = padRight + "px";
-    dockEl.style.bottom = "10px";
+    dockEl.style.bottom = "8px";
     dockEl.style.top = "auto";
     dockEl.style.width = "auto";
     dockEl.style.maxHeight = "42dvh";
 
-    if (vv && scale > 1.02) {
+    if (vv && Math.abs(scale - 1) > 0.015) {
       var invScale = 1 / scale;
       var visibleW = Math.max(240, vv.width - (sideOffset + padRight) * invScale);
       dockEl.style.left = "0px";
       dockEl.style.right = "auto";
       dockEl.style.bottom = "auto";
       dockEl.style.width = (visibleW * scale).toFixed(2) + "px";
-      dockEl.style.maxHeight = Math.round(vv.height * 0.44 * scale) + "px";
+      dockEl.style.maxHeight = Math.round(vv.height * 0.42 * scale) + "px";
       dockEl.style.display = "flex";
       dockEl.style.visibility = "visible";
       var dockH = dockEl.offsetHeight || 160;
       var targetX = vv.offsetLeft + (sideOffset / scale);
-      var targetY = vv.offsetTop + vv.height - (dockH + 8) * invScale;
+      var targetY = vv.offsetTop + vv.height - (dockH + 6) * invScale;
       dockEl.style.transform = "translate3d(" + targetX.toFixed(2) + "px, " + Math.max(0, targetY).toFixed(2) + "px, 0) scale(" + invScale.toFixed(4) + ")";
     } else {
       dockEl.style.transform = "none";
@@ -1814,8 +1809,8 @@
       "• Una sola página (máximo " + MAX_ROWS_ALLOWED + " filas) y escalado automático: la hoja se reduce ligeramente si hay más filas para mantenerlo todo en un solo DIN A4 con el pie de la escuela."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Desfer passos (↩ Desfés): pots retrocedir fins a 45 canvis consecutius en mode edició (també amb Ctrl+Z / Cmd+Z al teclat).",
-      "• Deshacer pasos (↩ Deshacer): puedes retroceder hasta 45 cambios consecutivos en modo edición (también con Ctrl+Z / Cmd+Z en el teclado)."
+      "• Desfer passos (↩ Desfés): és dins del panell d'edició i permet retrocedir fins a 45 canvis consecutius (també amb Ctrl+Z / Cmd+Z al teclat).",
+      "• Deshacer pasos (↩ Deshacer): está dentro del panel de edición y permite retroceder hasta 45 cambios consecutivos (también con Ctrl+Z / Cmd+Z en el teclado)."
     ), helpBodyTxt);
     mk("p", null, L(
       "• Autor en 2 línies i velocitat: pots indicar l'autor, un arranjament o nota a la segona línia, i la velocitat (si es deixa buida, no apareix en imprimir).",
@@ -1829,10 +1824,9 @@
     brandTitleEl.textContent = "🎼 GJPS · CHORD CHART";
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnToggleLib.textContent = "📁 " + L("Biblioteca", "Biblioteca");
-    btnUndo.textContent = "↩ " + L("Desfés", "Deshacer");
-    btnUndo.title = L("Desfés l'últim canvi (Ctrl+Z)", "Deshacer el último cambio (Ctrl+Z)");
+    btnUndoDock.textContent = "↩ " + L("Desfés", "Deshacer");
+    btnUndoDock.title = L("Desfés l'últim canvi (Ctrl+Z)", "Deshacer el último cambio (Ctrl+Z)");
     btnQuickAddBar.textContent = "+ " + L("Compàs", "Compás");
-    btnQuickDelBar.textContent = "🗑 " + L("Esborra", "Borrar");
     btnToggleMeta.textContent = "ℹ " + L("Dades", "Datos");
     btnPaperScreen.textContent = "⛶ " + L("Pantalla", "Pantalla");
     btnExitPaper.textContent = "✕ " + L("Surt de pantalla", "Salir de pantalla");
@@ -1867,8 +1861,8 @@
     { t: "C", cls: "" }, { t: "D", cls: "" }, { t: "E", cls: "" }, { t: "F", cls: "" }, { t: "G", cls: "" }, { t: "A", cls: "" }, { t: "B", cls: "" },
     { t: "b", cls: "" }, { t: "#", cls: "" }, { t: "-", cls: "", kind: "minor" }, { t: "m", cls: "", kind: "minor" },
     { t: "Δ7", cls: "acc" }, { t: "7", cls: "acc" },
-    { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b13", cls: "acc" },
     { t: "9", cls: "acc" }, { t: "11", cls: "acc" }, { t: "13", cls: "acc" }, { t: "6", cls: "acc" },
+    { t: "b9", cls: "acc" }, { t: "#9", cls: "acc" }, { t: "#11", cls: "acc" }, { t: "b5", cls: "acc" }, { t: "#5", cls: "acc" }, { t: "b13", cls: "acc" },
     { t: "sus2", cls: "acc" }, { t: "sus4", cls: "acc" }, { t: "ø", cls: "acc" }, { t: "o", cls: "acc" }, { t: "add9", cls: "acc" }, { t: "alt", cls: "acc" },
     { t: "/", cls: "acc" }, { t: "Poli", cls: "act", kind: "poly" },
     { t: "%", cls: "act", kind: "percent" }, { t: "⌫", cls: "act", kind: "backspace" },
@@ -2382,9 +2376,6 @@
     mk("span", null, clean.replace(/^♩\s*=?\s*/i, ""), targetEl);
   }
 
-  /* ═══════════════════════════════════════════════════════════════════════════
-     EXPORTACIÓ A PDF NETA (1 SOLA PÀGINA, PEU FIXAT A BAIX, SENSE MENÚS)
-     ═══════════════════════════════════════════════════════════════════════════ */
   function triggerFullPagePdfExport(songList, useCurrentTranspose) {
     if (!songList || !songList.length) return;
     printHostEl.innerHTML = "";
@@ -2655,11 +2646,9 @@
     btnToggleEdit.textContent = isEditMode ? ("✓ " + L("Fet", "Listo")) : ("✏️ " + L("Edita", "Editar"));
     btnPaperScreen.classList.toggle("on", !!paperOnlyMode);
 
-    btnUndo.style.display = showEditBar ? "inline-flex" : "none";
-    btnUndo.disabled = undoStack.length === 0;
+    btnUndoDock.disabled = undoStack.length === 0;
 
     btnQuickAddBar.style.display = showEditBar ? "inline-flex" : "none";
-    btnQuickDelBar.style.display = showEditBar ? "inline-flex" : "none";
 
     btnToggleMeta.style.display = showEditBar ? "inline-flex" : "none";
     btnToggleMeta.classList.toggle("on", showEditBar && metaPanelOpen);
@@ -2815,7 +2804,6 @@
   };
 
   btnQuickAddBar.onclick = addBarAfterSelected;
-  btnQuickDelBar.onclick = deleteSelectedBar;
   btnAddBar.onclick = addBarAfterSelected;
   btnDelBar.onclick = deleteSelectedBar;
   btnPrev.onclick = function () { moveSlot(-1); };
