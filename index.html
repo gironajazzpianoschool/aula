@@ -11726,6 +11726,7 @@ window.addEventListener("load",paintDot);
 
   // Comprova si hi ha nova versió al servidor
   function checkForUpdates(reason) {
+    if (location.protocol === 'file:') return;
     try {
       var now = Date.now();
       var lastCheck = parseInt(sessionStorage.getItem('__gj_last_check') || '0', 10);
