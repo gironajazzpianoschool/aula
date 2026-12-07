@@ -12260,6 +12260,7 @@ if (modalEl && typeof MutationObserver === 'function') {
   var APP_VERSION = 'v6.0.7'; // ← CANVIA AIXÒ cada vegada que actualitzis
 
   function checkForUpdate(reason) {
+    if (location.protocol === 'file:') return;
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function(r) { return r.ok ? r.json() : null; })
