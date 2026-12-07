@@ -1713,38 +1713,19 @@
       return;
     }
 
-    var sideOffset = (!sidebarOpen || window.innerWidth <= 1180) ? 14 : 281;
-    var padRight = 14;
-    var vv = window.visualViewport;
-    var scale = (vv && vv.scale) ? vv.scale : 1;
+    var sideOffset = (!sidebarOpen || window.innerWidth <= 1180) ? 10 : 281;
+    var padRight = 10;
 
     dockEl.style.position = "fixed";
     dockEl.style.left = sideOffset + "px";
     dockEl.style.right = padRight + "px";
-    dockEl.style.bottom = "8px";
+    dockEl.style.bottom = "6px";
     dockEl.style.top = "auto";
     dockEl.style.width = "auto";
-    dockEl.style.maxHeight = "42dvh";
-
-    if (vv && Math.abs(scale - 1) > 0.015) {
-      var invScale = 1 / scale;
-      var visibleW = Math.max(240, vv.width - (sideOffset + padRight) * invScale);
-      dockEl.style.left = "0px";
-      dockEl.style.right = "auto";
-      dockEl.style.bottom = "auto";
-      dockEl.style.width = (visibleW * scale).toFixed(2) + "px";
-      dockEl.style.maxHeight = Math.round(vv.height * 0.42 * scale) + "px";
-      dockEl.style.display = "flex";
-      dockEl.style.visibility = "visible";
-      var dockH = dockEl.offsetHeight || 160;
-      var targetX = vv.offsetLeft + (sideOffset / scale);
-      var targetY = vv.offsetTop + vv.height - (dockH + 6) * invScale;
-      dockEl.style.transform = "translate3d(" + targetX.toFixed(2) + "px, " + Math.max(0, targetY).toFixed(2) + "px, 0) scale(" + invScale.toFixed(4) + ")";
-    } else {
-      dockEl.style.transform = "none";
-      dockEl.style.display = "flex";
-      dockEl.style.visibility = "visible";
-    }
+    dockEl.style.maxHeight = "44dvh";
+    dockEl.style.transform = "none";
+    dockEl.style.display = "flex";
+    dockEl.style.visibility = "visible";
   }
 
   function scrollSelectedBarAboveDock() {
