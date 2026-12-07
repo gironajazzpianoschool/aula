@@ -701,6 +701,60 @@
   var selectedSlotIdx = 0;
   var keypadMode = "chord";
 
+  /* ═══════════════════════════════════════════════════════════════════════════
+     HISTORIAL PER DESFER PASSOS (UNDO STACK)
+     ═══════════════════════════════════════════════════════════════════════════ */
+  var undoStack = [];
+  var MAX_UNDO_STEPS = 45;
+  var lastTypingUndoTs = 0;
+
+  function clearUndoHistory() {
+    undoStack = [];
+    lastTypingUndoTs = 0;
+  }
+
+  function pushUndoSnapshot(coalesceTyping) {
+    var now = Date.now();
+    if (coalesceTyping && undoStack.length > 0 && (now - lastTypingUndoTs) < 850) {
+      lastTypingUndoTs = now;
+      return;
+    }
+    if (coalesceTyping) {
+      lastTypingUndoTs = now;
+    } else {
+      lastTypingUndoTs = 0;
+    }
+    var stateStr = JSON.stringify({
+      song: currentSong,
+      barIdx: selectedBarIdx,
+      slotIdx: selectedSlotIdx
+    });
+    if (undoStack.length && undoStack[undoStack.length - 1] === stateStr) {
+      return;
+    }
+    undoStack.push(stateStr);
+    if (undoStack.length > MAX_UNDO_STEPS) {
+      undoStack.shift();
+    }
+  }
+
+  function performUndo() {
+    if (!undoStack.length) return;
+    var raw = undoStack.pop();
+    try {
+      var prev = JSON.parse(raw);
+      if (prev && prev.song) {
+        currentSong = normalizeSongFields(prev.song);
+        ensureBarSlots(currentSong);
+        selectedBarIdx = Math.max(0, Math.min(currentSong.bars.length - 1, prev.barIdx || 0));
+        var bCount = getBeatsPerBar(currentSong);
+        selectedSlotIdx = Math.max(0, Math.min(bCount - 1, prev.slotIdx || 0));
+        lastTypingUndoTs = 0;
+        renderAll();
+      }
+    } catch (e) {}
+  }
+
   function isSmartphoneViewport() {
     return window.innerWidth <= 640;
   }
@@ -822,7 +876,8 @@
     return bar.chords[selectedSlotIdx] || "";
   }
 
-  function setActiveChordFromInput(nextVal) {
+  function setActiveChordFromInput(nextVal, coalesceUndo) {
+    pushUndoSnapshot(!!coalesceUndo);
     var bar = getActiveBar();
     ensureBarSlots(currentSong);
     var bCount = getBeatsPerBar();
@@ -840,6 +895,7 @@
   }
 
   function toggleNarrowPairForActiveSlot() {
+    pushUndoSnapshot(false);
     var bar = getActiveBar();
     ensureBarSlots(currentSong);
     var bCount = getBeatsPerBar();
@@ -980,6 +1036,7 @@
           currentSongId = songs[0].id;
           currentSong = cloneObj(songs[0]);
         }
+        clearUndoHistory();
         transposeSemi = 0;
         selectedBarIdx = 0;
         selectedSlotIdx = 0;
@@ -1055,10 +1112,13 @@
 
     ".gjc-zoom-wrap{display:none;align-items:center;gap:4px;}",
     ".gjc-pill{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:9px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .12s;white-space:nowrap;}",
-    ".gjc-pill:hover{border-color:var(--gold);}",
+    ".gjc-pill:hover:not(:disabled){border-color:var(--gold);}",
+    ".gjc-pill:disabled{opacity:.42;cursor:not-allowed;}",
     ".gjc-pill.on{background:var(--gold);border-color:transparent;color:#111;font-weight:800;}",
     ".gjc-pill.pdf{background:rgba(232,176,75,.16);border-color:var(--gold);color:var(--gold);font-weight:800;}",
     ".gjc-pill.pdf:hover{background:var(--gold);color:#111;}",
+    ".gjc-pill.undo{border-color:rgba(76,201,240,.55);color:#4cc9f0;background:rgba(76,201,240,.1);}",
+    ".gjc-pill.undo:hover:not(:disabled){border-color:#4cc9f0;background:rgba(76,201,240,.22);}",
     ".gjc-pill.danger{border-color:rgba(255,92,92,.45);color:#ff7b7b;background:rgba(255,92,92,.08);}",
     ".gjc-pill.danger:hover{border-color:#ff5c5c;color:#fff;background:#d32f2f;}",
     ".gjc-sel{background:var(--card);color:var(--ink);border:1px solid var(--hair-2);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:700;cursor:pointer;max-width:190px;}",
@@ -1220,7 +1280,7 @@
     ".gjc-chord-inp{flex:1 1 auto;min-width:60px;background:transparent;border:none;color:var(--ink);font-size:14px;font-weight:700;outline:none;}",
     ".gjc-live-prev{min-width:56px;padding:2px 8px;border-radius:8px;background:var(--card);border:1px dashed var(--hair-2);display:inline-flex;align-items:center;justify-content:center;font-family:var(--std-font);font-size:20px;font-weight:700;line-height:1;}",
     ".gjc-keys-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;}",
-    ".gjc-key{border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 3px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;user-select:none;transition:all .1s;white-space:nowrap;}",
+    ".gjc-key{min-width:0;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--hair-2);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 3px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;user-select:none;transition:all .1s;white-space:nowrap;box-sizing:border-box;}",
     ".gjc-key:hover{border-color:var(--gold);color:var(--gold);}",
     ".gjc-key.acc{color:var(--gold);}",
     ".gjc-key.act{background:rgba(76,201,240,.15);border-color:rgba(76,201,240,.5);}",
@@ -1286,9 +1346,10 @@
     "  .gjc-slot.narrow-slot .gjc-ch-wrap{transform:scaleX(0.68);}",
     "  .gjc-toolbar{padding:5px 7px !important;gap:4px !important;}",
     "  .gjc-pill{padding:4px 7px !important;font-size:11px !important;}",
-    "  .gjc-editor-dock{padding:7px 9px !important;gap:5px !important;}",
+    "  .gjc-editor-dock{padding:7px 8px !important;gap:5px !important;}",
     "  .gjc-chord-inp{font-size:13.5px !important;}",
-    "  .gjc-key{padding:5px 3px !important;font-size:11.5px !important;}",
+    "  .gjc-keys-grid{grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:3.5px !important;}",
+    "  .gjc-key{padding:5px 2px !important;font-size:10.5px !important;letter-spacing:-0.02em !important;}",
     "}"
   ].join(" "), document.head);
   stEl.id = "gjChordStyles";
@@ -1436,6 +1497,11 @@
     renderAll();
   };
 
+  var btnUndo = mk("button", "gjc-pill undo", "↩ " + L("Desfés", "Deshacer"), toolbar);
+  btnUndo.type = "button";
+  btnUndo.style.display = "none";
+  btnUndo.onclick = performUndo;
+
   var btnQuickAddBar = mk("button", "gjc-pill", "+ " + L("Compàs", "Compás"), toolbar);
   btnQuickAddBar.type = "button";
   btnQuickAddBar.style.display = "none";
@@ -1465,23 +1531,43 @@
 
   var inpTitle = mk("input", "gjc-inp", null, metaDrawer);
   inpTitle.placeholder = L("Títol...", "Título...");
-  inpTitle.oninput = function () { currentSong.title = this.value; renderHeaderOnly(); };
+  inpTitle.oninput = function () {
+    pushUndoSnapshot(true);
+    currentSong.title = this.value;
+    renderHeaderOnly();
+  };
 
   var inpFeel = mk("input", "gjc-inp", null, metaDrawer);
   inpFeel.placeholder = L("Estil...", "Estilo...");
-  inpFeel.oninput = function () { currentSong.feel = this.value; renderHeaderOnly(); };
+  inpFeel.oninput = function () {
+    pushUndoSnapshot(true);
+    currentSong.feel = this.value;
+    renderHeaderOnly();
+  };
 
   var inpTempo = mk("input", "gjc-inp tempo-inp", null, metaDrawer);
   inpTempo.placeholder = L("♩=120", "♩=120");
-  inpTempo.oninput = function () { currentSong.tempo = this.value; renderHeaderOnly(); };
+  inpTempo.oninput = function () {
+    pushUndoSnapshot(true);
+    currentSong.tempo = this.value;
+    renderHeaderOnly();
+  };
 
   var inpComposer = mk("input", "gjc-inp", null, metaDrawer);
   inpComposer.placeholder = L("Autor (línia 1)...", "Autor (línea 1)...");
-  inpComposer.oninput = function () { currentSong.composer = this.value; renderHeaderOnly(); };
+  inpComposer.oninput = function () {
+    pushUndoSnapshot(true);
+    currentSong.composer = this.value;
+    renderHeaderOnly();
+  };
 
   var inpComposer2 = mk("input", "gjc-inp", null, metaDrawer);
   inpComposer2.placeholder = L("Arranjament / línia 2...", "Arreglo / línea 2...");
-  inpComposer2.oninput = function () { currentSong.composer2 = this.value; renderHeaderOnly(); };
+  inpComposer2.oninput = function () {
+    pushUndoSnapshot(true);
+    currentSong.composer2 = this.value;
+    renderHeaderOnly();
+  };
 
   var selTimeSig = mk("select", "gjc-sel", null, metaDrawer);
   ["4/4", "3/4", "2/4", "6/8"].forEach(function (ts) {
@@ -1489,6 +1575,7 @@
     o.value = ts;
   });
   selTimeSig.onchange = function () {
+    pushUndoSnapshot(false);
     currentSong.timeSig = this.value;
     ensureBarSlots();
     selectedSlotIdx = 0;
@@ -1501,6 +1588,7 @@
     o.value = String(c);
   });
   selCols.onchange = function () {
+    pushUndoSnapshot(false);
     currentSong.barsPerRow = parseInt(this.value, 10) || 4;
     renderAll();
   };
@@ -1572,7 +1660,7 @@
   chordInp.oninput = function () {
     var normalized = placeMinorSymbolInInput(this.value);
     if (this.value !== normalized) this.value = normalized;
-    setActiveChordFromInput(normalized);
+    setActiveChordFromInput(normalized, true);
   };
 
   var livePrevEl = mk("span", "gjc-live-prev", "", dockTop);
@@ -1589,6 +1677,7 @@
   topTextInp.style.cssText = "font-size:13px;";
   topTextInp.placeholder = L("Ex: D.C. al Coda, Solo...", "Ej: D.C. al Coda, Solo...");
   topTextInp.oninput = function () {
+    pushUndoSnapshot(true);
     var b = getActiveBar();
     b.topText = this.value;
     renderSystemsInto(systemsHost, currentSong, isEditMode, transposeSemi);
@@ -1598,6 +1687,7 @@
   btnTopTextColor.type = "button";
   btnTopTextColor.title = L("Commuta color del text a sobre (blanc / vermell)", "Alterna color del texto encima (blanco / rojo)");
   btnTopTextColor.onclick = function () {
+    pushUndoSnapshot(false);
     var b = getActiveBar();
     b.topTextColor = (b.topTextColor === "red") ? "white" : "red";
     renderAll();
@@ -1607,6 +1697,7 @@
   btnTopTextAlign.type = "button";
   btnTopTextAlign.title = L("Commuta alineació del text a sobre (inici / final de compàs)", "Alterna alineación del texto encima (inicio / final de compás)");
   btnTopTextAlign.onclick = function () {
+    pushUndoSnapshot(false);
     var b = getActiveBar();
     b.topTextAlign = (b.topTextAlign === "right") ? "left" : "right";
     renderAll();
@@ -1723,12 +1814,12 @@
       "• Una sola página (máximo " + MAX_ROWS_ALLOWED + " filas) y escalado automático: la hoja se reduce ligeramente si hay más filas para mantenerlo todo en un solo DIN A4 con el pie de la escuela."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Autor en 2 línies i velocitat: pots indicar l'autor, un arranjament o nota a la segona línia, i la velocitat (si es deixa buida, no apareix en imprimir).",
-      "• Autor en 2 líneas y velocidad: puedes indicar el autor, un arreglo o nota en la segunda línea, y la velocidad (si se deja vacía, no aparece al imprimir)."
+      "• Desfer passos (↩ Desfés): pots retrocedir fins a 45 canvis consecutius en mode edició (també amb Ctrl+Z / Cmd+Z al teclat).",
+      "• Deshacer pasos (↩ Deshacer): puedes retroceder hasta 45 cambios consecutivos en modo edición (también con Ctrl+Z / Cmd+Z en el teclado)."
     ), helpBodyTxt);
     mk("p", null, L(
-      "• Eliminar compassos: fes clic a '🗑 Esborra' (tant en Acords com en Símbols / Compàs o a la barra superior).",
-      "• Eliminar compases: haz clic en '🗑 Borrar' (tanto en Acordes como en Símbolos / Compás o en la barra superior)."
+      "• Autor en 2 línies i velocitat: pots indicar l'autor, un arranjament o nota a la segona línia, i la velocitat (si es deixa buida, no apareix en imprimir).",
+      "• Autor en 2 líneas y velocidad: puedes indicar el autor, un arreglo o nota en la segunda línea, y la velocidad (si se deja vacía, no aparece al imprimir)."
     ), helpBodyTxt);
     helpBackdrop.style.display = "flex";
     helpBackdrop.classList.add("on");
@@ -1738,6 +1829,8 @@
     brandTitleEl.textContent = "🎼 GJPS · CHORD CHART";
     btnHelp.title = L("Instruccions", "Instrucciones");
     btnToggleLib.textContent = "📁 " + L("Biblioteca", "Biblioteca");
+    btnUndo.textContent = "↩ " + L("Desfés", "Deshacer");
+    btnUndo.title = L("Desfés l'últim canvi (Ctrl+Z)", "Deshacer el último cambio (Ctrl+Z)");
     btnQuickAddBar.textContent = "+ " + L("Compàs", "Compás");
     btnQuickDelBar.textContent = "🗑 " + L("Esborra", "Borrar");
     btnToggleMeta.textContent = "ℹ " + L("Dades", "Datos");
@@ -1786,6 +1879,8 @@
 
   function paintKeypad() {
     keysGrid.innerHTML = "";
+    var isMobile = isSmartphoneViewport();
+
     if (keypadMode === "chord") {
       CHORD_KEYS.forEach(function (k) {
         var label = k.kind === "deleteBar" ? ("🗑 " + L("Esborra", "Borrar")) : k.t;
@@ -1798,13 +1893,14 @@
             return;
           }
           if (k.kind === "percent") {
+            pushUndoSnapshot(false);
             bar.isPercent = !bar.isPercent;
             renderAll();
             return;
           }
           if (k.kind === "backspace") {
             var cur = getActiveChordRaw();
-            setActiveChordFromInput(cur.slice(0, -1));
+            setActiveChordFromInput(cur.slice(0, -1), false);
             return;
           }
           if (k.kind === "prev") {
@@ -1822,65 +1918,72 @@
           if (k.kind === "poly") {
             var curPoly = getActiveChordRaw();
             if (curPoly.indexOf("||") === -1) {
-              setActiveChordFromInput((curPoly || "C") + "||");
+              setActiveChordFromInput((curPoly || "C") + "||", false);
             }
             return;
           }
           if (k.kind === "minor") {
             var curMin = getActiveChordRaw();
-            setActiveChordFromInput(placeMinorSymbolInInput(curMin, k.t));
+            setActiveChordFromInput(placeMinorSymbolInInput(curMin, k.t), false);
             return;
           }
           var curVal = getActiveChordRaw();
-          setActiveChordFromInput(curVal + k.t);
+          setActiveChordFromInput(curVal + k.t, false);
         };
       });
     } else {
       var symKeys = [
         { lbl: "Intro", action: function () {
+          pushUndoSnapshot(false);
           var b = getActiveBar();
           b.sectionBreak = !b.sectionBreak;
           if (b.sectionBreak && !b.section) b.section = "INTRO";
           else if (!b.sectionBreak && b.section === "INTRO") b.section = "";
           renderAll();
         } },
-        { lbl: "Sec: IN", action: function () { toggleSection("IN"); } },
-        { lbl: "Sec: A", action: function () { toggleSection("A"); } },
-        { lbl: "Sec: B", action: function () { toggleSection("B"); } },
-        { lbl: "Sec: C", action: function () { toggleSection("C"); } },
-        { lbl: "Sec: SOLO", action: function () { toggleSection("SOLO"); } },
-        { lbl: L("Casella 1. 2. n.", "Casilla 1. 2. n."), action: function () {
+        { lbl: isMobile ? "IN" : "Sec: IN", action: function () { toggleSection("IN"); } },
+        { lbl: isMobile ? "A" : "Sec: A", action: function () { toggleSection("A"); } },
+        { lbl: isMobile ? "B" : "Sec: B", action: function () { toggleSection("B"); } },
+        { lbl: isMobile ? "C" : "Sec: C", action: function () { toggleSection("C"); } },
+        { lbl: isMobile ? "SOLO" : "Sec: SOLO", action: function () { toggleSection("SOLO"); } },
+        { lbl: isMobile ? "1. 2. n." : L("Casella 1. 2. n.", "Casilla 1. 2. n."), action: function () {
+          pushUndoSnapshot(false);
           var b = getActiveBar();
           var cycle = ["", "1.", "2.", "n."];
           var idx = cycle.indexOf(b.ending || "");
           b.ending = cycle[(idx + 1) % cycle.length];
           renderAll();
         } },
-        { lbl: "|| " + L("Doble inici", "Doble inicio"), action: function () {
+        { lbl: isMobile ? ("|| " + L("Inici", "Inicio")) : ("|| " + L("Doble inici", "Doble inicio")), action: function () {
+          pushUndoSnapshot(false);
           var b = getActiveBar();
           b.doubleBarStart = !b.doubleBarStart;
           if (b.doubleBarStart) b.repeatStart = false;
           renderAll();
         } },
-        { lbl: L("Doble fi", "Doble fin") + " ||", action: function () {
+        { lbl: isMobile ? (L("Fi", "Fin") + " ||") : (L("Doble fi", "Doble fin") + " ||"), action: function () {
+          pushUndoSnapshot(false);
           var b = getActiveBar();
           b.doubleBarEnd = !b.doubleBarEnd;
           if (b.doubleBarEnd) { b.repeatEnd = false; b.repeatTimes = 0; }
           renderAll();
         } },
-        { lbl: "|: " + L("Rep. inici", "Rep. inicio"), action: function () {
+        { lbl: isMobile ? "|: Rep." : ("|: " + L("Rep. inici", "Rep. inicio")), action: function () {
+          pushUndoSnapshot(false);
           var b = getActiveBar();
           b.repeatStart = !b.repeatStart;
           if (b.repeatStart) b.doubleBarStart = false;
           renderAll();
         } },
-        { lbl: ":| " + L("Rep. fi", "Rep. fin"), action: function () {
+        { lbl: isMobile ? "Rep. :|" : (":| " + L("Rep. fi", "Rep. fin")), action: function () {
+          pushUndoSnapshot(false);
           var b = getActiveBar();
           b.repeatEnd = !b.repeatEnd;
           if (b.repeatEnd) { b.doubleBarEnd = false; if (!b.repeatTimes) b.repeatTimes = 2; }
           renderAll();
         } },
-        { lbl: "2x / 3x / 4x", action: function () {
+        { lbl: isMobile ? "2x-4x" : "2x / 3x / 4x", action: function () {
+          pushUndoSnapshot(false);
           var b = getActiveBar();
           var cycle = [0, 2, 3, 4];
           var idx = cycle.indexOf(b.repeatTimes || 0);
@@ -1888,11 +1991,31 @@
           if (b.repeatTimes > 0) { b.repeatEnd = true; b.doubleBarEnd = false; }
           renderAll();
         } },
-        { lbl: "Segno 𝄋", action: function () { var b = getActiveBar(); b.segno = !b.segno; renderAll(); } },
-        { lbl: "Coda ⊕", action: function () { var b = getActiveBar(); b.coda = !b.coda; renderAll(); } },
-        { lbl: "% " + L("Compàs", "Compás"), action: function () { var b = getActiveBar(); b.isPercent = !b.isPercent; renderAll(); } },
-        { lbl: "↵ " + L("Salt fila", "Salto fila"), action: function () { var b = getActiveBar(); b.lineBreak = !b.lineBreak; renderAll(); } },
-        { lbl: "+ " + L("Compàs", "Compás"), action: function () { addBarAfterSelected(); } },
+        { lbl: "Segno 𝄋", action: function () {
+          pushUndoSnapshot(false);
+          var b = getActiveBar();
+          b.segno = !b.segno;
+          renderAll();
+        } },
+        { lbl: "Coda ⊕", action: function () {
+          pushUndoSnapshot(false);
+          var b = getActiveBar();
+          b.coda = !b.coda;
+          renderAll();
+        } },
+        { lbl: isMobile ? "% Comp." : ("% " + L("Compàs", "Compás")), action: function () {
+          pushUndoSnapshot(false);
+          var b = getActiveBar();
+          b.isPercent = !b.isPercent;
+          renderAll();
+        } },
+        { lbl: isMobile ? ("↵ " + L("Fila", "Fila")) : ("↵ " + L("Salt fila", "Salto fila")), action: function () {
+          pushUndoSnapshot(false);
+          var b = getActiveBar();
+          b.lineBreak = !b.lineBreak;
+          renderAll();
+        } },
+        { lbl: isMobile ? "+ Comp." : ("+ " + L("Compàs", "Compás")), action: function () { addBarAfterSelected(); } },
         { lbl: "🗑 " + L("Esborra", "Borrar"), cls: "danger", action: function () { deleteSelectedBar(); } },
         { lbl: "Next ▶", cls: "next", action: function () { moveBar(1, true); } }
       ];
@@ -1905,6 +2028,7 @@
   }
 
   function toggleSection(secName) {
+    pushUndoSnapshot(false);
     var b = getActiveBar();
     b.section = (b.section === secName) ? "" : secName;
     renderAll();
@@ -1986,6 +2110,7 @@
       ));
       return;
     }
+    pushUndoSnapshot(false);
     var bCount = getBeatsPerBar();
     var newBar = makeEmptyBar(bCount);
     var insertPos = Math.min(currentSong.bars.length, selectedBarIdx + 1);
@@ -1996,6 +2121,7 @@
   }
 
   function deleteSelectedBar() {
+    pushUndoSnapshot(false);
     if (currentSong.bars.length <= 1) {
       currentSong.bars[0] = makeEmptyBar(getBeatsPerBar());
       selectedBarIdx = 0;
@@ -2393,6 +2519,7 @@
     if (!chosen) return;
     currentSongId = chosen.id;
     currentSong = normalizeSongFields(cloneObj(chosen));
+    clearUndoHistory();
     transposeSemi = 0;
     selectedBarIdx = 0;
     selectedSlotIdx = 0;
@@ -2528,6 +2655,9 @@
     btnToggleEdit.textContent = isEditMode ? ("✓ " + L("Fet", "Listo")) : ("✏️ " + L("Edita", "Editar"));
     btnPaperScreen.classList.toggle("on", !!paperOnlyMode);
 
+    btnUndo.style.display = showEditBar ? "inline-flex" : "none";
+    btnUndo.disabled = undoStack.length === 0;
+
     btnQuickAddBar.style.display = showEditBar ? "inline-flex" : "none";
     btnQuickDelBar.style.display = showEditBar ? "inline-flex" : "none";
 
@@ -2621,7 +2751,9 @@
       persistCurrentSong(true);
       isEditMode = false;
       metaPanelOpen = false;
+      clearUndoHistory();
     } else {
+      clearUndoHistory();
       isEditMode = true;
       metaPanelOpen = false;
     }
@@ -2668,6 +2800,7 @@
     };
     currentSong.bars[0].section = "A";
     currentSong.bars[3].lineBreak = true;
+    clearUndoHistory();
     transposeSemi = 0;
     selectedBarIdx = 0;
     selectedSlotIdx = 0;
@@ -2688,9 +2821,10 @@
   btnPrev.onclick = function () { moveSlot(-1); };
   btnNextSlot.onclick = function () { moveSlot(1); };
   btnClearChord.onclick = function () {
+    pushUndoSnapshot(false);
     var bar = getActiveBar();
     bar.isPercent = false;
-    setActiveChordFromInput("");
+    setActiveChordFromInput("", false);
   };
 
   btnModeChord.onclick = function () { keypadMode = "chord"; paintKeypad(); };
@@ -2718,6 +2852,7 @@
     metaPanelOpen = false;
     paperOnlyMode = false;
     mobileEditZoom = 1;
+    clearUndoHistory();
     if (window.innerWidth <= 1180) {
       sidebarOpen = false;
     }
@@ -2736,6 +2871,7 @@
       if (!confirmed) return;
       isEditMode = false;
       metaPanelOpen = false;
+      clearUndoHistory();
     }
     paperOnlyMode = false;
     releaseScreenWakeLock();
@@ -2778,6 +2914,13 @@
       activeEl.isContentEditable
     );
     if (isTypingField) return;
+
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "z" || e.key === "Z")) {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     var cols = parseInt(currentSong.barsPerRow, 10) || 4;
@@ -2816,11 +2959,12 @@
       e.preventDefault();
       var bar = getActiveBar();
       if (bar.isPercent) {
+        pushUndoSnapshot(false);
         bar.isPercent = false;
         renderAll();
       } else {
         var cur = getActiveChordRaw();
-        setActiveChordFromInput(cur.slice(0, -1));
+        setActiveChordFromInput(cur.slice(0, -1), false);
       }
       return;
     }
@@ -2829,13 +2973,13 @@
       var ch = e.key;
       if (/^[a-g]$/i.test(ch)) {
         e.preventDefault();
-        setActiveChordFromInput(getActiveChordRaw() + ch.toUpperCase());
+        setActiveChordFromInput(getActiveChordRaw() + ch.toUpperCase(), false);
       } else if (/^[A-G0-9#b\-/Δøo%]$/.test(ch)) {
         e.preventDefault();
         if (ch === "-" || ch === "m") {
-          setActiveChordFromInput(placeMinorSymbolInInput(getActiveChordRaw(), ch));
+          setActiveChordFromInput(placeMinorSymbolInInput(getActiveChordRaw(), ch), false);
         } else {
-          setActiveChordFromInput(getActiveChordRaw() + ch);
+          setActiveChordFromInput(getActiveChordRaw() + ch, false);
         }
       }
     }
