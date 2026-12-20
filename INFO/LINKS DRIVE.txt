@@ -1,72 +1,107 @@
-#NÚVOL MASTER CLASS
-user: gjpianoschoolmc@gmail.com
-psswd: classesjEP
+#NÚVOL DRIVE:
+user: gironajazzpianoschool@gmail.com
+psswd: classespiano
+
+Els vídeos són només lectura i sense permís de descàrrega.
+Els pdf són només de lectura però en aquest cas sí que es poden descarregar.
 
 NIVELL 1 CAT: https://drive.google.com/file/d/1or2gX_IaZ9QDwxw5f3zaxi3OPa_1f-4p/view?usp=sharing
 NIVEL 1 SP: https://drive.google.com/file/d/1slQZBKC7_uwiSoX2dd7aW0XUm4Wt4goG/view?usp=sharing
 
-Masterclas Clàssica cat: https://drive.google.com/file/d/16VAaCCvSqD1I-QuGXq6CBU8YhLV26vDA/view?usp=sharing
-Masterclas Classica esp: https://drive.google.com/file/d/1qyi41EYduAG3aeSs40VB3JT8L2Ni1H2Y/view?usp=sharing
-Masterclass Jazz cat: https://drive.google.com/file/d/1OFThJqwDq46Fa_qeBf-FroHmiCXwHgLl/view?usp=sharing
-Adjunt descarregable Masterclass Jazz cat: https://drive.google.com/file/d/18Oh_aeIQyp-Eq6AfJsn5pmX6JknG1NUr/view?usp=sharing
-Masterclass Jazz esp: https://drive.google.com/file/d/19ZY_CzFGSKnMfNgRFarYokOiZRwBVbX9/view?usp=sharing
-Adjunt descarregable Masterclass Jazz sp: https://drive.google.com/file/d/1d0UQN8qvKhwuWH9XU99TboC7PLwkK9nR/view?usp=sharing
+Masterclass Clàssica cat: https://drive.google.com/file/d/1jKMdxlFP8TJFjxbSKjgvYpVDiRdcW876/view?usp=sharing
+Masterclass Jazz cat: https://drive.google.com/file/d/1a_pjBQ8cW_adWBeDTSgbRfHqP9m2GPMD/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1D25tROs4GUuM-pOV2ntkTQ5J92gEQ-ia/view?usp=sharing
+
+Masterclass Clásica sp: https://drive.google.com/file/d/1KFBg0Pr7L6ilJELOOGks3QTEsRapisA4/view?usp=sharing
+Masterclass Jazz sp: https://drive.google.com/file/d/1_-xjHDx89DwAsFByHwQAWhoHPghoWlnp/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1RfihiHCpbnJy2s_kvd_hiK2Uf_yhAmEP/view?usp=sharing
 
 
-#NÚVOL DRIVE 1:
-user: gironajazzpianoschool@gmail.com
-psswd: classespiano
 
 R01cat: https://drive.google.com/file/d/1B0keL0UC2u8HQJ9ZsidlYRgAHU67QDse/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1N0P_o-XwuZMiwQaOysszvPtyBiMs3Fzz/view?usp=sharing
 R02cat: https://drive.google.com/file/d/1KbtqX7jMbyanCzpD0aVXEInudOop4Uie/view?usp=sharing
 R03cat: https://drive.google.com/file/d/1I_hoZCdMvIHplsa5n8kxKvAoioH9vy2B/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1JCAnFWgo7LjeaTGLGcMhErlNNRvdNK_P/view?usp=sharing
 R04cat: https://drive.google.com/file/d/1G8ql4nEzH6I-I0mYX7w1a3qwsZ8Q9FDu/view?usp=sharing
 R05cat: https://drive.google.com/file/d/1ZI7Xw2zcbmdXp8gQgr-ixdaCGHY0xyaA/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1hABg89eSzzzY8TdjuLKikSAmYl_mH8Jd/view?usp=sharing
 R06cat: https://drive.google.com/file/d/1XeX2j2RrdZFEc7Al1UJrFJIMu1_xL1zf/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/17yIkXg9U-MUuE7kpNx2095bxABzmNVve/view?usp=sharing
 R07cat: https://drive.google.com/file/d/1nU-ixKtfFOXOHh058DVoWAB6ioJpymCH/view?usp=sharing
 R08cat: https://drive.google.com/file/d/1UVYULkrIppofoV5-RZ4nGRwrZOR7mfuT/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1zemKu-dvg5HaI4MxapE9FRvQ3we37Em4/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/16-n3ca84M6DmnW3ZDUzcL163Ria9bVqs/view?usp=sharing
 R09cat: https://drive.google.com/file/d/1h0o_6CcV4F3e0Sdo1ZQKIsE1Kl4mwX9Z/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1d-9AJY19AsSSxumrA3_BHLnpxhczIuZ0/view?usp=sharing
 R10cat: https://drive.google.com/file/d/1N32IzKMse_hXrRRUYiDgVXtRUJJ_YV0h/view?usp=sharing
 R11cat: https://drive.google.com/file/d/1diOC2djV_xxfV6hn7r55KFJVZlTcfVst/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1dFHQNCXDKPYBtTsaaqWnNHbFitl2MBET/view?usp=sharing
+
 
 R01sp: https://drive.google.com/file/d/1JFnVd-R442wbUI-zHGgHpylVk2Ua2tmZ/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1LO21psWm-xDr5Li_mWzKhNbXGPI6SuJE/view?usp=sharing
 R02sp: https://drive.google.com/file/d/1vvYih6EhhGHbJaqYVWNqfODJDz9bNtlX/view?usp=sharing
 R03sp: https://drive.google.com/file/d/1DEF_WLBTIQcRb78qNhRYo-wRJGkBn7xj/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1hLqb3TtnQCy86haxolf1tDGfadpWVYD3/view?usp=sharing
 R04sp: https://drive.google.com/file/d/1cJGljT6Qlbc9NCOUUzjJqxkbbj3Lwr7i/view?usp=sharing
 R05sp: https://drive.google.com/file/d/1d7e0ffPQ8laYqqnahr1OQ8biRzKYUg5S/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1lOJZZtDT0FkXkBaRjbwo98GXBlRHQnsC/view?usp=sharing
 R06sp: https://drive.google.com/file/d/1jzF-6Io1CHt6DQGdvzJzqlQ5T0bTnLkv/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1vFJ0cQCh37vXwTVgng8HKCZZzEe6IKyg/view?usp=sharing
 R07sp: https://drive.google.com/file/d/1iIG9rTGmxO7Q0Fyw6tX4DlLmeMavihwf/view?usp=sharing
 R08sp: https://drive.google.com/file/d/1zpFwJ0PrWq13c4LKJLCBJXULzxMYv2XV/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1SmaoSe0I5eDI-7ryamS3OW3bb2hg58t9/view?usp=sharing
+	adj2: https://drive.google.com/file/d/1hfrhAEpkzGgcwJNnR3UyEvgCKq-Up5rl/view?usp=sharing
 R09sp: https://drive.google.com/file/d/1Ub0aiaQXFDtJYZ2LwUf5ebvTvYHmz_sl/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1xFwsIBmTNomYaWenueCt81_9M69PuHXu/view?usp=sharing
 R10sp: https://drive.google.com/file/d/1tgU-sT_AbAWT7QvJp3nkFueDE2nT45Lj/view?usp=sharing
 R11sp: https://drive.google.com/file/d/10EQuIBUZTMaalzK9Uc3Noi_zSgArh04G/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1q-oNqp_9wPpfn_5mTwaD04fyrlwjRRjF/view?usp=sharing
+
 
 A01cat: https://drive.google.com/file/d/1Jk1odT5P1JEeX_UZBFjmX1YfFgYMuYPT/view?usp=sharing
 A02cat: https://drive.google.com/file/d/1rUZZckM1muEFKNPP6GQdOh7BGnjW6qoY/view?usp=sharing
 A03cat: https://drive.google.com/file/d/1OQMVd-DMxvH-Y9TRv4I8GZH-z_cv1APq/view?usp=sharing
 A04cat: https://drive.google.com/file/d/1mE1mD-mPJeiVVBD-aStek6u7MFLLc832/view?usp=sharing
 A05cat: https://drive.google.com/file/d/1MQHBogWbvjm9y9vKnEHISdaN--yZMJbU/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/18n5xX7fyl0UtrP4X8cw5TBAWe_zK-unR/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1VQJmToQTJJuafgS3F2BT-NS2Ut9T6WDK/view?usp=sharing
 A06cat: https://drive.google.com/file/d/1GTK-UaZ__wx5Msg1qp9-hedBZdDl4q-D/view?usp=sharing
 A07cat: https://drive.google.com/file/d/1BXkDyB59_uFPQjkHM1dxDbT2D1Lxd2tE/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1qrhCKxX11pz4W7dX3owK-EAP_zC3dT7H/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1jA5OXU2R1M8J-z_-uBpMEHFD4h7cMl-J/view?usp=sharing
 A08cat: https://drive.google.com/file/d/14uPrMyyKLlOQIzbHWlMbq6rPGIOlLoPx/view?usp=sharing
 A09cat: https://drive.google.com/file/d/12hgmR9rtRNGqML6AEdKXm7YMl2vSZP43/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1vEKoxCW3KoMWySVMRbyMNZoJEKWyRSMi/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1BGm4vydBG0im7kQzbun1vzdKn5ZmCC97/view?usp=sharing
 A10cat: https://drive.google.com/file/d/1JZNTwfzkNfbzodfNWTLK4ETNME5HkT_N/view?usp=sharing
 A11cat: https://drive.google.com/file/d/1uaIbVGqpQpgRoG7N3HiFtHQTFWxcYgZe/view?usp=sharing
+
 
 A01sp: https://drive.google.com/file/d/1q1uGcQnCcJs05AiaZCoFATTXwazP1H1O/view?usp=sharing
 A02sp: https://drive.google.com/file/d/1e5K8CNKCpbyxwzHewyK0FmJbHDtHFetM/view?usp=sharing
 A03sp: https://drive.google.com/file/d/1AAtCHcDOk3dRH2fIPDYGmhxeSH8vBtvf/view?usp=sharing
 A04sp: https://drive.google.com/file/d/1xAcozy8FLHhVL2FHXqgbrItbj4EAlMP9/view?usp=sharing
 A05sp: https://drive.google.com/file/d/15LvqjTo6zQUGpDW52_LPAcCJ_7FnztML/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1LsQtNGjrMLZEhyYGHVv07vmhEaBPe27t/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1o8FXBts2H0BlmUK6Evnuo3vW_0RLMWPb/view?usp=sharing
 A06sp: https://drive.google.com/file/d/1noTW5PdsWPp0M-plkaNVmJVy-7QeBDlW/view?usp=sharing
 A07sp: https://drive.google.com/file/d/1PHOJiHVaTaEQivhZY4rYIcDf_AXg0s9h/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1ESNNFzIqLxd7QLQ4JRzEQUVZvjao98e5/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1p87SY7B88QrKHbbUOTVA_oHXOIvOoxvo/view?usp=sharing
 A08sp: https://drive.google.com/file/d/1bR1QqucC6eOATqWNYEP_yvs6HAsPjL42/view?usp=sharing
 A09sp: https://drive.google.com/file/d/1re1JZXvw-bnPEn4beaIrS_prrigbpjBF/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1QFFLK16206mDkNkkNnatoYZ3dGmwMmXE/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1hW8EbqGxJ4q4ONPnOiVz0Q7u0UrNd0Sr/view?usp=sharing
 A10sp: https://drive.google.com/file/d/1U1DnI2DLtB0WUmyln9AkRzv0wCMU7kE-/view?usp=sharing
 A11sp: https://drive.google.com/file/d/19Tcxnhl9cAX1Mj3G7PvjXTtQIFDe0Wl2/view?usp=sharing
 
+
 T01cat: https://drive.google.com/file/d/1VeU8NSwOsN_eubIbfoQsKo4YFDnlqM5F/view?usp=sharing
 T02cat: https://drive.google.com/file/d/1GAbFwRM9HEhGVTkQ4LxveFnbK6hj_gww/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/13WTeQU5mxavwxtORcdhNZxQGBjmQuCa-/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1x-ty7kOfC8To272NaRCVIIUeeNyuBmwk/view?usp=sharing
 T03cat: https://drive.google.com/file/d/1VAjy_fhDiHK7QacaqRAggjCkJNlTq5r6/view?usp=sharing
 T04cat: https://drive.google.com/file/d/1rC-hzFKjkNSlBhfzbNKuXr-zuSxikuW1/view?usp=sharing
 T05cat: https://drive.google.com/file/d/1zN7p0do8nezfm1zClu1IggfoPEPA9O1H/view?usp=sharing
@@ -75,10 +110,15 @@ T07cat: https://drive.google.com/file/d/1OFYINMfF6suImcrg2d4SxfaPlJ_PUG7x/view?u
 T08cat: https://drive.google.com/file/d/1wHl7EjdIrYOfxpgvcOOkSuT_xAISqv4b/view?usp=sharing
 T09cat: https://drive.google.com/file/d/1dIwt1i7MVl8h25v33fYiE-D_YpVVrsjJ/view?usp=sharing
 T10cat: https://drive.google.com/file/d/1jlJ69oNq5JoQIn21-gTKp7AikhAm743A/view?usp=sharing
-T11cat: 
+T11cat: https://drive.google.com/file/d/1YhW50vUGN_KLlHRVC4aHwXWzjFI3BxXC/view?usp=sharing
+T12cat: https://drive.google.com/file/d/14c4H2rcKj_W5ajmr1wkE0m423fVea3hG/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1uZxqikLHg5T6tqBFyxseA0ZW9p_2fdmp/view?usp=sharing
+
 
 T01sp: https://drive.google.com/file/d/1pfzM2lUFMe0p1D90i_m79SXHgtKOhAUK/view?usp=sharing
 T02sp: https://drive.google.com/file/d/1mZw0Qkhl2H_YkQuw8i2g_ia_PvkDU0D_/view?usp=sharing
+	ADJ1: https://drive.google.com/file/d/1TlScq5qRMd_iEjmcQApBmVu7iTttxV4g/view?usp=sharing
+	ADJ2: https://drive.google.com/file/d/1QBysqe2ycl2JUcXlqxRJo7TCKX8fcsmC/view?usp=sharing
 T03sp: https://drive.google.com/file/d/19bXw4EyI_u2eD6o8xMQxcZx3yM47_zqH/view?usp=sharing
 T04sp: https://drive.google.com/file/d/16t3LcAE3E6EWCSmY2Z2_WtTWe1y3TRih/view?usp=sharing
 T05sp: https://drive.google.com/file/d/1RlHXbwc2_A6cA-JSmljCJUyFsWhDp9rl/view?usp=sharing
@@ -87,51 +127,90 @@ T07sp: https://drive.google.com/file/d/1ar_I6xcrSZm38ySNsSJxvSC8sJ5BMPhi/view?us
 T08sp: https://drive.google.com/file/d/1sOayWKQ-28Y7NkE7H0wXNA9QzH4P70DY/view?usp=sharing
 T09sp: https://drive.google.com/file/d/1ZsuaoFT29Payw131PjUNOvCkjslETplD/view?usp=sharing
 T10sp: https://drive.google.com/file/d/1J3dePkstlSCeikZuPZHtvuOsIvqS4zqv/view?usp=sharing
-T11sp: 
+T11sp: https://drive.google.com/file/d/1_M9uY1Kl8CO_MVHzxhWC6FD-ocnggx97/view?usp=sharing
+T12sp: https://drive.google.com/file/d/1wEUiTWMNR8FYK03fp0eMPSqCNlGun4eR/view?usp=sharing
+	ADJ: https://drive.google.com/file/d/1EfnEAF3K3Hn1mFu3IcpPjslcyt9V9MSo/view?usp=sharing
 
-#NÚVOL DRIVE 2:
-user: 
-psswd: classespiano
 
-R01cat: 
-R02cat: 
-R03cat: 
-R04cat: 
-R05cat: 
-R06cat: 
-R07cat: 
-R07cat: 
-R08cat: 
-R09cat: 
-R10cat: 
-R11cat: 
-R12cat: 
-R13cat: 
-R14cat: 
-R15cat: 
-R16cat: 
-R17cat: 
-R18cat: 
-R19cat: 
-R20cat: 
+  
+Ru01cat: https://drive.google.com/file/d/1pAtChtbRug--lN9CQvjYen7rxPpkRN08/view?usp=sharing
+Ru02cat:  
+	ADJ: https://drive.google.com/file/d/1RRXyFMlybBEia0-HvkgoEQQBdMAejy-N/view?usp=sharing
+Ru03cat (01-10):   
+	ADJ: https://drive.google.com/file/d/1be3iBtnHcYJmD7Q4QqQ_WWw3y_YTuOBh/view?usp=sharing
+Ru04cat (11-20):   
+	ADJ: https://drive.google.com/file/d/1AGm3nXqeeuGao1V3ehGV1DvwYVuMv1cj/view?usp=sharing
+Ru05cat (21-30):  
+	ADJ: https://drive.google.com/file/d/1-7UTGdN6wQOkMggAJ3YlfQM8IyunNq6E/view?usp=sharing
+Ru06cat (31-40):    
+	ADJ: https://drive.google.com/file/d/1aYQVHTeO-T7-GFZVnKSq8w5ky70PUJGm/view?usp=sharing
+Ru07cat (41-50):   
+	ADJ: https://drive.google.com/file/d/16OMQxDfwC8y9eRt3MvuYg3RIUhr1-3u-/view?usp=sharing
+Ru08cat (51-60):  
+	ADJ: https://drive.google.com/file/d/1Sv_1mtpWodu8QDIXaCPAcnvpIT2mmaKY/view?usp=sharing
+Ru09cat (61-70):   
+	ADJ: https://drive.google.com/file/d/1UluZKG-0rv8xejfDChh7btFLY83GJMIL/view?usp=sharing
+Ru10cat (71-80):  
+	ADJ: https://drive.google.com/file/d/1OuTKITtZrpr5sdwiclM7_pmbgrbOkIez/view?usp=sharing
+Ru11cat (81-90):  
+	ADJ: https://drive.google.com/file/d/1cXvvRsr7KzaqRLjoq4Uf32P1ZtV3YqCA/view?usp=sharing
+Ru12cat (91-100): 
+	ADJ: https://drive.google.com/file/d/1iEBwnCr8emJWSPx6_cPfvn4CnBPuQf94/view?usp=sharing
+Ru13cat (101-110): 
+	ADJ: https://drive.google.com/file/d/1allZJV-feXpyPlLn4KhQnpKmoog1JeUe/view?usp=sharing
+Ru14cat (111-120): 
+	ADJ: https://drive.google.com/file/d/1J13Nrk5vu7F3msbSYdwcCp7NUWwYjzEt/view?usp=sharing
+Ru15cat (121-130):    
+	ADJ: https://drive.google.com/file/d/15ZkSTzJfsK-ZZvVh505unU32JpzruiM8/view?usp=sharing
+Ru16cat (131-140):   
+	ADJ: https://drive.google.com/file/d/1aCaWHqKylZxEn8yTlIHyFJVrWV51UWX3/view?usp=sharing
+Ru17cat (141-150):   
+	ADJ: https://drive.google.com/file/d/1Ibc2Ekw8oyQCmsDCWO5E3xU2b9c6rbms/view?usp=sharing
+Ru18cat (151-160): 
+	ADJ: https://drive.google.com/file/d/1nfq8smFx_wYSjZ_-aKyDRcXNPgCyFSgI/view?usp=sharing
+Ru19cat (161-170):   
+	ADJ:https://drive.google.com/file/d/1UbkNJ_MSz6lE7wGDCOlt0uL5rasObqLG/view?usp=sharing
+Ru20cat (171-180): 
+	ADJ: https://drive.google.com/file/d/1bISqg7X9DgHpZrwtscENZK1YZxH3A8ua/view?usp=sharing
 
-R01sp: 
-R02sp: 
-R03sp: 
-R04sp: 
-R05sp: 
-R06sp: 
-R07sp: 
-R08sp: 
-R09sp: 
-R10sp: 
-R11sp: 
-R12sp: 
-R13sp: 
-R14sp: 
-R15sp: 
-R16sp: 
-R17sp: 
-R18sp: 
-R19sp: 
-R20sp: 
+
+
+Ru01sp: https://drive.google.com/file/d/1iV-4bhTDtQYe_PYUbm1i5dxtAIpDBUyK/view?usp=sharing
+Ru02sp:  
+	ADJ: https://drive.google.com/file/d/1fHlaEY3AycZNE4CMfEyrJ0gFl5pjTIs8/view?usp=sharing
+Ru03sp (01-10): 
+	ADJ: https://drive.google.com/file/d/1E1AKnKJSbVy940xfAmdUsMHXi0h1BjFx/view?usp=sharing
+Ru04sp (11-20):   
+	ADJ: https://drive.google.com/file/d/1ZTiR8qgtK4ZH0kinYlZfHo6POLkm9cIa/view?usp=sharing
+Ru05sp (21-30):  
+	ADJ: https://drive.google.com/file/d/1_QSP_y9DRU3rNuySdxW-VNbpn3P12Ou4/view?usp=sharing
+Ru06sp (31-40):    
+	ADJ: https://drive.google.com/file/d/1oSxQ5EHmvBSD_AbsZlafrOq_TQdXIZr-/view?usp=sharing
+Ru07sp (41-50):   
+	ADJ: https://drive.google.com/file/d/1wfk-ozDrnq6yNeu3Wqor7GNJQvGdetlr/view?usp=sharing
+Ru08sp (51-60):  
+	ADJ: https://drive.google.com/file/d/1njOlNcrO2WLn5d4c_gQuNCV2-rkoNQO8/view?usp=sharing
+Ru09sp (61-70):   
+	ADJ: https://drive.google.com/file/d/1ubMyYJTZAM5ClS4QQgyEtvJ_CZt_jXvB/view?usp=sharing
+Ru10sp (71-80):  
+	ADJ: https://drive.google.com/file/d/1SK7mGo67WEMIgO-bS0qaVTw7W9ojCYPt/view?usp=sharing
+Ru11sp (81-90):  
+	ADJ: https://drive.google.com/file/d/1LGPapXJtH6vECZFZ5lQxCM-QeWVhb58i/view?usp=sharing
+Ru12sp (91-100): 
+	ADJ: https://drive.google.com/file/d/10AOf59Vi3TjP7AcheuaXdwqsS9HYsWP7/view?usp=sharing
+Ru13sp (101-110): 
+	ADJ: https://drive.google.com/file/d/1hsxWvo2IqVH7gRac5fWm7sp1n3T2H_l1/view?usp=sharing
+Ru14sp (111-120): 
+	ADJ: https://drive.google.com/file/d/1Smqdd3O5uQ1My7WasJIR-6t5wiVeApKT/view?usp=sharing
+Ru15sp (121-130):    
+	ADJ: https://drive.google.com/file/d/1vi3e9m_OLAFG03oywNVwXiZ7Mq3M714X/view?usp=sharing
+Ru16sp (131-140):   
+	ADJ: https://drive.google.com/file/d/1HNhNXBU_2fGXVx-nyS-dE3Ra8KbZVU3N/view?usp=sharing
+Ru17sp (141-150):   
+	ADJ: https://drive.google.com/file/d/1ZLK6uy-uHItLuY7Xfr1kTKXHr0iKFzpV/view?usp=sharing
+Ru18sp (151-160): 
+	ADJ: https://drive.google.com/file/d/1UfuWGzIS0DtkRQJPpUqdukVgPAQgpAts/view?usp=sharing
+Ru19sp (161-170):   
+	ADJ: https://drive.google.com/file/d/1Gt-FOYQWD4hAtqlmGHat-Z0LT2mpCnAP/view?usp=sharing
+Ru20sp (171-180): 
+	ADJ: https://drive.google.com/file/d/1J7WDTFRmQV_Jbmcb8SHHI3i3goQm9ZGs/view?usp=sharing
